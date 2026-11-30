@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 5,
-  "signed_sha256": "4c677679e7e71b02163d3d6a72b00b1a49baa83688ab328e1cc297a7ab9d4daf",
+  "sequence": 6,
+  "signed_sha256": "7d73fc3e31f1c9b19da7cbd1fa7a521594d7c70c01388b6d250756cdafdd26de",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.16.4",
+          "version": "0.17.0",
           "artifact": {
-            "file": "benchy-tree-0.16.4.zip",
-            "size": 15518428,
-            "sha256": "763dc4a63837f416e8d6d30db8d88a605fe32aae2d37ad1b3deeb81522ffe763"
+            "file": "benchy-tree-0.17.0.zip",
+            "size": 15528740,
+            "sha256": "e7e2e372485545c45caf3b17a49dd4ba0c2b70ed0e47935299082fcc131e7995"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.16.4: approval holds clear when a machine goes Unattended or on Run Now, and an unprotected agent folder can be repaired. Ships engine 0.14.2 and client 0.17.2.",
+          "notes": "Benchy 0.17.0: the result page lists what each test reports about the machine in its system Notes and shows those Notes as plain text, and the documentation covers getting an application test onto a server. Goes with engine 0.15.0 and client 0.17.2.",
           "applier": 1
         }
       },
