@@ -155,6 +155,10 @@ You started `phoromatic.connect` twice. It only runs once per user. Use the firs
 
 These are the messages on the Settings, Server agent page and in the tray menu, from [Pair this machine](pair-this-machine.md). Most of them end with a button that fits: **Edit** takes you back to the box with your pairing string still in it, **Retry** tries again, **Close** leaves.
 
+### The pairing form has no Find servers or join-code box
+
+If you open Settings, Server agent just after Benchy starts, the form may show only the box, with the hint `benchy-enroll:https://…`. That box takes a pairing string only. The **Servers on your network** section and join codes appear a few seconds later (3 to 10 seconds on Windows), once the engine has finished its start-up check, and the hint then changes to "Join code or pairing string". Wait a moment and look again, or paste the pairing string, which works in both states. It does not matter if Settings, Engines still shows the old PHP engine as the active one; pairing always uses the native engine.
+
 ### That doesn't look like a pairing string. Copy it again from the server's Systems page.
 
 The text in the box is not a pairing string. It should start `benchy-enroll:https://`. Copy the whole line, with no spaces or line breaks at either end. The Details line under the message may say "that is not an enrollment code ([hidden] followed by 43 characters)": that is what you get when the code inside the string is damaged, most often because the string was pasted into the box twice. Click **Edit**, select everything in the box (Ctrl+A), delete it and paste once.
