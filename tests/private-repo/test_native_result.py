@@ -78,6 +78,36 @@ class TestConverter(unittest.TestCase):
         self.assertEqual([t[0] for t in r['tests']], ['synth/quick-1.0.0'])
         self.assertIn('synth/fail: failed: The run script exited 1: this test fails', r['xml'])
 
+    def test_test_info_lines_join_the_system_notes_in_order_and_change_no_hash(self):
+        plain = convert('quick', {'catalogue': {}})
+        r = convert('quick', {'catalogue': {}, '_info': {'zeta': 'last', 'alpha': 'first', 'n': 3, 'ok': True, 'obj': {'a': 1}, 'list': [1], 'nul': None}})
+        notes = re.search(r'<Notes>(.*?)</Notes>', r['xml'], re.S).group(1).split('\n')
+        self.assertEqual(notes, ['synth/quick: alpha = first', 'synth/quick: n = 3', 'synth/quick: ok = true', 'synth/quick: zeta = last'])
+        self.assertEqual(r['tests'], plain['tests'], 'info must not change the arguments or the comparison hash')
+
+    def test_failure_notes_come_before_info_lines(self):
+        notes = re.search(r'<Notes>(.*?)</Notes>', convert('mixed', {'catalogue': {}, '_info': {'k': 'v'}})['xml'], re.S).group(1).split('\n')
+        self.assertTrue(notes[0].startswith('synth/fail: failed'), notes)
+        self.assertEqual(notes[-1], 'synth/quick: k = v')
+
+    def test_info_control_characters_and_caps(self):
+        info = {'a\nb\x07': 'x\r\ny\x00z', 'k' * 100: 'v' * 300}
+        for i in range(70):
+            info['key%02d' % i] = 'v'
+        r = convert('quick', {'catalogue': {}, '_info': info})
+        lines = re.search(r'<Notes>(.*?)</Notes>', r['xml'], re.S).group(1).split('\n')
+        self.assertEqual(len(lines), 64)
+        self.assertIn('synth/quick: a b = x y z', lines)
+        self.assertIn('synth/quick: ' + 'k' * 64 + ' = ' + 'v' * 200, lines)
+        for l in lines:
+            self.assertTrue(l.startswith('synth/quick: '))
+
+    def test_system_notes_are_html_escaped_on_the_page(self):
+        r = convert('quick', {'catalogue': {}, '_info': {'k': '<b>x</b>&"\'<i'}})
+        self.assertNotIn('<b>', r['notes_html'])
+        self.assertNotIn('"\'', r['notes_html'])
+        self.assertIn('&amp;&quot;&#039;', r['notes_html'])
+
     def test_a_run_with_nothing_ok_makes_no_composite(self):
         r = convert('stream-failed')
         self.assertFalse(r['ok'])

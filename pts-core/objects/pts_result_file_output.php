@@ -883,6 +883,11 @@ class pts_result_file_output
 					{
 						foreach($data as $c => $val)
 						{
+							if($section === 'System')
+							{
+								// the system's free-text notes carry agent text (failure messages, test info); the other sections are the server's own
+								$val = htmlspecialchars($val, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+							}
 							if(!$footnote_mode && $reporting_changed_text && isset($prev_data[$section]))
 							{
 								if($prev_data[$section] != $val)

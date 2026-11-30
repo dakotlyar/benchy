@@ -135,6 +135,7 @@ class phoromatic_native_result
 		$result_file->set_description($description);
 
 		$notes = array();
+		$info_notes = array();
 		$ok_count = 0;
 		$results = array();
 		foreach($run['tests'] as $entry)
@@ -150,6 +151,11 @@ class phoromatic_native_result
 			if(!isset($entry['value']) || !is_numeric($entry['value']) || !is_finite((float)$entry['value']) || !isset($entry['metric']) || !is_string($entry['metric']))
 			{
 				return self::refuse('An ok entry of ' . $ref . ' has no finite numeric value or no metric');
+			}
+			// The test's BENCHY-INFO lines, shown in the system notes. They are text only and never reach the arguments or the hash.
+			if(!isset($info_notes[$ref]) && isset($entry['info']) && is_array($entry['info']))
+			{
+				$info_notes[$ref] = self::info_lines($ref, $entry['info']);
 			}
 			$multi = $metric_count[self::group_key($entry)] > 1;
 			$options_map = isset($entry['options']) && is_array($entry['options']) ? $entry['options'] : array();
@@ -214,6 +220,14 @@ class phoromatic_native_result
 		if($ok_count == 0)
 		{
 			return self::refuse('No test in the run produced a result' . (count($notes) > 0 ? ' (' . implode('; ', array_keys($notes)) . ')' : ''));
+		}
+		// failure notes first, then the info lines
+		foreach($info_notes as $lines)
+		{
+			foreach($lines as $line)
+			{
+				$notes[$line] = true;
+			}
 		}
 		foreach($results as $result)
 		{
@@ -358,6 +372,32 @@ class phoromatic_native_result
 			$out .= '</details>';
 		}
 		return $out . '</div>';
+	}
+	// One test's info as notes lines "<ref>: <key> = <value>": string keys in sorted order, string or scalar values, control characters
+	// stripped, a key cut at 64 characters, a value at 200, at most 64 lines.
+	protected static function info_lines($ref, $info)
+	{
+		$clean = function($s, $max) { return mb_substr(trim(preg_replace('/[\x00-\x1f\x7f]+/', ' ', (string)$s)), 0, $max, 'UTF-8'); };
+		$pairs = array();
+		foreach($info as $k => $v)
+		{
+			if(!is_string($k) || !(is_string($v) || is_int($v) || is_float($v) || is_bool($v)))
+			{
+				continue;
+			}
+			$k = $clean($k, 64);
+			if($k !== '')
+			{
+				$pairs[$k] = $clean(is_bool($v) ? ($v ? 'true' : 'false') : $v, 200);
+			}
+		}
+		ksort($pairs, SORT_STRING);
+		$lines = array();
+		foreach(array_slice($pairs, 0, 64, true) as $k => $v)
+		{
+			$lines[] = $ref . ': ' . $k . ' = ' . $v;
+		}
+		return $lines;
 	}
 	protected static function group_key($entry)
 	{
