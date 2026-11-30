@@ -24,7 +24,7 @@ CATALOGUE = json.dumps({'catalogue': {'benchy/stream': 'STREAM', 'synth/quick': 
 
 
 def convert(name, options=None):
-    out = srv_sh("php /bench/tests/private-repo/native_convert.php %s%s '%s'" % (SRV_FX, name + '.json', json.dumps(options) if options is not None else CATALOGUE))
+    out = srv_sh("php /bench/tests/private-repo/native_convert.php %s%s '%s'" % (SRV_FX, name + '.json', (json.dumps(options) if options is not None else CATALOGUE).replace("'", "'\\''")))
     return json.loads(out[out.index('{'):])
 
 
@@ -91,14 +91,14 @@ class TestConverter(unittest.TestCase):
         self.assertEqual(notes[-1], 'synth/quick: k = v')
 
     def test_info_control_characters_and_caps(self):
-        info = {'a\nb\x07': 'x\r\ny\x00z', 'k' * 100: 'v' * 300}
+        info = {'a\nb\x07': 'x\r\ny\x00z', 'K' * 100: 'v' * 300}
         for i in range(70):
             info['key%02d' % i] = 'v'
         r = convert('quick', {'catalogue': {}, '_info': info})
         lines = re.search(r'<Notes>(.*?)</Notes>', r['xml'], re.S).group(1).split('\n')
         self.assertEqual(len(lines), 64)
         self.assertIn('synth/quick: a b = x y z', lines)
-        self.assertIn('synth/quick: ' + 'k' * 64 + ' = ' + 'v' * 200, lines)
+        self.assertIn('synth/quick: ' + 'K' * 64 + ' = ' + 'v' * 200, lines)
         for l in lines:
             self.assertTrue(l.startswith('synth/quick: '))
 
