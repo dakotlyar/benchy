@@ -63,7 +63,7 @@ It prints one line, the tier, the generation, the sequence, and the number of te
 
 A server administrator can also import on the **Test catalog** page: the **Server** link in the menu, then **Test catalog** (the address is `?server_catalog`; root finds the same section on **Admin Config**). Choose the `.zip` file next to **Import a catalog bundle** and press **Import**. The page limit is 24 MiB, which is plenty for a catalog (the free bundle is about 70 KB). A larger file is turned back with the message that it is bigger than the page accepts and the command to use on the server instead.
 
-Importing a bundle replaces the server's built-in list of tests (30 on a fresh server) with the catalog's list, so the tests offered for a schedule change after an import.
+Importing a bundle replaces the server's built-in list of tests with the catalog's list, so the tests offered for a schedule change after an import.
 
 The page shows, for each tier, whether it is served, the release, the date it was issued, how many tests, suites and withdrawn tests it holds, then the tests themselves with their versions and platforms, and the last 20 catalog events. A person who is not a server administrator cannot open it, and a forged form changes nothing.
 

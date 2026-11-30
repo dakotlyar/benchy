@@ -87,7 +87,7 @@ A test in a folder on your machine is private to it. For a test to run on a serv
     2. At **Import a catalog bundle**, choose the catalog `.zip` and press **Import**.
     3. Look at the table on the same page. The test appears with its version, under Free or Non-free.
 
-   Importing a catalog bundle replaces the server's built-in list of tests (30 tests on a fresh server) with the catalog's own list, so the list of tests you can pick for a schedule changes when you import. Expect that; it is not a loss.
+   Importing a catalog bundle replaces the server's built-in list of tests with the catalog's own list, so the list of tests you can pick for a schedule changes when you import. Expect that; it is not a loss.
 
    A server that has Internet access can fetch both from its own release instead: **Server**, **Server settings**, **Server updates**, **Check GitHub**. [The signed test catalog](../admin-guide/catalog.md) describes both routes and the messages a refused bundle gives.
 4. **Schedule it.** Add the test to a schedule as you would any catalog test and aim it at the machines. Until a machine has checked in with the new engine, the test's page may say "no system has reported the test yet". That is normal. It only means no machine has run the test so far, and it goes away once the first machine checks in. A test that drives a window needs a signed-in desktop on the machine, so the machine's server agent must run **At the desk** (Settings, Server agent; see [Settings](../user-guide/settings.md)), with someone logged in and the screen unlocked. Leave the machine alone during a run: touching the mouse or keyboard stops it with "Input from the keyboard or mouse during ...: the timing is not trusted".
