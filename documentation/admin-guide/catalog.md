@@ -63,6 +63,8 @@ It prints one line, the tier, the generation, the sequence, and the number of te
 
 A server administrator can also import on the **Test catalog** page: the **Server** link in the menu, then **Test catalog** (the address is `?server_catalog`; root finds the same section on **Admin Config**). Choose the `.zip` file next to **Import a catalog bundle** and press **Import**. The page limit is 24 MiB, which is plenty for a catalog (the free bundle is about 70 KB). A larger file is turned back with the message that it is bigger than the page accepts and the command to use on the server instead.
 
+Importing a bundle replaces the server's built-in list of tests with the catalog's list, so the tests offered for a schedule change after an import.
+
 The page shows, for each tier, whether it is served, the release, the date it was issued, how many tests, suites and withdrawn tests it holds, then the tests themselves with their versions and platforms, and the last 20 catalog events. A person who is not a server administrator cannot open it, and a forged form changes nothing.
 
 ### Fetch the bundles from GitHub
@@ -72,6 +74,8 @@ A server that is managed only from its web page can fetch the bundles itself. A 
 The page then lists one line for each of Engine, Components and Public catalog. A line says the bundle was imported, or that it is already offered (the server holds that bundle or a newer one), or that it is not on the release, in which case you upload it on this page as above. A refused bundle shows in red with the reason, in the same words the import uses. Fetched bundles pass the same signature and file checks as uploaded ones, and the audit entry says they came from GitHub. The last line always reads "The gaming catalog is never on GitHub. Upload it on the Test catalog page.", because the gaming catalog is not a public file.
 
 Every release from 0.16.4 on carries all three bundles. The 0.16.3 release has no public catalog bundle, so on a 0.16.3 server the line for it says it is not on the release.
+
+If the bundle holds a test you or a colleague wrote with the authoring kit, [Getting the test onto a server](../app-test-guide/getting-onto-a-server.md) explains how it got into the catalog and what a test that needs engine 0.15.0 needs from the machines.
 
 ## What the server says when it refuses a bundle
 
@@ -118,6 +122,8 @@ The schedule is held on a machine, and runs nothing there, in these cases:
 - The pinned version needs a newer engine than the machine's: `benchy/pin 1.3.0 needs engine 0.9.0 or later, and this system runs 0.7.0. Update it, or pick an older version.`
 
 A held schedule behaves like a switched-off one: its newest trigger waits, older ones do not pile up, and it runs as soon as the reason is gone. Pinning and changing a pin are written to the account's audit (see below). A result records the version that ran.
+
+A test the catalog holds but no machine has run yet is pinned to the catalog's newest version, and the page says "no system has reported the test yet". That is normal until the first machine checks in with an engine that can run it.
 
 ## The labels on a test
 

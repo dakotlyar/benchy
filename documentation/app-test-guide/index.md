@@ -18,6 +18,7 @@ The guide was written against Benchy 0.16.2 (engine 0.14.1, client 0.17.1) and c
 | [Review and hardening](review-and-harden.md) | What a second pair of eyes found, and the habits that fix those problems early |
 | [Corporate machines](corporate-machines.md) | Antivirus that blocks scripts, privilege-management tools and slow first launches |
 | [Scoring notes](scoring.md) | How Overall is computed, and what to do with noisy small tasks |
+| [Getting the test onto a server](getting-onto-a-server.md) | Declaring bundled data files, weighting tasks (engine 0.15.0), and the web-page steps from a finished test to a scheduled run |
 | [Troubleshooting](troubleshooting.md) | Symptom, cause and fix for every wrong turn in the PhotoCraft build |
 
 If you have never written a Benchy test, read the short [test profile page](../test-profile-creation.md) for the classic format first; it explains what a test is in Benchy's older, Phoronix-derived form. The authoring kit used here is the newer path, and its commands (`benchy-engine test validate`, `benchy-engine test run`) are the ones this guide uses. <!-- unverified: there is no authoring-kit reference page in the repository yet; the kit's design notes are the only full description, so this guide links to none -->

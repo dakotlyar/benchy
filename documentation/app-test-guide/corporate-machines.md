@@ -82,3 +82,5 @@ function Wait-PcListening {
 If it never listens, the message says how long it waited and quotes the bridge's last answer. If the application exits, it stops early.
 
 Two general lessons come out of this. Always test the install from nothing, by deleting the test's install folder and running again, because everything after the first run is working with files that were already scanned. And anything that waits for an application to be ready needs a cap and a message, never an open loop. On the build machine only the fresh install was run again; the slow-start retry itself was not provoked there. The fixed test then passed on the work machine. <!-- unverified: the slow-start retry was not exercised on the build machine, and the build record does not say whether the retry fired on the work machine -->
+
+From engine 0.15.0, `benchy-engine test validate` also warns about script lines with the shapes described above (`script_av_shape`) before you ever run the test on a work machine. See [Getting the test onto a server](getting-onto-a-server.md#when-it-goes-wrong).

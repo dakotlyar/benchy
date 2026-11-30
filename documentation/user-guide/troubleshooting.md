@@ -331,7 +331,7 @@ The upgrade finished, but the unattended agent's own copy of the engine was not 
 
 ### This computer is paired twice
 
-An unattended setup from earlier is still on the machine and your account was then paired again. The agent is stopped, and `agent run` and `agent setup-elevated` refuse with "This computer is paired twice. Open Benchy, Settings, Server agent, and keep one of them, or run `benchy-engine agent reset --keep user` or `--keep unattended`." Follow [Fix a computer that is paired twice](settings.md#fix-a-computer-that-is-paired-twice). If the page only says "Update Benchy to fix this here.", the engine is older than 0.9.0; update Benchy.
+An unattended setup from earlier is still on the machine and your account was then paired again. The agent is stopped, and `agent run` and `agent setup-elevated` refuse with "This computer is paired twice. Open Benchy, Settings, Server agent, and keep one of them, or run `benchy-engine agent reset --keep user` or `--keep unattended`." Follow [Fix a computer that is paired twice](settings.md#fix-a-computer-that-is-paired-twice): pick one mode for the machine and drop the other. If the page only says "Update Benchy to fix this here.", the engine is older than 0.9.0; update Benchy.
 
 ### The administrator approval was declined. Nothing changed. (Settings)
 

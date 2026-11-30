@@ -12,11 +12,11 @@ PhotoCraft has a single group, `Editing`, so its Editing score and its Overall s
 
 Both scores are computed inside the trial by one call at the end of `run.ps1`, `Write-BenchyScores`, from the tasks that `Measure-BenchyTask` timed and the baselines in the file. Each task also prints a line like `task.Editing.OpenPsd` in the information lines with the measured time and the score, which is a quick way to see which task is dragging Overall down.
 
-## There are no per-task weights
+## Weights
 
-Overall in this kit is a plain harmonic mean. Every scored task counts the same. There is no setting to make one task count half as much or twice as much; `baselines.toml` accepts only a group, a key and a baseline for each task.
+In the engine this guide was written against (0.14.2), Overall is a plain harmonic mean and every scored task counts the same. Engine 0.15.0 adds an optional `weight` for each task in `baselines.toml`, so that a task can count more or less inside its group. [Getting the test onto a server](getting-onto-a-server.md#weights) explains the key, its limits and the `min_engine` setting that goes with it. The rest of this page describes the PhotoCraft test as it was built without weights.
 
-That matters when a task is much shorter than the others. PhotoCraft's Launch task, starting the application until it is ready, takes about 0.3 seconds. The Curves task takes about 15. In a plain harmonic mean each of them is one task among ten, so they count the same. A start-up that wobbles by a few hundredths of a second, which is a large fraction of 0.3 seconds, then moves Overall as much as a 15 second job that changes by a large fraction of its time. The author first asked for Launch to count at half weight. The kit cannot do that, and faking it in the script would have made the numbers differ from the ones the kit reports for the same results. So the choice was between counting Launch fully and not counting it at all.
+That matters when a task is much shorter than the others. PhotoCraft's Launch task, starting the application until it is ready, takes about 0.3 seconds. The Curves task takes about 15. In a plain harmonic mean each of them is one task among ten, so they count the same. A start-up that wobbles by a few hundredths of a second, which is a large fraction of 0.3 seconds, then moves Overall as much as a 15 second job that changes by a large fraction of its time. The author first asked for Launch to count at half weight, which the engine could not do then, and faking it in the script would have made the numbers differ from the ones the engine reports for the same results. So the choice was between counting Launch fully and not counting it at all.
 
 ## Report a noisy small task as information
 
