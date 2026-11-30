@@ -1,13 +1,13 @@
 {
   "catalog": {
     "public": {
-      "file": "benchy-catalog-public-1-3.zip",
-      "size": 209555,
-      "sha256": "e5dd187b18fbc1e67e5afc57c4893fc0778decf7d05e73917b9130e8a6a7042b",
+      "file": "benchy-catalog-public-1-4.zip",
+      "size": 13915495,
+      "sha256": "73ae87b6f3ea462c16a3a6dff39affcc797301142c16d22f1e2be828134f7061",
       "generation": 1,
-      "sequence": 3,
+      "sequence": 4,
       "urls": [
-        "https://github.com/dakotlyar/benchy/releases/download/v0.16.2/benchy-catalog-public-1-3.zip"
+        "https://github.com/dakotlyar/benchy/releases/download/v0.17.0/benchy-catalog-public-1-4.zip"
       ]
     }
   },
@@ -62,15 +62,15 @@
       ]
     },
     "engine": {
-      "version": "0.14.2",
-      "built_from": "dakotlyar/benchy-engine v0.14.2 (69e4c3d), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
+      "version": "0.15.0",
+      "built_from": "dakotlyar/benchy-engine v0.15.0 (8c54cc3), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
       "artifact": {
-        "file": "benchy-engine-0.14.2-windows-x64.zip",
-        "size": 5621316,
-        "sha256": "7589230300c18938255ddc6b4b360af7f50f09405872fde91a60ed5161a3435c"
+        "file": "benchy-engine-0.15.0-windows-x64.zip",
+        "size": 5627497,
+        "sha256": "0952147b80761f94def30044b99889d2a87a33ed4e8a50595f7245a2c50e8796"
       },
       "upstream_urls": [
-        "https://github.com/dakotlyar/benchy-engine/releases/download/v0.14.2/benchy-engine-0.14.2-windows-x64.zip"
+        "https://github.com/dakotlyar/benchy-engine/releases/download/v0.15.0/benchy-engine-0.15.0-windows-x64.zip"
       ],
       "note": "The native engine and its server agent. The zip holds benchy-engine.exe and LICENSE at its root; the installer unpacks it to engine\\native\\, where the client looks for it."
     }
@@ -103,15 +103,15 @@
       "note": "Not used by any installer: release.sh attaches it to the public Benchy release (with a .sha256), where Linux users download it."
     },
     "engine": {
-      "version": "0.14.2",
-      "built_from": "dakotlyar/benchy-engine v0.14.2 (69e4c3d), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
+      "version": "0.15.0",
+      "built_from": "dakotlyar/benchy-engine v0.15.0 (8c54cc3), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
       "artifact": {
-        "file": "benchy-engine-0.14.2-linux-x64.tar.gz",
-        "size": 5307514,
-        "sha256": "68257279e6cf19090f228e2791e6772d86923c73619b133738982b7d25c3e8e9"
+        "file": "benchy-engine-0.15.0-linux-x64.tar.gz",
+        "size": 5314381,
+        "sha256": "8720abe693f0cd19bddda6927929e5c8ca5a4c6e2f6746f66ad1e2bde0dc6279"
       },
       "upstream_urls": [
-        "https://github.com/dakotlyar/benchy-engine/releases/download/v0.14.2/benchy-engine-0.14.2-linux-x64.tar.gz"
+        "https://github.com/dakotlyar/benchy-engine/releases/download/v0.15.0/benchy-engine-0.15.0-linux-x64.tar.gz"
       ],
       "note": "Not used by any installer: release.sh attaches it to the public Benchy release (with a .sha256), where Linux users download it. The tarball holds benchy-engine and LICENSE at its root."
     }
@@ -130,15 +130,15 @@
       "note": "Linux server only (the Benchy-managed Caddy in front of the Phoromatic server). The sha256 is of the release tarball, cross-checked against upstream's caddy_2.11.7_checksums.txt (sha512). The tarball holds a single binary named caddy."
     },
     "engine": {
-      "version": "0.14.2",
-      "built_from": "dakotlyar/benchy-engine v0.14.2 (69e4c3d), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
+      "version": "0.15.0",
+      "built_from": "dakotlyar/benchy-engine v0.15.0 (8c54cc3), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
       "artifact": {
-        "file": "benchy-engine-0.14.2-linux-arm64.tar.gz",
-        "size": 4751620,
-        "sha256": "cc03afb8db3c2834ba1137d92ab296ad55c87e6391b91a5745c3e3eb24fb9948"
+        "file": "benchy-engine-0.15.0-linux-arm64.tar.gz",
+        "size": 4758720,
+        "sha256": "c0eb8de11f3a66f1304281a6474b3aac263309967bbf1a26b53b7c3988b1dc53"
       },
       "upstream_urls": [
-        "https://github.com/dakotlyar/benchy-engine/releases/download/v0.14.2/benchy-engine-0.14.2-linux-arm64.tar.gz"
+        "https://github.com/dakotlyar/benchy-engine/releases/download/v0.15.0/benchy-engine-0.15.0-linux-arm64.tar.gz"
       ],
       "note": "Not used by any installer: release.sh attaches it to the public Benchy release (with a .sha256), where Linux users download it. The tarball holds benchy-engine and LICENSE at its root."
     }
