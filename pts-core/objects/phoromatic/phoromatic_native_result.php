@@ -104,6 +104,7 @@ class phoromatic_native_result
 		// A test's metric count is the number of its entries whatever their status (the engine writes one per declared metric), so a
 		// partly failed run keeps the same Arguments, and the same comparison hash, as a clean one
 		$metric_count = array();
+		$variants = array();
 		foreach($run['tests'] as $entry)
 		{
 			if(!is_array($entry) || !isset($entry['test']['ref'], $entry['test']['version']) || !is_string($entry['test']['ref']) || !is_string($entry['test']['version']) || $entry['test']['version'] === '')
@@ -112,6 +113,7 @@ class phoromatic_native_result
 			}
 			$k = self::group_key($entry);
 			$metric_count[$k] = isset($metric_count[$k]) ? $metric_count[$k] + 1 : 1;
+			$variants[$entry['test']['ref']][$k] = true;
 		}
 
 		$identifier = isset($options['identifier']) && $options['identifier'] !== '' ? $options['identifier'] : (isset($run['identifier']) ? (string)$run['identifier'] : '');
@@ -135,6 +137,7 @@ class phoromatic_native_result
 		$result_file->set_description($description);
 
 		$notes = array();
+		$info_notes = array();
 		$ok_count = 0;
 		$results = array();
 		foreach($run['tests'] as $entry)
@@ -150,6 +153,21 @@ class phoromatic_native_result
 			if(!isset($entry['value']) || !is_numeric($entry['value']) || !is_finite((float)$entry['value']) || !isset($entry['metric']) || !is_string($entry['metric']))
 			{
 				return self::refuse('An ok entry of ' . $ref . ' has no finite numeric value or no metric');
+			}
+			// The test's BENCHY-INFO lines, shown in the system notes. They are text only and never reach the arguments or the hash.
+			// (one set per variant of a ref, a variant being the same test with other options; with more than one the lines say which)
+			$gk = self::group_key($entry);
+			if(!isset($info_notes[$gk]) && isset($entry['info']) && is_array($entry['info']))
+			{
+				$prefix = $ref;
+				if(count($variants[$ref]) > 1)
+				{
+					$o = isset($entry['options']) && is_array($entry['options']) ? $entry['options'] : array();
+					ksort($o);
+					$label = isset($entry['summary']) && is_string($entry['summary']) && $entry['summary'] !== '' ? $entry['summary'] : implode(' ', array_map(function($k, $v) { return $k . '=' . (is_scalar($v) ? $v : json_encode($v)); }, array_keys($o), $o));
+					$prefix .= ' (' . self::clean_text($label, 100) . ')';
+				}
+				$info_notes[$gk] = self::info_lines($prefix, $entry['info']);
 			}
 			$multi = $metric_count[self::group_key($entry)] > 1;
 			$options_map = isset($entry['options']) && is_array($entry['options']) ? $entry['options'] : array();
@@ -214,6 +232,14 @@ class phoromatic_native_result
 		if($ok_count == 0)
 		{
 			return self::refuse('No test in the run produced a result' . (count($notes) > 0 ? ' (' . implode('; ', array_keys($notes)) . ')' : ''));
+		}
+		// failure notes first, then the info lines
+		foreach($info_notes as $lines)
+		{
+			foreach($lines as $line)
+			{
+				$notes[$line] = true;
+			}
 		}
 		foreach($results as $result)
 		{
@@ -358,6 +384,37 @@ class phoromatic_native_result
 			$out .= '</details>';
 		}
 		return $out . '</div>';
+	}
+	// One test's info as notes lines "<ref>: <key> = <value>": string keys in sorted order, string or scalar values, control characters
+	// stripped, a key cut at 64 characters, a value at 200, at most 64 lines.
+	protected static function info_lines($ref, $info)
+	{
+		$pairs = array();
+		foreach($info as $k => $v)
+		{
+			if(!(is_string($k) || is_int($k)) || !(is_string($v) || is_int($v) || is_float($v) || is_bool($v)))
+			{
+				continue;
+			}
+			$k = self::clean_text((string)$k, 64);
+			if($k !== '')
+			{
+				$pairs[$k] = self::clean_text(is_bool($v) ? ($v ? 'true' : 'false') : $v, 200);
+			}
+		}
+		ksort($pairs, SORT_STRING);
+		$lines = array();
+		foreach(array_slice($pairs, 0, 64, true) as $k => $v)
+		{
+			$lines[] = $ref . ': ' . $k . ' = ' . $v;
+		}
+		return $lines;
+	}
+	// Text on one line: control characters made spaces, cut at $max characters without cutting a UTF-8 character (no mbstring needed)
+	protected static function clean_text($s, $max)
+	{
+		$s = trim(preg_replace('/[\x00-\x1f\x7f]+/', ' ', (string)$s));
+		return preg_match('/^.{0,' . (int)$max . '}/us', $s, $m) === 1 ? $m[0] : substr($s, 0, $max);
 	}
 	protected static function group_key($entry)
 	{

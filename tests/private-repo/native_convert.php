@@ -51,6 +51,22 @@ if(isset($options['_engine_version']))
 	$upload['engine']['version'] = $options['_engine_version'];
 	unset($options['_engine_version']);
 }
+if(isset($options['_info']))
+{
+	// BENCHY-INFO of the first test: a JSON object given as is
+	$upload['runs'][0]['tests'][0]['info'] = $options['_info'];
+	unset($options['_info']);
+}
+if(isset($options['_variant']))
+{
+	// a second variant of the first test (other options, its own info)
+	$v = $upload['runs'][0]['tests'][0];
+	$upload['runs'][0]['tests'][0]['options'] = array('size' => 'a');
+	$v['options'] = array('size' => 'b');
+	$v['info'] = $options['_variant'];
+	$upload['runs'][0]['tests'][] = $v;
+	unset($options['_variant']);
+}
 if(isset($options['_no_title']))
 {
 	$upload['title'] = '';
@@ -72,6 +88,7 @@ if($r['ok'])
 {
 	$f = new pts_result_file($r['xml']);
 	$out['valid'] = $f->validate();
+	$out['notes_html'] = pts_result_file_output::result_file_to_system_html($f);
 	foreach($f->get_result_objects() as $o)
 	{
 		$out['tests'][] = array($o->test_profile->get_identifier(), $o->get_comparison_hash(true, false), $o->get_arguments(), $o->get_arguments_description(), $o->test_profile->get_title());
