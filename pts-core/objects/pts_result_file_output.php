@@ -884,7 +884,7 @@ class pts_result_file_output
 						foreach($data as $c => $val)
 						{
 							// plain text in every section (the System notes carry agent text: failure messages, test info), so all of it is escaped
-							$val = htmlspecialchars($val, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+							$val = htmlspecialchars(is_scalar($val) ? (string)$val : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 							if(!$footnote_mode && $reporting_changed_text && isset($prev_data[$section]))
 							{
 								if($prev_data[$section] != $val)
