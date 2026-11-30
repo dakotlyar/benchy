@@ -102,11 +102,19 @@ class TestConverter(unittest.TestCase):
         for l in lines:
             self.assertTrue(l.startswith('synth/quick: '))
 
+    def test_variants_of_one_ref_keep_their_own_info_and_say_which(self):
+        r = convert('quick', {'catalogue': {}, '_info': {'k': 'one'}, '_variant': {'k': 'two'}})
+        lines = re.search(r'<Notes>(.*?)</Notes>', r['xml'], re.S).group(1).split('\n')
+        self.assertEqual(lines, ['synth/quick (size=a): k = one', 'synth/quick (size=b): k = two'])
+
     def test_system_notes_are_html_escaped_on_the_page(self):
         r = convert('quick', {'catalogue': {}, '_info': {'k': '<b>x</b>&"\'<i'}})
         self.assertNotIn('<b>', r['notes_html'])
         self.assertNotIn('"\'', r['notes_html'])
         self.assertIn('&amp;&quot;&#039;', r['notes_html'])
+        r = convert('quick', {'catalogue': {}, '_info': {'k': '1 < 2 and 3 > 2', '7': 'int key'}})
+        self.assertIn('1 &lt; 2 and 3 &gt; 2', r['notes_html'])
+        self.assertIn('synth/quick: 7 = int key', re.search(r'<Notes>(.*?)</Notes>', r['xml'], re.S).group(1))
 
     def test_a_run_with_nothing_ok_makes_no_composite(self):
         r = convert('stream-failed')

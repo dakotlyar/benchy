@@ -57,6 +57,16 @@ if(isset($options['_info']))
 	$upload['runs'][0]['tests'][0]['info'] = $options['_info'];
 	unset($options['_info']);
 }
+if(isset($options['_variant']))
+{
+	// a second variant of the first test (other options, its own info)
+	$v = $upload['runs'][0]['tests'][0];
+	$upload['runs'][0]['tests'][0]['options'] = array('size' => 'a');
+	$v['options'] = array('size' => 'b');
+	$v['info'] = $options['_variant'];
+	$upload['runs'][0]['tests'][] = $v;
+	unset($options['_variant']);
+}
 if(isset($options['_no_title']))
 {
 	$upload['title'] = '';
