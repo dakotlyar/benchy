@@ -73,6 +73,8 @@ The page then lists one line for each of Engine, Components and Public catalog. 
 
 Every release from 0.16.4 on carries all three bundles. The 0.16.3 release has no public catalog bundle, so on a 0.16.3 server the line for it says it is not on the release.
 
+If the bundle holds a test you or a colleague wrote with the authoring kit, [Getting the test onto a server](../app-test-guide/getting-onto-a-server.md) explains how it got into the catalog and what a test that needs engine 0.15.0 needs from the machines.
+
 ## What the server says when it refuses a bundle
 
 A refusal changes nothing, and is written to the server audit as `catalog_import_refused`. The command prints it as `Refused (reason): message` followed by `Nothing was changed.`; the page prints the same sentence in red. The words you are most likely to meet:

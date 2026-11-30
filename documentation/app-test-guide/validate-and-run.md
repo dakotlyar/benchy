@@ -110,3 +110,5 @@ On the build machine this took 291 seconds. While it ran, PhotoCraft's own windo
 The result of that run: Overall 964.3, 960.8 and 953.7, a median of 960.8 and a CV of 0.6 percent, with the same render path in all four runs. One task, Layer Style, was over the line at 6.2 percent. The earlier runs had it at 0.6 to 1.0 percent, so it looked like noise on three samples. <!-- unverified: the 291 s run was made on the build VM; the guide's author did not repeat it -->
 
 Do not touch the keyboard or mouse while it runs. Input during a task fails the trial, which is deliberate.
+
+When the test is steady and its baselines are final, [Getting the test onto a server](getting-onto-a-server.md) covers declaring bundled data files, task weights and the path to a scheduled run.
