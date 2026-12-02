@@ -52,6 +52,25 @@ The page also has an **Engine updates** section. When the server you are paired 
 
 From Benchy 0.14.0 the same section also lists component updates: a newer desktop client or newer Benchy program files that your server has been given. They need engine 0.12.0 or newer on this computer, and **Update all** installs them with the engine. The window closes and comes back by itself when it is done, and nothing starts while a test is running. If something goes wrong, the computer is put back as it was.
 
+Which engine a new install starts on: from client 0.18.0 a computer that has never run Benchy starts on the native engine. A computer that has already used the PHP engine, meaning the client has any saved setting or the `~/.benchy` folder (`.benchy` in your user folder on Windows) holds anything, keeps the PHP engine. Whatever you pick on this page is saved and always wins; the client never switches you afterward.
+
+### Updates on Linux
+
+On a Linux desktop that runs the AppImage and is paired with a Benchy server, **Update all** also brings the Benchy app (the AppImage itself) and the PHP engine up to date, as long as the server holds a Linux components bundle and this computer has engine 0.16.0 or newer. The PHP engine needs root, so Benchy shows one administrator password prompt for it. That one prompt covers it whether Benchy's files came from the `.deb` package or from `install-sh`. The app is replaced in place without a prompt. The Updates page names the two pieces "Benchy app" and "Benchy PHP engine".
+
+When it finishes, the page says "Benchy was updated." If the app itself was replaced, it adds "Restart the app to use the new version." and offers **Restart now**.
+
+Two things can go differently:
+
+- **You close the password prompt.** The PHP engine stays as it was and is offered again next time. The page says "Cancelled; nothing changed." if nothing was installed, or "Part of the update was done; the rest is below." if the app was updated anyway.
+- **No password prompt is available**, for example on a desktop without a polkit agent. The page says that no password prompt is available here and shows the exact `sudo` line to run in a terminal.
+
+Nothing is installed while a test is running. If another update is already under way, the page says Benchy is busy and to try again in a few minutes.
+
+Some Linux machines are not covered. A headless machine (no desktop client) updates the PHP engine by hand with `sudo apt install ./benchy_<version>_all.deb`, as described in [Installing Benchy](install.md); its native engine still updates itself. A desk on a client older than 0.18.0 cannot use the new channel, so download the 0.18.0 AppImage once by hand; later updates then arrive through **Update all**. A machine with no Benchy tree at all is not offered the PHP engine this way: the banner at the top of the window installs it the first time.
+
+### Signed catalog
+
 With the native engine chosen, the **Signed test catalog** section shows the catalog this computer holds and has three buttons: **Check for a newer catalog**, **Import a catalog file...** (a `benchy-catalog-*.zip`) and **Reset to the built-in catalog...**. The reset warns that it also forgets which catalog keys and versions were retired, so an old or stolen-key catalog could be accepted again until a current one arrives.
 
 ### Results and uploads

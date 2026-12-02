@@ -69,9 +69,9 @@ The page shows, for each tier, whether it is served, the release, the date it wa
 
 ### Fetch the bundles from GitHub
 
-A server that is managed only from its web page can fetch the bundles itself. A server administrator opens the **Server** link in the menu, then **Server settings** and the **Server updates** section, and presses **Check GitHub**. Since Benchy 0.16.4 that does more than look for a server update. It also reads the GitHub release for the version the server runs now (not the newest release) and fetches three bundles from it: the engine bundle, the components bundle and the public catalog. Only when the button is pressed does the server contact GitHub, and nothing about your server is sent.
+A server that is managed only from its web page can fetch the bundles itself. A server administrator opens the **Server** link in the menu, then **Server settings** and the **Server updates** section, and presses **Check GitHub**. Since Benchy 0.16.4 that does more than look for a server update. It also reads the GitHub release for the version the server runs now (not the newest release) and fetches its bundles from it: the engine bundle, the components bundle, the public catalog and, from 0.18.0, the Linux components bundle. Only when the button is pressed does the server contact GitHub, and nothing about your server is sent.
 
-The page then lists one line for each of Engine, Components and Public catalog. A line says the bundle was imported, or that it is already offered (the server holds that bundle or a newer one), or that it is not on the release, in which case you upload it on this page as above. A refused bundle shows in red with the reason, in the same words the import uses. Fetched bundles pass the same signature and file checks as uploaded ones, and the audit entry says they came from GitHub. The last line always reads "The gaming catalog is never on GitHub. Upload it on the Test catalog page.", because the gaming catalog is not a public file.
+The page then lists one line for each of Engine, Components, Components (Linux) and Public catalog. A line says the bundle was imported, or that it is already offered (the server holds that bundle or a newer one), or that it is not on the release, in which case you upload it on this page as above. A refused bundle shows in red with the reason, in the same words the import uses. Fetched bundles pass the same signature and file checks as uploaded ones, and the audit entry says they came from GitHub. The last line always reads "The gaming catalog is never on GitHub. Upload it on the Test catalog page.", because the gaming catalog is not a public file.
 
 Every release from 0.16.4 on carries all three bundles. The 0.16.3 release has no public catalog bundle, so on a 0.16.3 server the line for it says it is not on the release.
 
@@ -239,7 +239,22 @@ The server checks the signature and every file before it stores anything, and pr
 
 On a machine, the **Updates** page in the client's Settings lists the components that are newer than the machine's, with the engine, and **Update all** installs them together. See [Settings](../user-guide/settings.md#updates). Nothing is installed while a test is running. A machine whose engine is older than 0.12.0 is not offered components; update its engine first.
 
-This release delivers the client and Benchy's own files. The unattended agent's protected engine, the Visual C++ runtime and the Cygwin tools are not delivered this way yet.
+### Linux components
+
+From 0.18.0 the server can do the same for Linux desks. Each release carries a second bundle, `benchy-components-linux-x64-bundle-N.zip`, holding the Benchy app (the AppImage), the PHP engine as a `.deb` and the PHP engine as a file tree for machines set up with `install-sh`. A machine is offered the `.deb` if the `benchy` package owns its files and the tree otherwise, so one bundle serves both. It is signed with the same engine-release key as the others, and its sequence number counts on its own, apart from the Windows bundle.
+
+There are two ways to get it onto the server:
+
+- On **Server settings**, **Server updates**, **Check GitHub** lists a line **Components (Linux)** next to Engine, Components and Public catalog. It is fetched like the others.
+- Import the file yourself, with the same **Import a component bundle** box or the same command as the Windows bundle. The server reads the bundle's platform and files it in the right place:
+
+        sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-component-import /path/to/benchy-components-linux-x64-bundle-1.zip
+
+Once the server holds a Linux bundle, the **Runtime component updates** section shows a **Linux components** list under the Windows one, and the recent events say "imported Linux components". The first bundle is complete and about 70 MB; later ones hold only what changed.
+
+Linux desks then update from **Settings**, **Updates**, **Update all**, with one administrator password prompt for the PHP engine; see [Updates on Linux](../user-guide/settings.md#updates-on-linux). A desk needs engine 0.16.0 or newer (it updates the engine first) and client 0.18.0 or newer. A headless Linux machine is not offered anything here and updates the PHP engine by hand with `apt`.
+
+On Windows this delivers the client and Benchy's own files. The unattended agent's protected engine, the Visual C++ runtime and the Cygwin tools are not delivered this way yet.
 
 ## The audit
 
