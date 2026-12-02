@@ -1,13 +1,13 @@
 {
   "catalog": {
     "public": {
-      "file": "benchy-catalog-public-1-4.zip",
-      "size": 13915495,
-      "sha256": "73ae87b6f3ea462c16a3a6dff39affcc797301142c16d22f1e2be828134f7061",
+      "file": "benchy-catalog-public-1-5.zip",
+      "size": 27620950,
+      "sha256": "0604bd8303ca81128b9b006de9517f9f27a30140a85018e83bc8d0ad4a55bd44",
       "generation": 1,
-      "sequence": 4,
+      "sequence": 5,
       "urls": [
-        "https://github.com/dakotlyar/benchy/releases/download/v0.17.0/benchy-catalog-public-1-4.zip"
+        "https://github.com/dakotlyar/benchy/releases/download/v0.18.0/benchy-catalog-public-1-5.zip"
       ]
     }
   },
