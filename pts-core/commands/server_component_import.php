@@ -21,7 +21,7 @@
 class server_component_import implements pts_option_interface
 {
 	const doc_section = 'Phoromatic';
-	const doc_description = 'Run on the Phoromatic Server host, as the user that owns the server\'s database (e.g. sudo -u USER benchy ...). Imports a signed runtime-component bundle (benchy-components-bundle-N.zip, up to 128 MiB): components.signed and only the files this server does not hold yet. The signature and every file are checked before anything is stored, and the result goes to the server audit log. Paired machines are offered the components when they next check in. Usage: server-component-import BUNDLE.zip';
+	const doc_description = 'Run on the Phoromatic Server host, as the user that owns the server\'s database (e.g. sudo -u USER benchy ...). Imports a signed runtime-component bundle (benchy-components-bundle-N.zip for Windows or benchy-components-linux-x64-bundle-N.zip for Linux, up to 128 MiB; the platform is read from the signed index): components.signed and only the files this server does not hold yet. The signature and every file are checked before anything is stored, and the result goes to the server audit log. Paired machines are offered the components when they next check in. Usage: server-component-import BUNDLE.zip';
 
 	public static function run($r)
 	{
@@ -39,14 +39,15 @@ class server_component_import implements pts_option_interface
 		phoromatic_server::prepare_database();
 		try
 		{
-			$out = phoromatic_component_store::import($r[0], 'cli', 'cli', phoromatic_private_repo_auth::local_actor());
+			$store = phoromatic_component_store::store_for($r[0]);
+			$out = $store::import($r[0], 'cli', 'cli', phoromatic_private_repo_auth::local_actor());
 		}
 		catch(phoromatic_catalog_refusal $e)
 		{
 			echo PHP_EOL . 'Refused (' . $e->reason . '): ' . $e->getMessage() . PHP_EOL . 'Nothing was changed.' . PHP_EOL . PHP_EOL;
 			exit(1);
 		}
-		echo PHP_EOL . phoromatic_component_store::import_text($out) . PHP_EOL . PHP_EOL;
+		echo PHP_EOL . $store::import_text($out) . PHP_EOL . PHP_EOL;
 	}
 }
 

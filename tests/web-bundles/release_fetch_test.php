@@ -9,7 +9,7 @@ mkdir($tree . 'pts-core/static/engine', 0700, true);
 mkdir($tree . 'www', 0700, true);
 define('PTS_PATH', $tree);
 foreach(array('phoromatic_catalog_refusal', 'phoromatic_catalog_keys', 'phoromatic_catalog_json', 'phoromatic_catalog_zip', 'phoromatic_catalog_verify', 'phoromatic_catalog_import', 'phoromatic_catalog',
-	'phoromatic_catalog_status', 'phoromatic_engine_store', 'phoromatic_component_store', 'phoromatic_store_status', 'phoromatic_server_update', 'phoromatic_release_fetch') as $c)
+	'phoromatic_catalog_status', 'phoromatic_engine_store', 'phoromatic_component_store', 'phoromatic_component_store_linux', 'phoromatic_store_status', 'phoromatic_server_update', 'phoromatic_release_fetch') as $c)
 {
 	require_once __DIR__ . '/../../pts-core/objects/phoromatic/' . $c . '.php';
 }
@@ -43,7 +43,7 @@ phoromatic_server_update::$allow_http = true;
 
 $fx = __DIR__ . '/../engine/fixtures/';
 $n = 0;
-function fresh() { global $n, $tree, $fx; phoromatic_server::$path = $tree . 'store' . (++$n) . '/'; mkdir(phoromatic_server::$path, 0700, true); phoromatic_component_store::$dir_override = phoromatic_server::$path . 'components/'; phoromatic_server_audit::$rows = array(); @unlink($tree . 'requests.log'); }
+function fresh() { global $n, $tree, $fx; phoromatic_server::$path = $tree . 'store' . (++$n) . '/'; mkdir(phoromatic_server::$path, 0700, true); phoromatic_component_store::$dir_override = phoromatic_server::$path . 'components/'; phoromatic_component_store_linux::$dir_override = phoromatic_server::$path . 'components-linux-x64/'; phoromatic_server_audit::$rows = array(); @unlink($tree . 'requests.log'); }
 function requests() { global $tree; return is_file($tree . 'requests.log') ? file($tree . 'requests.log', FILE_IGNORE_NEW_LINES) : array(); }
 // the engine and the components are signed by two different keys; both are trusted here
 $spki_e = trim(file_get_contents($fx . 'go-bundle.spki'));
@@ -185,6 +185,84 @@ t('a GitHub fetch only imports the public tier (public_only guard), a package on
 	ok(preg_match('/catalog_import::run\(.*, true\)/', $src) === 1, 'run() is not given public_only');
 	$src = file_get_contents(__DIR__ . '/../../pts-core/objects/phoromatic/phoromatic_catalog_import.php');
 	ok(strpos($src, "\$public_only && \$tier !== 'public'") !== false, 'no guard');
+});
+
+
+// ---- the Linux components bundle (B1): its own name, its own store; the Windows pattern never sees it ----
+$ring3 = new test_ring(array(3));
+function linux_bundle_file($platform = 'linux-x64', $seq = 1)
+{
+	global $ring3, $tree;
+	$tar = 'tree tarball';
+	$ix = json_encode(array('schema' => 'benchy-component-index/1', 'sequence' => $seq, 'issued' => '2026-12-02T15:00:00Z', 'min_generation' => null, 'platform' => $platform, 'components' => array(
+		'benchy' => array('tracks' => (object)array('0' => array('version' => '0.18.0', 'artifact' => array('file' => 'benchy-tree-0.18.0.tar.gz', 'size' => strlen($tar), 'sha256' => hash('sha256', $tar)), 'notes' => 'n')), 'default_track' => '0'))), JSON_UNESCAPED_SLASHES);
+	$p = $tree . 'lin-' . $platform . '-' . $seq . '.zip';
+	file_put_contents($p, catalog_zipbuild::build(array(array('name' => 'components.signed', 'data' => $ring3->sign(3, $ix)), array('name' => 'benchy-tree-0.18.0.tar.gz', 'data' => $tar))));
+	return $p;
+}
+function lin_keys() { global $tree, $spki_e, $spki_c, $ring3; file_put_contents($tree . 'pts-core/static/engine/keys.json', json_encode(array('schema' => 'benchy-engine-keys/1', 'test_keys' => false, 'keys' => array(array('generation' => 1, 'spki' => $spki_e), array('generation' => 2, 'spki' => $spki_c), array('generation' => 3, 'spki' => $ring3->spki[3])), 'denied_key_ids' => array()))); }
+$lin = 'benchy-components-linux-x64-bundle-1.zip';
+
+t('Linux components: the Linux bundle goes to its own store, the Windows bundle to the Windows store, each in its own line', function() {
+	global $fx, $cmp, $lin;
+	fresh();
+	lin_keys();
+	release('0.16.4', array($cmp => $fx . 'go-components-1.zip', $lin => linux_bundle_file()));
+	$l = run_fetch();
+	ok(strpos(find($l, 'Components:'), 'Imported the component index') !== false, implode(' | ', $l));
+	ok(strpos(find($l, 'Components (Linux):'), 'Imported the Linux component index') !== false, implode(' | ', $l));
+	ok(phoromatic_component_store::current() !== null && phoromatic_component_store_linux::current() !== null, 'a store does not serve');
+	eq('linux-x64', phoromatic_component_store_linux::current()['platform']);
+	eq('windows-x64', phoromatic_component_store::current()['platform']);
+	$l2 = run_fetch();
+	ok(strpos(find($l2, 'Components (Linux):'), 'already offered') !== false, implode(' | ', $l2));
+});
+
+t('Linux components: a release without the Linux bundle says so and nothing fails; the Windows line is unchanged', function() {
+	global $fx, $cmp;
+	fresh();
+	lin_keys();
+	release('0.16.4', array($cmp => $fx . 'go-components-1.zip'));
+	$l = run_fetch();
+	ok(strpos(find($l, 'Components (Linux):'), 'not on the 0.16.4 release') !== false && strpos(find($l, 'Components (Linux):'), '! ') !== 0, implode(' | ', $l));
+	ok(strpos(find($l, 'Components:'), 'Imported') !== false, implode(' | ', $l));
+	eq(null, phoromatic_component_store_linux::current());
+});
+
+t('Linux components: a Linux bundle alone leaves the Windows line at "not on the release", and two Linux files take neither', function() {
+	global $lin;
+	fresh();
+	lin_keys();
+	release('0.16.4', array($lin => linux_bundle_file()));
+	$l = run_fetch();
+	ok(strpos(find($l, 'Components:'), 'not on the 0.16.4 release') !== false, implode(' | ', $l));
+	ok(strpos(find($l, 'Components (Linux):'), 'Imported') !== false, implode(' | ', $l));
+	fresh();
+	release('0.16.4', array($lin => linux_bundle_file(), 'benchy-components-linux-x64-bundle-2.zip' => linux_bundle_file('linux-x64', 2)));
+	$l = run_fetch();
+	ok(strpos(find($l, 'Components (Linux):'), '! ') === 0 && strpos(find($l, 'Components (Linux):'), 'more than one') !== false, implode(' | ', $l));
+	eq(null, phoromatic_component_store_linux::current());
+});
+
+t('Linux components: a file with the Linux name that holds another platform is refused red, and the Windows store is untouched', function() {
+	global $fx, $cmp, $lin;
+	fresh();
+	lin_keys();
+	release('0.16.4', array($cmp => $fx . 'go-components-1.zip', $lin => $fx . 'go-components-1.zip'));
+	$l = run_fetch();
+	ok(strpos(find($l, 'Components (Linux):'), '! ') === 0, implode(' | ', $l));
+	eq(null, phoromatic_component_store_linux::current());
+	ok(phoromatic_component_store::current() !== null, 'the Windows store lost its bundle');
+});
+
+t('Linux components: the Windows pattern does not match the Linux name, and the Linux one does not match the Windows name or a lookalike', function() {
+	$p = phoromatic_release_fetch::PATTERNS;
+	ok(preg_match($p['components'], 'benchy-components-linux-x64-bundle-1.zip') === 0, 'the Windows pattern took the Linux name');
+	ok(preg_match($p['components-linux'], 'benchy-components-bundle-1.zip') === 0, 'the Linux pattern took the Windows name');
+	foreach(array('benchy-components-linux-x64-bundle-1.zip.evil', 'xbenchy-components-linux-x64-bundle-1.zip', 'benchy-components-linux-x64-bundle-x.zip', "benchy-components-linux-x64-bundle-1.zip\n", 'benchy-components-linux-arm64-bundle-1.zip') as $name)
+	{
+		ok(preg_match($p['components-linux'], $name) === 0, $name . ' matched');
+	}
 });
 
 echo 'FAILURES ' . $GLOBALS['T_COUNT']['fail'] . ' of ' . ($GLOBALS['T_COUNT']['fail'] + $GLOBALS['T_COUNT']['pass']) . "\n";

@@ -57,6 +57,11 @@ def listing(root):
         found['v2'].add('/api/v2/components/index.signed')
     if re.search(r"preg_match\('#\^/api/v2/components/files/\(\[0-9a-f\]\{64\}\)", src):
         found['v2'].add('/api/v2/components/files/{sha256}')
+    # the Linux set's two routes (B1)
+    if "$path === '/api/v2/components/linux-x64/index.signed'" in src:
+        found['v2'].add('/api/v2/components/linux-x64/index.signed')
+    if re.search(r"preg_match\('#\^/api/v2/components/linux-x64/files/\(\[0-9a-f\]\{64\}\)", src):
+        found['v2'].add('/api/v2/components/linux-x64/files/{sha256}')
     return found
 
 

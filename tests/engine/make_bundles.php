@@ -97,6 +97,25 @@ function comp_bundle($name, $ring, $gen, $seq)
 	$entries = array(array('name' => 'components.signed', 'data' => $ring->sign($gen, json_encode($ix, JSON_UNESCAPED_SLASHES))), array('name' => 'php-8.5.13.zip', 'data' => $php), array('name' => 'client-0.15.0.zip', 'data' => $client));
 	file_put_contents($out . $name . '.zip', catalog_zipbuild::build($entries));
 }
+// the Linux set (B1): its own platform, names and sequence; the client's notes carry markup so the page test can see it escaped
+function linux_bundle($name, $ring, $gen, $seq)
+{
+	global $out;
+	$files = array('benchy-tree-0.18.0.tar.gz' => 'tree tarball 0.18.0', 'benchy_0.18.0_all.deb' => 'deb 0.18.0', 'BenchyClient-0.18.0-x86_64.AppImage' => 'appimage 0.18.0');
+	$rel = function($v, $file, $notes, $req = array()) use ($files) { $r = array('version' => $v, 'artifact' => array('file' => $file, 'size' => strlen($files[$file]), 'sha256' => hash('sha256', $files[$file])), 'notes' => $notes, 'applier' => 1); if($req) { $r['requires'] = $req; } return $r; };
+	$ix = array('schema' => 'benchy-component-index/1', 'sequence' => $seq, 'issued' => '2026-12-02T15:00:00Z', 'min_generation' => null, 'platform' => 'linux-x64', 'components' => array(
+		'benchy' => array('tracks' => (object)array('0' => $rel('0.18.0', 'benchy-tree-0.18.0.tar.gz', 'tree')), 'default_track' => '0'),
+		'benchy-deb' => array('tracks' => (object)array('0' => $rel('0.18.0', 'benchy_0.18.0_all.deb', 'deb')), 'default_track' => '0'),
+		'client' => array('tracks' => (object)array('0' => $rel('0.18.0', 'BenchyClient-0.18.0-x86_64.AppImage', '<i>"x"</i> & more', array('engine' => '0.16.0'))), 'default_track' => '0')));
+	$entries = array(array('name' => 'components.signed', 'data' => $ring->sign($gen, json_encode($ix, JSON_UNESCAPED_SLASHES))));
+	foreach($files as $n => $d)
+	{
+		$entries[] = array('name' => $n, 'data' => $d);
+	}
+	file_put_contents($out . $name . '.zip', catalog_zipbuild::build($entries));
+}
+linux_bundle('l1', $ring, 1, 1);
+linux_bundle('l1-rogue', $rogue, 1, 9);
 comp_bundle('c1', $ring, 1, 1);
 comp_bundle('c1-rogue', $rogue, 1, 9);
 echo "ok\n";

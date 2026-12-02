@@ -41,6 +41,8 @@ class phoromatic_component_store
 	const LOCK_WAIT_SECONDS = 5;
 	const MEMORY = 536870912;
 	const KNOWN = array('vcredist', 'cygwin', 'php', 'benchy', 'client');   // install order; an entry with another name is ignored, as the engine ignores it
+	const SUBDIR = 'components/';       // under the server's storage folder; the Linux store (phoromatic_component_store_linux) overrides these four
+	const LINUX_PLATFORM = 'linux-x64';
 	const VERSION = '/^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){1,3}(-(0|[1-9][0-9]{0,3}))?\z/';
 
 	// Tests only: where the files go, instead of the server's storage folder
@@ -50,24 +52,24 @@ class phoromatic_component_store
 
 	public static function dir($sub = '')
 	{
-		return (self::$dir_override !== null ? self::$dir_override : phoromatic_server::phoromatic_path(false)) . 'components/' . $sub;
+		return (static::$dir_override !== null ? static::$dir_override : phoromatic_server::phoromatic_path(false)) . static::SUBDIR . $sub;
 	}
 	public static function signed_path($sha)
 	{
-		return self::dir('signed/' . $sha . '.signed');
+		return static::dir('signed/' . $sha . '.signed');
 	}
 	public static function file_path($sha)
 	{
-		return self::dir('files/' . $sha);
+		return static::dir('files/' . $sha);
 	}
 	public static function ensure_dirs()
 	{
 		foreach(array('', 'signed/', 'files/', 'work/') as $sub)
 		{
-			$d = self::dir($sub);
+			$d = static::dir($sub);
 			if(!is_dir($d) && !@mkdir($d, 0700, true) && !is_dir($d))
 			{
-				throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'The components folder ' . $d . ' could not be made.');
+				throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'The components folder ' . $d . ' could not be made.');
 			}
 			@chmod($d, 0700);
 		}
@@ -85,7 +87,7 @@ class phoromatic_component_store
 
 	public static function good_version($v)
 	{
-		return is_string($v) && preg_match(self::VERSION, $v) === 1;
+		return is_string($v) && preg_match(static::VERSION, $v) === 1;
 	}
 	// -1, 0, 1: the numeric fields (missing ones are zero), then the rebuild after a dash
 	public static function compare($a, $b)
@@ -115,7 +117,7 @@ class phoromatic_component_store
 		{
 			if($dash !== false && (int)substr($version, $dash + 1) !== $rebuild)
 			{
-				throw self::bad('the version ' . $version . ' and the rebuild ' . $rebuild . ' disagree');
+				throw static::bad('the version ' . $version . ' and the rebuild ' . $rebuild . ' disagree');
 			}
 			return $dash === false ? $version . '-' . $rebuild : $version;
 		}
@@ -126,14 +128,14 @@ class phoromatic_component_store
 
 	public static function state()
 	{
-		$path = self::dir('state.json');
+		$path = static::dir('state.json');
 		if(!is_file($path))
 		{
 			return null;
 		}
 		$s = json_decode((string)@file_get_contents($path), true, 16);
 		$ok = is_array($s) && isset($s['state'], $s['generation'], $s['sequence'], $s['retired_below'], $s['signed_sha256'], $s['files'], $s['components'], $s['versions'])
-			&& $s['state'] === self::STATE_VERSION && is_int($s['generation']) && is_int($s['sequence']) && is_int($s['retired_below']) && $s['generation'] >= 1 && $s['sequence'] >= 1
+			&& $s['state'] === static::STATE_VERSION && is_int($s['generation']) && is_int($s['sequence']) && is_int($s['retired_below']) && $s['generation'] >= 1 && $s['sequence'] >= 1
 			&& is_string($s['signed_sha256']) && preg_match('/^[0-9a-f]{64}\z/', $s['signed_sha256']) === 1 && is_array($s['files']) && is_array($s['components']) && is_array($s['versions']);
 		if($ok)
 		{
@@ -146,13 +148,13 @@ class phoromatic_component_store
 				$ok = $ok && is_string($name) && is_array($tracks);
 				foreach($ok ? $tracks : array() as $t => $v)
 				{
-					$ok = $ok && is_array($v) && isset($v['version'], $v['sha256']) && self::good_version($v['version']) && preg_match('/^[0-9a-f]{64}\z/', (string)$v['sha256']) === 1;
+					$ok = $ok && is_array($v) && isset($v['version'], $v['sha256']) && static::good_version($v['version']) && preg_match('/^[0-9a-f]{64}\z/', (string)$v['sha256']) === 1;
 				}
 			}
 		}
 		if(!$ok)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::STATE_CORRUPT, 'The stored component state is damaged. Import the bundle again after removing ' . $path . '.');
+			throw static::refuse(phoromatic_catalog_refusal::STATE_CORRUPT, 'The stored component state is damaged. Import the bundle again after removing ' . $path . '.');
 		}
 		return $s;
 	}
@@ -172,7 +174,7 @@ class phoromatic_component_store
 		}
 		if(($type === 'string' && !is_string($o->$k)) || ($type === 'int' && !is_int($o->$k)))
 		{
-			throw self::bad($what . ': ' . $k . ' is not ' . ($type === 'int' ? 'an integer' : 'a string'));
+			throw static::bad($what . ': ' . $k . ' is not ' . ($type === 'int' ? 'an integer' : 'a string'));
 		}
 		return $o->$k;
 	}
@@ -180,68 +182,68 @@ class phoromatic_component_store
 	// One release (a track's, or a flat component's): array(version, file, size, sha256, requires, notes, applier)
 	protected static function parse_release($o, $what, &$names)
 	{
-		$version = self::field($o, 'version', 'string', $what);
-		$rebuild = self::field($o, 'rebuild', 'int', $what);
-		if(!self::good_version($version) || $rebuild < 0 || $rebuild > 9999)
+		$version = static::field($o, 'version', 'string', $what);
+		$rebuild = static::field($o, 'rebuild', 'int', $what);
+		if(!static::good_version($version) || $rebuild < 0 || $rebuild > 9999)
 		{
-			throw self::bad($what . ': the version is not two to four numbers, such as 8.5.13');
+			throw static::bad($what . ': the version is not two to four numbers, such as 8.5.13');
 		}
-		$rel = array('version' => self::full_version($version, $rebuild));
+		$rel = array('version' => static::full_version($version, $rebuild));
 		if(!property_exists($o, 'artifact') || !is_object($o->artifact))
 		{
-			throw self::bad($what . ' has no artifact');
+			throw static::bad($what . ' has no artifact');
 		}
 		$a = $o->artifact;
-		$rel['file'] = self::field($a, 'file', 'string', $what);
-		$rel['size'] = self::field($a, 'size', 'int', $what);
-		$rel['sha256'] = self::field($a, 'sha256', 'string', $what);
+		$rel['file'] = static::field($a, 'file', 'string', $what);
+		$rel['size'] = static::field($a, 'size', 'int', $what);
+		$rel['sha256'] = static::field($a, 'sha256', 'string', $what);
 		if(preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}\z/', $rel['file']) !== 1 || strpos($rel['file'], '..') !== false)
 		{
-			throw self::bad('the ' . $what . ' artifact name ' . json_encode($rel['file']) . ' is not a plain file name');
+			throw static::bad('the ' . $what . ' artifact name ' . json_encode($rel['file']) . ' is not a plain file name');
 		}
-		if($rel['size'] < 1 || $rel['size'] > self::MAX_FILE)
+		if($rel['size'] < 1 || $rel['size'] > static::MAX_FILE)
 		{
-			throw self::bad('the ' . $what . ' artifact size is outside 1 to ' . self::MAX_FILE);
+			throw static::bad('the ' . $what . ' artifact size is outside 1 to ' . static::MAX_FILE);
 		}
 		if(preg_match('/^[0-9a-f]{64}\z/', $rel['sha256']) !== 1)
 		{
-			throw self::bad('the ' . $what . ' artifact hash is not 64 lowercase hex digits');
+			throw static::bad('the ' . $what . ' artifact hash is not 64 lowercase hex digits');
 		}
 		$low = strtolower($rel['file']);
 		if(isset($names[$low]))
 		{
-			throw self::bad('the file name ' . $rel['file'] . ' is used twice');
+			throw static::bad('the file name ' . $rel['file'] . ' is used twice');
 		}
 		$names[$low] = true;
 		if(property_exists($o, 'upstream') && $o->upstream !== null)
 		{
-			if(!is_object($o->upstream) || strlen(self::field($o->upstream, 'url', 'string', $what)) > 400 || preg_match('/^[0-9a-f]{64}\z/', self::field($o->upstream, 'sha256', 'string', $what)) !== 1)
+			if(!is_object($o->upstream) || strlen(static::field($o->upstream, 'url', 'string', $what)) > 400 || preg_match('/^[0-9a-f]{64}\z/', static::field($o->upstream, 'sha256', 'string', $what)) !== 1)
 			{
-				throw self::bad('the ' . $what . ' upstream record is not usable');
+				throw static::bad('the ' . $what . ' upstream record is not usable');
 			}
 		}
-		$rel['notes'] = self::field($o, 'notes', 'string', $what);
-		if(strlen($rel['notes']) > 4000 || strlen(self::field($o, 'gate', 'string', $what)) > 1000 || strlen(self::field($o, 'authenticode', 'string', $what)) > 200)
+		$rel['notes'] = static::field($o, 'notes', 'string', $what);
+		if(strlen($rel['notes']) > 4000 || strlen(static::field($o, 'gate', 'string', $what)) > 1000 || strlen(static::field($o, 'authenticode', 'string', $what)) > 200)
 		{
-			throw self::bad('a ' . $what . ' text field is too long');
+			throw static::bad('a ' . $what . ' text field is too long');
 		}
-		$rel['applier'] = self::field($o, 'applier', 'int', $what);
+		$rel['applier'] = static::field($o, 'applier', 'int', $what);
 		if($rel['applier'] < 0 || $rel['applier'] > 1000)
 		{
-			throw self::bad('the ' . $what . ' applier level is out of range');
+			throw static::bad('the ' . $what . ' applier level is out of range');
 		}
 		$rel['requires'] = array();
 		if(property_exists($o, 'requires') && $o->requires !== null)
 		{
 			if(!is_object($o->requires) || count(get_object_vars($o->requires)) > 8)
 			{
-				throw self::bad($what . ' requires more than 8 things, or not a map');
+				throw static::bad($what . ' requires more than 8 things, or not a map');
 			}
 			foreach(get_object_vars($o->requires) as $k => $v)
 			{
-				if(preg_match('/^[a-z][a-z0-9_-]{0,31}\z/', (string)$k) !== 1 || !self::good_version($v))
+				if(preg_match('/^[a-z][a-z0-9_-]{0,31}\z/', (string)$k) !== 1 || !static::good_version($v))
 				{
-					throw self::bad($what . ' requires ' . json_encode((string)$k) . ' with a version that is not usable');
+					throw static::bad($what . ' requires ' . json_encode((string)$k) . ' with a version that is not usable');
 				}
 				$rel['requires'][(string)$k] = $v;
 			}
@@ -253,35 +255,35 @@ class phoromatic_component_store
 	public static function parse_index($raw)
 	{
 		$root = phoromatic_catalog_json::decode($raw, 'comp_root', phoromatic_catalog_refusal::BAD_INDEX);
-		if(self::field($root, 'schema', 'string', 'the index') !== self::INDEX_SCHEMA)
+		if(static::field($root, 'schema', 'string', 'the index') !== static::INDEX_SCHEMA)
 		{
-			throw self::bad('the index schema is not ' . self::INDEX_SCHEMA);
+			throw static::bad('the index schema is not ' . static::INDEX_SCHEMA);
 		}
-		$ix = array('sequence' => self::field($root, 'sequence', 'int', 'the index'), 'issued' => self::field($root, 'issued', 'string', 'the index'), 'min_generation' => null,
-			'platform' => self::field($root, 'platform', 'string', 'the index'), 'components' => array());
-		if($ix['sequence'] < 1 || $ix['sequence'] > self::MAX_SEQUENCE)
+		$ix = array('sequence' => static::field($root, 'sequence', 'int', 'the index'), 'issued' => static::field($root, 'issued', 'string', 'the index'), 'min_generation' => null,
+			'platform' => static::field($root, 'platform', 'string', 'the index'), 'components' => array());
+		if($ix['sequence'] < 1 || $ix['sequence'] > static::MAX_SEQUENCE)
 		{
-			throw self::bad('the sequence is outside 1 to 2^53-1');
+			throw static::bad('the sequence is outside 1 to 2^53-1');
 		}
-		if(!self::rfc3339($ix['issued']))
+		if(!static::rfc3339($ix['issued']))
 		{
-			throw self::bad('issued is not an RFC 3339 time');
+			throw static::bad('issued is not an RFC 3339 time');
 		}
 		if(property_exists($root, 'min_generation') && $root->min_generation !== null)
 		{
 			if(!is_int($root->min_generation) || $root->min_generation < 1)
 			{
-				throw self::bad('min_generation is not an integer of 1 or more');
+				throw static::bad('min_generation is not an integer of 1 or more');
 			}
 			$ix['min_generation'] = $root->min_generation;
 		}
 		if($ix['platform'] === '' || strlen($ix['platform']) > 32)
 		{
-			throw self::bad('the platform is missing');
+			throw static::bad('the platform is missing');
 		}
 		if(!property_exists($root, 'components') || !is_object($root->components) || count(get_object_vars($root->components)) < 1 || count(get_object_vars($root->components)) > 16)
 		{
-			throw self::bad('the index holds no components, or more than 16');
+			throw static::bad('the index holds no components, or more than 16');
 		}
 		$names = array();
 		$all = get_object_vars($root->components);
@@ -291,90 +293,90 @@ class phoromatic_component_store
 			$name = (string)$name;
 			if(preg_match('/^[a-z][a-z0-9_-]{0,31}\z/', $name) !== 1)
 			{
-				throw self::bad(json_encode($name) . ' is not a component name');
+				throw static::bad(json_encode($name) . ' is not a component name');
 			}
-			if(!in_array($name, self::KNOWN, true))
+			if(!in_array($name, static::KNOWN, true))
 			{
 				continue;
 			}
 			if(!is_object($e))
 			{
-				throw self::bad('the ' . $name . ' entry is not an object');
+				throw static::bad('the ' . $name . ' entry is not an object');
 			}
 			phoromatic_catalog_json::check_record($e, 'comp_entry', phoromatic_catalog_refusal::BAD_INDEX);
-			$ent = array('tracks' => array(), 'default_track' => '', 'revoked' => array(), 'floor' => self::field($e, 'floor', 'string', $name));
+			$ent = array('tracks' => array(), 'default_track' => '', 'revoked' => array(), 'floor' => static::field($e, 'floor', 'string', $name));
 			$has_tracks = property_exists($e, 'tracks') && $e->tracks !== null && is_object($e->tracks) && count(get_object_vars($e->tracks)) > 0;
-			if($has_tracks && self::field($e, 'version', 'string', $name) !== '')
+			if($has_tracks && static::field($e, 'version', 'string', $name) !== '')
 			{
-				throw self::bad($name . ' has both tracks and a flat release');
+				throw static::bad($name . ' has both tracks and a flat release');
 			}
 			if($has_tracks)
 			{
 				$tracks = get_object_vars($e->tracks);
 				if(count($tracks) > 8)
 				{
-					throw self::bad($name . ' has more than 8 tracks');
+					throw static::bad($name . ' has more than 8 tracks');
 				}
 				foreach($tracks as $tn => $t)
 				{
 					$tn = (string)$tn;
 					if(preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,15}\z/', $tn) !== 1 || !is_object($t))
 					{
-						throw self::bad($name . ': ' . json_encode($tn) . ' is not a usable track');
+						throw static::bad($name . ': ' . json_encode($tn) . ' is not a usable track');
 					}
 					phoromatic_catalog_json::check_record($t, 'comp_release', phoromatic_catalog_refusal::BAD_INDEX);
-					$ent['tracks'][$tn] = self::parse_release($t, $name . ' track ' . $tn, $names);
+					$ent['tracks'][$tn] = static::parse_release($t, $name . ' track ' . $tn, $names);
 				}
-				$ent['default_track'] = self::field($e, 'default_track', 'string', $name);
+				$ent['default_track'] = static::field($e, 'default_track', 'string', $name);
 				if(($ent['default_track'] === '' && count($tracks) > 1) || ($ent['default_track'] !== '' && !isset($ent['tracks'][$ent['default_track']])))
 				{
-					throw self::bad($name . ' has no usable default_track');
+					throw static::bad($name . ' has no usable default_track');
 				}
 				if($ent['default_track'] === '')
 				{
 					$ent['default_track'] = (string)array_key_first($ent['tracks']);
 				}
 			}
-			else if(self::field($e, 'version', 'string', $name) !== '')
+			else if(static::field($e, 'version', 'string', $name) !== '')
 			{
-				$ent['tracks'][''] = self::parse_release($e, $name, $names);
+				$ent['tracks'][''] = static::parse_release($e, $name, $names);
 			}
 			else
 			{
-				throw self::bad($name . ' has neither tracks nor a release');
+				throw static::bad($name . ' has neither tracks nor a release');
 			}
 			$revoked = property_exists($e, 'revoked') && $e->revoked !== null ? $e->revoked : array();
 			if(!is_array($revoked) || count($revoked) > 1000)
 			{
-				throw self::bad($name . ': revoked is not a list of at most 1000 entries');
+				throw static::bad($name . ': revoked is not a list of at most 1000 entries');
 			}
 			foreach($revoked as $r)
 			{
-				$v = is_object($r) ? self::field($r, 'version', 'string', 'a revocation') : '';
-				if(!self::good_version($v) || strlen(self::field($r, 'reason', 'string', 'a revocation')) > 500)
+				$v = is_object($r) ? static::field($r, 'version', 'string', 'a revocation') : '';
+				if(!static::good_version($v) || strlen(static::field($r, 'reason', 'string', 'a revocation')) > 500)
 				{
-					throw self::bad($name . ' has a revocation with a bad version or a reason over 500 bytes');
+					throw static::bad($name . ' has a revocation with a bad version or a reason over 500 bytes');
 				}
 				foreach($ent['tracks'] as $rel)
 				{
-					if(self::compare($rel['version'], $v) === 0)
+					if(static::compare($rel['version'], $v) === 0)
 					{
-						throw self::bad($name . ' ' . $v . ' is both offered and revoked');
+						throw static::bad($name . ' ' . $v . ' is both offered and revoked');
 					}
 				}
-				$ent['revoked'][] = array('version' => $v, 'reason' => self::field($r, 'reason', 'string', 'a revocation'));
+				$ent['revoked'][] = array('version' => $v, 'reason' => static::field($r, 'reason', 'string', 'a revocation'));
 			}
 			if($ent['floor'] !== '')
 			{
-				if(!self::good_version($ent['floor']))
+				if(!static::good_version($ent['floor']))
 				{
-					throw self::bad('the ' . $name . ' floor is not a version');
+					throw static::bad('the ' . $name . ' floor is not a version');
 				}
 				foreach($ent['tracks'] as $rel)
 				{
-					if(self::compare($rel['version'], $ent['floor']) < 0)
+					if(static::compare($rel['version'], $ent['floor']) < 0)
 					{
-						throw self::bad($name . ' ' . $rel['version'] . ' is below its floor ' . $ent['floor']);
+						throw static::bad($name . ' ' . $rel['version'] . ' is below its floor ' . $ent['floor']);
 					}
 				}
 			}
@@ -406,19 +408,19 @@ class phoromatic_component_store
 		$why = 'none';
 		try
 		{
-			$state = self::state();
+			$state = static::state();
 			if($state === null)
 			{
 				return null;
 			}
 			$why = 'file_missing';
-			$file = @file_get_contents(self::signed_path($state['signed_sha256']));
-			if($file === false || strlen($file) > self::MAX_SIGNED || hash('sha256', $file) !== $state['signed_sha256'])
+			$file = @file_get_contents(static::signed_path($state['signed_sha256']));
+			if($file === false || strlen($file) > static::MAX_SIGNED || hash('sha256', $file) !== $state['signed_sha256'])
 			{
 				return null;
 			}
 			list($key, $raw) = phoromatic_catalog_verify::engine_signature($file, $state['retired_below']);
-			$ix = self::parse_index($raw);
+			$ix = static::parse_index($raw);
 			if($ix['sequence'] !== $state['sequence'] || $key['generation'] !== $state['generation'])
 			{
 				$why = 'state_corrupt';
@@ -426,14 +428,14 @@ class phoromatic_component_store
 			}
 			foreach($state['files'] as $sha => $size)
 			{
-				$st = @stat(self::file_path($sha));
+				$st = @stat(static::file_path($sha));
 				if($st === false || $st['size'] !== $size)
 				{
 					$why = 'file_missing';
 					return null;
 				}
 			}
-			foreach(self::named_files($ix) as $sha => $f)
+			foreach(static::named_files($ix) as $sha => $f)
 			{
 				if(!isset($state['files'][$sha]) || $state['files'][$sha] !== $f['size'])
 				{
@@ -456,7 +458,7 @@ class phoromatic_component_store
 	// The size of a file the server may serve by this hash, or null
 	public static function served_size($sha)
 	{
-		$c = self::current();
+		$c = static::current();
 		return $c !== null && isset($c['files'][$sha]) ? $c['files'][$sha] : null;
 	}
 
@@ -464,13 +466,13 @@ class phoromatic_component_store
 	// requires, revoked (versions withdrawn so far, including earlier indexes'), floor). Empty when nothing verifies.
 	public static function rows()
 	{
-		$c = self::current();
+		$c = static::current();
 		$rows = array();
 		if($c === null)
 		{
 			return $rows;
 		}
-		foreach(self::KNOWN as $name)
+		foreach(static::KNOWN as $name)
 		{
 			if(!isset($c['components'][$name]))
 			{
@@ -490,6 +492,48 @@ class phoromatic_component_store
 		return $rows;
 	}
 
+	protected static function raise_memory()
+	{
+		$have = trim((string)ini_get('memory_limit'));
+		if($have !== '-1' && (int)$have * (['g' => 1073741824, 'm' => 1048576, 'k' => 1024][strtolower(substr($have, -1))] ?? 1) < static::MEMORY)
+		{
+			@ini_set('memory_limit', '512M');
+		}
+	}
+
+	// Which store a bundle belongs to, by the platform its index says: the class name to call import() and import_text() on. The platform is read here
+	// only to choose; the chosen store checks the signature and the platform again before it stores anything. Anything that can't be read as a Linux
+	// bundle (a damaged zip, an unknown signer, any other platform) goes to the Windows store, which refuses it in its own words and audits the refusal.
+	public static function store_for($bundle_path)
+	{
+		try
+		{
+			if(!is_file($bundle_path) || !is_readable($bundle_path) || ($size = filesize($bundle_path)) === false || $size > self::MAX_BUNDLE)
+			{
+				return 'phoromatic_component_store';
+			}
+			self::raise_memory();
+			$bundle = @file_get_contents($bundle_path);
+			if($bundle === false)
+			{
+				return 'phoromatic_component_store';
+			}
+			$zip = phoromatic_catalog_zip::inspect($bundle, 'components');
+			$member = $zip->lookup('components.signed');
+			if($member === null)
+			{
+				return 'phoromatic_component_store';
+			}
+			list($key, $raw) = phoromatic_catalog_verify::engine_signature($zip->read_all($member, self::MAX_SIGNED), 0);
+			$root = json_decode($raw, false, 16);
+			return is_object($root) && isset($root->platform) && $root->platform === self::LINUX_PLATFORM ? 'phoromatic_component_store_linux' : 'phoromatic_component_store';
+		}
+		catch(Throwable $e)
+		{
+			return 'phoromatic_component_store';
+		}
+	}
+
 	// ---- importing ----
 
 	// $via is cli or web; returns the outcome array (status imported or unchanged); throws phoromatic_catalog_refusal with its audit row written.
@@ -498,24 +542,24 @@ class phoromatic_component_store
 		$info = array('via' => $via, 'bundle_sha256' => null, 'key_id' => null);
 		try
 		{
-			$out = self::attempt($bundle_path, $via, $actor_type, $actor, $actor_detail, $account, $info);
-			self::served_check($out);
-			self::audit(...$info['audit']);
+			$out = static::attempt($bundle_path, $via, $actor_type, $actor, $actor_detail, $account, $info);
+			static::served_check($out);
+			static::audit(...$info['audit']);
 			return $out;
 		}
 		catch(phoromatic_catalog_refusal $r)
 		{
-			self::audit('components_import_refused', $actor_type, $actor, $actor_detail, null, array('via' => $via, 'reason' => $r->reason, 'message' => substr($r->getMessage(), 0, 500), 'bundle_sha256' => $info['bundle_sha256'], 'key_id' => $info['key_id']));
+			static::audit('components_import_refused', $actor_type, $actor, $actor_detail, null, array('via' => $via, 'reason' => $r->reason, 'message' => substr($r->getMessage(), 0, 500), 'bundle_sha256' => $info['bundle_sha256'], 'key_id' => $info['key_id']));
 			throw $r;
 		}
 	}
 	// After the files and state are written, ask the store what it would offer now: an import that stored something nobody is offered fails here, in the same process
 	protected static function served_check($out)
 	{
-		$c = self::current($why);
+		$c = static::current($why);
 		if($c === null || $c['sequence'] !== $out['sequence'] || $c['generation'] !== $out['generation'])
 		{
-			throw phoromatic_store_status::not_served('component bundle', self::dir(), $c === null ? $why : 'state_corrupt');
+			throw phoromatic_store_status::not_served('component bundle', static::dir(), $c === null ? $why : 'state_corrupt');
 		}
 	}
 	protected static function audit($action, $actor_type, $actor, $actor_detail, $subject, $detail)
@@ -527,53 +571,49 @@ class phoromatic_component_store
 	{
 		if(($problem = phoromatic_catalog_import::this_php_problem()) !== null)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::PRECONDITION, str_replace('the catalog', 'the component bundle', $problem));
+			throw static::refuse(phoromatic_catalog_refusal::PRECONDITION, str_replace('the catalog', 'the component bundle', $problem));
 		}
 		phoromatic_catalog_keys::load_engine();   // (throws key_table: imports are refused while it is damaged)
-		$have = trim((string)ini_get('memory_limit'));
-		if($have !== '-1' && (int)$have * (['g' => 1073741824, 'm' => 1048576, 'k' => 1024][strtolower(substr($have, -1))] ?? 1) < self::MEMORY)
-		{
-			@ini_set('memory_limit', '512M');
-		}
+		static::raise_memory();
 		if(!is_file($path) || !is_readable($path) || ($size = filesize($path)) === false)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::BUNDLE_UNREADABLE, 'The bundle ' . $path . ' cannot be read.');
+			throw static::refuse(phoromatic_catalog_refusal::BUNDLE_UNREADABLE, 'The bundle ' . $path . ' cannot be read.');
 		}
-		if($size > self::MAX_BUNDLE)
+		if($size > static::MAX_BUNDLE)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::LIMIT, 'The bundle is ' . $size . ' bytes; the limit is ' . self::MAX_BUNDLE . '.');
+			throw static::refuse(phoromatic_catalog_refusal::LIMIT, 'The bundle is ' . $size . ' bytes; the limit is ' . static::MAX_BUNDLE . '.');
 		}
 		$info['bundle_sha256'] = hash_file('sha256', $path);
-		self::ensure_dirs();
-		$lock = @fopen(self::dir('import.lock'), 'c');
+		static::ensure_dirs();
+		$lock = @fopen(static::dir('import.lock'), 'c');
 		if($lock === false)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'The components lock file could not be opened.');
+			throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'The components lock file could not be opened.');
 		}
-		@chmod(self::dir('import.lock'), 0600);
-		for($i = 0; $i < self::LOCK_WAIT_SECONDS * 10 && !($locked = flock($lock, LOCK_EX | LOCK_NB)); $i++)
+		@chmod(static::dir('import.lock'), 0600);
+		for($i = 0; $i < static::LOCK_WAIT_SECONDS * 10 && !($locked = flock($lock, LOCK_EX | LOCK_NB)); $i++)
 		{
 			usleep(100000);
 		}
 		if(empty($locked))
 		{
 			fclose($lock);
-			throw self::refuse(phoromatic_catalog_refusal::BUSY, 'Another component import is running.');
+			throw static::refuse(phoromatic_catalog_refusal::BUSY, 'Another component import is running.');
 		}
-		$work = self::dir('work/' . bin2hex(random_bytes(8)) . '/');
+		$work = static::dir('work/' . bin2hex(random_bytes(8)) . '/');
 		$old_umask = umask(077);
 		try
 		{
 			if(!@mkdir($work, 0700))
 			{
-				throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'A work folder could not be made in ' . self::dir('work/') . '.');
+				throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'A work folder could not be made in ' . static::dir('work/') . '.');
 			}
-			return self::locked($path, $via, $actor_type, $actor, $actor_detail, $account, $info, $work);
+			return static::locked($path, $via, $actor_type, $actor, $actor_detail, $account, $info, $work);
 		}
 		finally
 		{
 			umask($old_umask);
-			self::remove_dir($work);
+			static::remove_dir($work);
 			flock($lock, LOCK_UN);
 			fclose($lock);
 		}
@@ -584,15 +624,15 @@ class phoromatic_component_store
 		$bundle = @file_get_contents($path);
 		if($bundle === false)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::BUNDLE_UNREADABLE, 'The bundle ' . $path . ' cannot be read.');
+			throw static::refuse(phoromatic_catalog_refusal::BUNDLE_UNREADABLE, 'The bundle ' . $path . ' cannot be read.');
 		}
 		$zip = phoromatic_catalog_zip::inspect($bundle, 'components');
 		$member = $zip->lookup('components.signed');
 		if($member === null)
 		{
-			throw self::refuse(phoromatic_catalog_refusal::BAD_ENVELOPE, 'The bundle has no components.signed.');
+			throw static::refuse(phoromatic_catalog_refusal::BAD_ENVELOPE, 'The bundle has no components.signed.');
 		}
-		$file = $zip->read_all($member, self::MAX_SIGNED);
+		$file = $zip->read_all($member, static::MAX_SIGNED);
 		try
 		{
 			$info['key_id'] = phoromatic_catalog_verify::key_id_of($file);   // (for the audit of a refusal: only the signature line is read)
@@ -600,17 +640,17 @@ class phoromatic_component_store
 		catch(phoromatic_catalog_refusal $r)
 		{
 		}
-		$state = self::state();
+		$state = static::state();
 		// Step 1: the signature, before anything is parsed
 		list($key, $raw) = phoromatic_catalog_verify::engine_signature($file, $state === null ? 0 : $state['retired_below']);
-		$ix = self::parse_index($raw);
+		$ix = static::parse_index($raw);
 		if($ix['min_generation'] !== null && $ix['min_generation'] > $key['generation'])
 		{
-			throw self::bad('min_generation ' . $ix['min_generation'] . ' is above the signing key\'s generation ' . $key['generation']);
+			throw static::bad('min_generation ' . $ix['min_generation'] . ' is above the signing key\'s generation ' . $key['generation']);
 		}
-		if($ix['platform'] !== self::PLATFORM)
+		if($ix['platform'] !== static::PLATFORM)
 		{
-			throw self::bad('the index is for ' . $ix['platform'] . '; this server holds ' . self::PLATFORM . ' components');
+			throw static::bad('the index is for ' . $ix['platform'] . '; this server holds ' . static::PLATFORM . ' components');
 		}
 		$sha = hash('sha256', $file);
 		$unchanged = false;
@@ -619,20 +659,20 @@ class phoromatic_component_store
 			$cmp = $key['generation'] !== $state['generation'] ? ($key['generation'] < $state['generation'] ? -1 : 1) : ($ix['sequence'] < $state['sequence'] ? -1 : ($ix['sequence'] > $state['sequence'] ? 1 : 0));
 			if($cmp < 0)
 			{
-				throw self::refuse(phoromatic_catalog_refusal::ROLLBACK, 'The bundle is at generation ' . $key['generation'] . ', sequence ' . $ix['sequence'] . '; this server already holds generation ' . $state['generation'] . ', sequence ' . $state['sequence'] . '.');
+				throw static::refuse(phoromatic_catalog_refusal::ROLLBACK, 'The bundle is at generation ' . $key['generation'] . ', sequence ' . $ix['sequence'] . '; this server already holds generation ' . $state['generation'] . ', sequence ' . $state['sequence'] . '.');
 			}
 			if($cmp === 0 && $sha !== $state['signed_sha256'])
 			{
-				throw self::refuse(phoromatic_catalog_refusal::SAME_PAIR_DIFFERS, 'The bundle has the same generation and sequence as the one this server holds, with different contents.');
+				throw static::refuse(phoromatic_catalog_refusal::SAME_PAIR_DIFFERS, 'The bundle has the same generation and sequence as the one this server holds, with different contents.');
 			}
 			$unchanged = $cmp === 0;
 			if(!$unchanged)
 			{
-				self::forward_only($state, $ix);
+				static::forward_only($state, $ix);
 			}
 		}
 		// Step 2: the bundle holds nothing the index doesn't name, each file in it matches its size and hash, and every file the index names is in it or already held
-		$named = self::named_files($ix);
+		$named = static::named_files($ix);
 		$by_name = array();
 		foreach($named as $fsha => $f)
 		{
@@ -642,7 +682,7 @@ class phoromatic_component_store
 		{
 			if($ent['name'] !== 'components.signed' && !isset($by_name[$ent['name']]))
 			{
-				throw self::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_UNLISTED, $ent['name'] . ' is in the bundle but the signed index does not name it.');
+				throw static::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_UNLISTED, $ent['name'] . ' is in the bundle but the signed index does not name it.');
 			}
 		}
 		$staged = array();
@@ -651,22 +691,22 @@ class phoromatic_component_store
 			$ent = $zip->lookup($f['file']);
 			if($ent === null)
 			{
-				$st = @stat(self::file_path($fsha));
+				$st = @stat(static::file_path($fsha));
 				if($state === null || !isset($state['files'][$fsha]) || $st === false || $st['size'] !== $f['size'])
 				{
-					throw self::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_MISSING, $f['file'] . ' is named by the signed index but is neither in the bundle nor already held by this server. Import the bundle that carries it first.');
+					throw static::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_MISSING, $f['file'] . ' is named by the signed index but is neither in the bundle nor already held by this server. Import the bundle that carries it first.');
 				}
 				continue;
 			}
 			if($ent['usize'] !== $f['size'])
 			{
-				throw self::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_HASH, $f['file'] . ' is ' . $ent['usize'] . ' bytes; the signed index says ' . $f['size'] . '.');
+				throw static::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_HASH, $f['file'] . ' is ' . $ent['usize'] . ' bytes; the signed index says ' . $f['size'] . '.');
 			}
 			$dest = $work . $fsha . '.part';
 			$h = @fopen($dest, 'wb');
 			if($h === false)
 			{
-				throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'A file could not be staged in ' . $work . ' (is the disk full?).');
+				throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'A file could not be staged in ' . $work . ' (is the disk full?).');
 			}
 			$hash = hash_init('sha256');
 			try
@@ -676,7 +716,7 @@ class phoromatic_component_store
 					hash_update($hash, $chunk);
 					if(@fwrite($h, $chunk) !== strlen($chunk))
 					{
-						throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'A file could not be staged (is the disk full?).');
+						throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'A file could not be staged (is the disk full?).');
 					}
 				});
 			}
@@ -691,7 +731,7 @@ class phoromatic_component_store
 			}
 			if(!hash_equals($fsha, hash_final($hash)))
 			{
-				throw self::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_HASH, $f['file'] . ' does not match the hash in the signed index.');
+				throw static::refuse(phoromatic_catalog_refusal::BUNDLE_PACK_HASH, $f['file'] . ' does not match the hash in the signed index.');
 			}
 			$staged[$fsha] = $dest;
 		}
@@ -705,21 +745,21 @@ class phoromatic_component_store
 		$added = 0;
 		foreach($staged as $fsha => $dest)
 		{
-			$st = @stat(self::file_path($fsha));
+			$st = @stat(static::file_path($fsha));
 			if($st !== false && $st['size'] === $files[$fsha])
 			{
 				continue;
 			}
-			if(!@rename($dest, self::file_path($fsha)))
+			if(!@rename($dest, static::file_path($fsha)))
 			{
-				throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'A file could not be put in place.');
+				throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'A file could not be put in place.');
 			}
-			@chmod(self::file_path($fsha), 0600);
+			@chmod(static::file_path($fsha), 0600);
 			$added++;
 		}
-		if(!is_file(self::signed_path($sha)) || @file_get_contents(self::signed_path($sha)) !== $file)
+		if(!is_file(static::signed_path($sha)) || @file_get_contents(static::signed_path($sha)) !== $file)
 		{
-			self::write_atomic(self::signed_path($sha), $file);
+			static::write_atomic(static::signed_path($sha), $file);
 		}
 		$now = phoromatic_server::current_time();
 		$comp = $state === null ? array() : $state['components'];
@@ -735,7 +775,7 @@ class phoromatic_component_store
 				}
 			}
 			usort($seen['revoked'], array(__CLASS__, 'compare'));
-			if($ent['floor'] !== '' && ($seen['floor'] === '' || self::compare($ent['floor'], $seen['floor']) > 0))
+			if($ent['floor'] !== '' && ($seen['floor'] === '' || static::compare($ent['floor'], $seen['floor']) > 0))
 			{
 				$seen['floor'] = $ent['floor'];
 			}
@@ -751,14 +791,14 @@ class phoromatic_component_store
 		}
 		else
 		{
-			$new = array('state' => self::STATE_VERSION, 'generation' => $key['generation'], 'sequence' => $ix['sequence'], 'signed_sha256' => $sha, 'key_id' => $key['id'],
+			$new = array('state' => static::STATE_VERSION, 'generation' => $key['generation'], 'sequence' => $ix['sequence'], 'signed_sha256' => $sha, 'key_id' => $key['id'],
 				'retired_below' => max($state === null ? 0 : $state['retired_below'], $ix['min_generation'] === null ? 0 : $ix['min_generation']), 'issued' => $ix['issued'],
 				'files' => $files, 'components' => $comp, 'versions' => $versions, 'imported_on' => $now, 'imported_by' => (string)$actor, 'via' => $via, 'bundle_sha256' => $info['bundle_sha256'], 'account' => $account);
-			self::write_atomic(self::dir('state.json'), json_encode($new, JSON_UNESCAPED_SLASHES) . "\n");
+			static::write_atomic(static::dir('state.json'), json_encode($new, JSON_UNESCAPED_SLASHES) . "\n");
 		}
-		self::collect($new);
+		static::collect($new);
 		$out = array('status' => $unchanged ? 'unchanged' : 'imported', 'sequence' => $ix['sequence'], 'generation' => $key['generation'], 'key_id' => $key['id'], 'added' => $added,
-			'components' => array_keys($ix['components']), 'changed' => self::changed($state, $ix));
+			'components' => array_keys($ix['components']), 'changed' => static::changed($state, $ix));
 		// written by import() once served_check has passed, so a refused import leaves only the refusal row
 		$info['audit'] = array('components_imported', $actor_type, $actor, $actor_detail, (string)$ix['sequence'], array('via' => $via, 'generation' => $key['generation'], 'sequence' => $ix['sequence'], 'key_id' => $key['id'],
 			'bundle_sha256' => $info['bundle_sha256'], 'unchanged' => $unchanged, 'added' => $added, 'changed' => $out['changed']));
@@ -787,7 +827,7 @@ class phoromatic_component_store
 	{
 		foreach($state['versions'] as $name => $tracks)
 		{
-			if(!in_array($name, self::KNOWN, true))
+			if(!in_array($name, static::KNOWN, true))
 			{
 				continue;
 			}
@@ -795,17 +835,17 @@ class phoromatic_component_store
 			{
 				if(!isset($ix['components'][$name]['tracks'][$tn]))
 				{
-					throw self::refuse(phoromatic_catalog_refusal::BAD_INDEX, 'The bundle drops ' . $name . ($tn !== '' ? ' track ' . $tn : '') . ', which this server offers. A release never takes a component away.');
+					throw static::refuse(phoromatic_catalog_refusal::BAD_INDEX, 'The bundle drops ' . $name . ($tn !== '' ? ' track ' . $tn : '') . ', which this server offers. A release never takes a component away.');
 				}
 				$new = $ix['components'][$name]['tracks'][$tn];
-				$c = self::compare($new['version'], $old['version']);
+				$c = static::compare($new['version'], $old['version']);
 				if($c < 0)
 				{
-					throw self::refuse(phoromatic_catalog_refusal::BAD_INDEX, 'The bundle offers ' . $name . ' ' . $new['version'] . ', below the ' . $old['version'] . ' this server offers. A release never goes down.');
+					throw static::refuse(phoromatic_catalog_refusal::BAD_INDEX, 'The bundle offers ' . $name . ' ' . $new['version'] . ', below the ' . $old['version'] . ' this server offers. A release never goes down.');
 				}
 				if($c === 0 && $new['sha256'] !== $old['sha256'])
 				{
-					throw self::refuse(phoromatic_catalog_refusal::BAD_INDEX, 'The bundle offers ' . $name . ' ' . $new['version'] . ' with different bytes than the one this server offers. A release is never replaced under the same version.');
+					throw static::refuse(phoromatic_catalog_refusal::BAD_INDEX, 'The bundle offers ' . $name . ' ' . $new['version'] . ' with different bytes than the one this server offers. A release is never replaced under the same version.');
 				}
 			}
 		}
@@ -824,12 +864,12 @@ class phoromatic_component_store
 				}
 				if(!$held)
 				{
-					throw self::refuse(phoromatic_catalog_refusal::REVOCATION_DROPPED, 'The bundle no longer lists ' . $name . ' ' . $v . ' as revoked. A revocation is never taken back.');
+					throw static::refuse(phoromatic_catalog_refusal::REVOCATION_DROPPED, 'The bundle no longer lists ' . $name . ' ' . $v . ' as revoked. A revocation is never taken back.');
 				}
 			}
-			if($seen['floor'] !== '' && ($ix['components'][$name]['floor'] === '' || self::compare($ix['components'][$name]['floor'], $seen['floor']) < 0))
+			if($seen['floor'] !== '' && ($ix['components'][$name]['floor'] === '' || static::compare($ix['components'][$name]['floor'], $seen['floor']) < 0))
 			{
-				throw self::refuse(phoromatic_catalog_refusal::FLOOR, 'The bundle lowers the ' . $name . ' floor below ' . $seen['floor'] . '.');
+				throw static::refuse(phoromatic_catalog_refusal::FLOOR, 'The bundle lowers the ' . $name . ' floor below ' . $seen['floor'] . '.');
 			}
 		}
 	}
@@ -847,7 +887,7 @@ class phoromatic_component_store
 				fclose($h);
 			}
 			@unlink($tmp);
-			throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'The file ' . basename($dest) . ' could not be written (is the disk full?).');
+			throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'The file ' . basename($dest) . ' could not be written (is the disk full?).');
 		}
 		@fflush($h);
 		if(function_exists('fsync'))
@@ -858,7 +898,7 @@ class phoromatic_component_store
 		if(!@rename($tmp, $dest))
 		{
 			@unlink($tmp);
-			throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'The file ' . basename($dest) . ' could not be put in place.');
+			throw static::refuse(phoromatic_catalog_refusal::STORAGE, 'The file ' . basename($dest) . ' could not be put in place.');
 		}
 		@chmod($dest, 0600);
 	}
@@ -882,20 +922,20 @@ class phoromatic_component_store
 	{
 		foreach(array('signed/' => array($state['signed_sha256'] . '.signed' => true), 'files/' => array_fill_keys(array_keys($state['files']), true)) as $sub => $keep)
 		{
-			foreach(scandir(self::dir($sub)) ?: array() as $f)
+			foreach(scandir(static::dir($sub)) ?: array() as $f)
 			{
-				if($f !== '.' && $f !== '..' && !isset($keep[$f]) && is_file(self::dir($sub) . $f))
+				if($f !== '.' && $f !== '..' && !isset($keep[$f]) && is_file(static::dir($sub) . $f))
 				{
-					@unlink(self::dir($sub) . $f);
+					@unlink(static::dir($sub) . $f);
 				}
 			}
 		}
-		$w = self::dir('work/');
+		$w = static::dir('work/');
 		foreach(scandir($w) ?: array() as $f)
 		{
 			if($f !== '.' && $f !== '..' && is_dir($w . $f) && !is_link($w . $f) && filemtime($w . $f) < time() - 3600)
 			{
-				self::remove_dir($w . $f . '/');
+				static::remove_dir($w . $f . '/');
 			}
 		}
 	}

@@ -486,6 +486,14 @@
    "note": "GET only. Bearer token of an approved system in an active account; served only while the stored component index verifies against the engine key table (runtime component updates, R1)",
    "who": "agent token"
   },
+  "/api/v2/components/linux-x64/files/{sha256}": {
+   "note": "GET only. Bearer token of an approved system in an active account; served only when the verified Linux component index names the hash (Linux component channel, B1)",
+   "who": "agent token"
+  },
+  "/api/v2/components/linux-x64/index.signed": {
+   "note": "GET only. Bearer token of an approved system in an active account; served only while the stored Linux component index verifies against the engine key table (Linux component channel, B1)",
+   "who": "agent token"
+  },
   "/api/v2/engine/files/{sha256}": {
    "note": "GET only. Bearer token of an approved system in an active account; served only when the verified engine index names the hash (engine self-update, U1)",
    "who": "agent token"

@@ -61,8 +61,8 @@ class phoromatic_store_status
 	public static function lines_html()
 	{
 		$info = phoromatic_server::phoromatic_path_info();
-		return '<hr /><h2 id="bundle-status">Engine and component bundles</h2><ul>' . self::line('Engine', 'phoromatic_engine_store', 'engine') . self::line('Components', 'phoromatic_component_store', 'component bundle') . '</ul>
-<p>This server reads its stored bundles from <code>' . self::h(phoromatic_engine_store::dir()) . '</code> and <code>' . self::h(phoromatic_component_store::dir()) . '</code> (storage ' . self::h($info[0]) . ', ' . self::h(phoromatic_server::storage_source_text($info[1])) . '). A bundle imported into any other folder is not offered.</p>';
+		return '<hr /><h2 id="bundle-status">Engine and component bundles</h2><ul>' . self::line('Engine', 'phoromatic_engine_store', 'engine') . self::line('Components', 'phoromatic_component_store', 'component bundle') . self::line('Components (Linux)', 'phoromatic_component_store_linux', 'Linux component bundle') . '</ul>
+<p>This server reads its stored bundles from <code>' . self::h(phoromatic_engine_store::dir()) . '</code>, <code>' . self::h(phoromatic_component_store::dir()) . '</code>, <code>' . self::h(phoromatic_component_store_linux::dir()) . '</code> (storage ' . self::h($info[0]) . ', ' . self::h(phoromatic_server::storage_source_text($info[1])) . '). A bundle imported into any other folder is not offered.</p>';
 	}
 	// The refusal an import throws when what it just stored isn't what the server would offer. $dir is where it stored.
 	public static function not_served($what, $dir, $why)

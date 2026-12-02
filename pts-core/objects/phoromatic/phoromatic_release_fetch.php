@@ -26,8 +26,9 @@ class phoromatic_release_fetch
 	const PATTERNS = array(
 		'engine' => '/^benchy-engine-bundle-([0-9]{1,6})\.zip\z/',
 		'components' => '/^benchy-components-bundle-([0-9]{1,6})\.zip\z/',
+		'components-linux' => '/^benchy-components-linux-x64-bundle-([0-9]{1,6})\.zip\z/',
 		'catalog' => '/^benchy-catalog-public-([0-9]{1,6})-([0-9]{1,6})\.zip\z/');
-	const LABELS = array('engine' => 'Engine', 'components' => 'Components', 'catalog' => 'Public catalog');
+	const LABELS = array('engine' => 'Engine', 'components' => 'Components', 'components-linux' => 'Components (Linux)', 'catalog' => 'Public catalog');
 
 	// $running is the version this server runs (bundles of another release are never taken: they would not match this server)
 	public static function bundles($running, $actor_type, $actor, $actor_detail = null, $account = null)
@@ -101,7 +102,7 @@ class phoromatic_release_fetch
 			$rows = phoromatic_catalog::tier_rows();
 			return !isset($rows['public']) || array((int)$rows['public']['Generation'], (int)$rows['public']['Sequence']) < $nums;
 		}
-		$s = $store === 'engine' ? phoromatic_engine_store::state() : phoromatic_component_store::state();
+		$s = $store === 'engine' ? phoromatic_engine_store::state() : ($store === 'components-linux' ? phoromatic_component_store_linux::state() : phoromatic_component_store::state());
 		return $s === null || $s['sequence'] < $nums[0];
 	}
 	protected static function fetch($store, $running, $name, $actor_type, $actor, $actor_detail, $account)
@@ -109,7 +110,7 @@ class phoromatic_release_fetch
 		$tmp = tempnam(sys_get_temp_dir(), 'benchy-rf-');
 		try
 		{
-			$max = $store === 'engine' ? phoromatic_engine_store::MAX_BUNDLE : ($store === 'components' ? phoromatic_component_store::MAX_BUNDLE : phoromatic_catalog_import::MAX_BUNDLE);
+			$max = $store === 'engine' ? phoromatic_engine_store::MAX_BUNDLE : ($store === 'components' || $store === 'components-linux' ? phoromatic_component_store::MAX_BUNDLE : phoromatic_catalog_import::MAX_BUNDLE);
 			phoromatic_server_update::curl(phoromatic_server_update::$download_base . '/' . phoromatic_server_update::REPO . '/releases/download/v' . $running . '/' . $name, $max, $tmp);
 			if($store === 'engine')
 			{
@@ -120,6 +121,12 @@ class phoromatic_release_fetch
 			{
 				$o = phoromatic_component_store::import($tmp, 'github', $actor_type, $actor, $actor_detail, $account);
 				return $o['status'] === 'unchanged' ? $name . ' is already offered.' : phoromatic_component_store::import_text($o);
+			}
+			if($store === 'components-linux')
+			{
+				// (the name matched the Linux pattern, so it goes to the Linux store whatever the bundle says; that store refuses a bundle of another platform)
+				$o = phoromatic_component_store_linux::import($tmp, 'github', $actor_type, $actor, $actor_detail, $account);
+				return $o['status'] === 'unchanged' ? $name . ' is already offered.' : phoromatic_component_store_linux::import_text($o);
 			}
 			// (the catalog table only accepts cli, web and package as the way in, so the catalog is recorded as web)
 			$o = phoromatic_catalog_import::run($tmp, 'web', $actor_type, $actor, $actor_detail . ', from GitHub', $account, true);

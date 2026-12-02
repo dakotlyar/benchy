@@ -61,7 +61,8 @@ class phoromatic_component_web
 		$detail = $type === 'root' ? $detail : $detail . ', account ' . $account;
 		try
 		{
-			return self::$message = self::note(phoromatic_component_store::import_text(phoromatic_component_store::import($f['tmp_name'], 'web', $type, $actor, $detail, $type === 'root' ? null : $account)));
+			$store = phoromatic_component_store::store_for($f['tmp_name']);
+			return self::$message = self::note($store::import_text($store::import($f['tmp_name'], 'web', $type, $actor, $detail, $type === 'root' ? null : $account)));
 		}
 		catch(phoromatic_catalog_refusal $e)
 		{
@@ -69,15 +70,11 @@ class phoromatic_component_web
 		}
 	}
 
-	public static function render_section($page)
+	// The table of what one store holds, or the reason it offers nothing
+	protected static function store_html($store)
 	{
-		if(!phoromatic_auth::is_server_admin())
-		{
-			return '';
-		}
-		$out = '<hr /><h2 id="component-updates">Runtime component updates</h2>
-<p>The signed PHP, Benchy tree, desktop client, Cygwin set and VC++ runtime this server offers to the Windows machines paired with it. Each machine checks the publisher\'s signature itself, so this server can\'t change a component. Nothing is installed while a run is going.</p>' . self::$message;
-		$c = phoromatic_component_store::current($why);
+		$out = '';
+		$c = $store::current($why);
 		if($c === null)
 		{
 			$words = array('none' => 'No components have been imported yet.', 'file_missing' => 'The stored components are missing a file or do not match their record, so nothing is offered. Import the bundle again.', 'state_corrupt' => 'The stored component record is damaged, so nothing is offered. Import the bundle again.',
@@ -87,7 +84,7 @@ class phoromatic_component_web
 		else
 		{
 			$rows = array();
-			foreach(phoromatic_component_store::rows() as $r)
+			foreach($store::rows() as $r)
 			{
 				foreach($r['tracks'] as $tn => $t)
 				{
@@ -103,7 +100,7 @@ class phoromatic_component_web
 			$out .= '<div style="overflow-x: auto;"><table><tr><th>Component</th><th>Track</th><th>Version</th><th>Status</th><th>Size</th><th>Needs</th><th>Notes</th></tr>' . implode('', $rows) . '</table></div><p>Signed by ' .
 				phoromatic_catalog_web::signed_by($c['generation'], $c['retired_below']) . ', sequence ' . (int)$c['sequence'] . ', issued ' . self::h(substr($c['issued'], 0, 10)) . ', imported ' . self::h(substr((string)$c['imported_on'], 0, 16)) . '.</p>';
 			$withdrawn = array();
-			foreach(phoromatic_component_store::rows() as $r)
+			foreach($store::rows() as $r)
 			{
 				foreach($r['revoked'] as $v)
 				{
@@ -114,6 +111,24 @@ class phoromatic_component_web
 			{
 				$out .= '<p>Withdrawn: ' . implode(', ', $withdrawn) . '</p>';
 			}
+		}
+		return $out;
+	}
+
+	public static function render_section($page)
+	{
+		if(!phoromatic_auth::is_server_admin())
+		{
+			return '';
+		}
+		$out = '<hr /><h2 id="component-updates">Runtime component updates</h2>
+<p>The signed PHP, Benchy tree, desktop client, Cygwin set and VC++ runtime this server offers to the Windows machines paired with it. Each machine checks the publisher\'s signature itself, so this server can\'t change a component. Nothing is installed while a run is going.</p>' . self::$message;
+		$out .= self::store_html('phoromatic_component_store');
+		// the Linux set (B1), shown once something has been imported for it
+		phoromatic_component_store_linux::current($linux_why);
+		if($linux_why !== 'none')
+		{
+			$out .= '<h3 id="component-updates-linux">Linux components</h3><p>The Benchy tree, the Benchy deb and the desktop client this server offers to the Linux machines paired with it.</p>' . self::store_html('phoromatic_component_store_linux');
 		}
 		$out .= '<form action="?' . self::h($page) . '" method="post" enctype="multipart/form-data">' . write_token_in_form() . '<input type="hidden" name="components_import" value="1" />
 <p><strong>Import a component bundle</strong> <input type="file" name="components_bundle" accept=".zip" /> <input type="submit" value="Import" /></p>
@@ -132,11 +147,12 @@ class phoromatic_component_web
 		$d = is_array($d) ? $d : array();
 		$who = $row['ActorType'] === 'root' ? 'the root login' : (string)$row['Actor'];
 		$who .= isset($d['via']) ? ' (' . $d['via'] . ')' : '';
+		$what = isset($d['platform']) && is_string($d['platform']) && $d['platform'] === phoromatic_component_store_linux::PLATFORM ? 'Linux ' : '';
 		if($row['Action'] === 'components_import_refused')
 		{
-			return $who . ' tried to import a component bundle and was refused (' . (isset($d['reason']) ? $d['reason'] : 'unknown') . '): ' . (isset($d['message']) ? $d['message'] : '');
+			return $who . ' tried to import a ' . $what . 'component bundle and was refused (' . (isset($d['reason']) ? $d['reason'] : 'unknown') . '): ' . (isset($d['message']) ? $d['message'] : '');
 		}
-		return $who . ' imported components' . (!empty($d['unchanged']) ? ' again' : '') . ' (' . (isset($d['changed']) && is_array($d['changed']) && $d['changed'] ? implode(', ', $d['changed']) : 'nothing new') . '), key generation ' . (isset($d['generation']) ? (int)$d['generation'] : '?') . ' sequence ' . (isset($d['sequence']) ? (int)$d['sequence'] : '?');
+		return $who . ' imported ' . $what . 'components' . (!empty($d['unchanged']) ? ' again' : '') . ' (' . (isset($d['changed']) && is_array($d['changed']) && $d['changed'] ? implode(', ', $d['changed']) : 'nothing new') . '), key generation ' . (isset($d['generation']) ? (int)$d['generation'] : '?') . ' sequence ' . (isset($d['sequence']) ? (int)$d['sequence'] : '?');
 	}
 }
 

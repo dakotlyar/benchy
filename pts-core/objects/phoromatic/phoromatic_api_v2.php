@@ -159,6 +159,17 @@ class phoromatic_api_v2
 			$route = 'components_file';
 			$catalog_arg = $m[1];
 		}
+		// The Linux set (B1): its own two routes, so the Windows ones above stay as they were for every engine that already reads them
+		if($route === null && $path === '/api/v2/components/linux-x64/index.signed')
+		{
+			$route = 'components_linux_index';
+			$catalog_arg = '';
+		}
+		else if($route === null && preg_match('#^/api/v2/components/linux-x64/files/([0-9a-f]{64})\z#', $path, $m) === 1)
+		{
+			$route = 'components_linux_file';
+			$catalog_arg = $m[1];
+		}
 		if($route === null)
 		{
 			self::fail(404, 'not_found', 'No such endpoint.');
@@ -229,6 +240,10 @@ class phoromatic_api_v2
 				self::components_index($ctx);
 			case 'components_file':
 				self::components_file($ctx, $catalog_arg);
+			case 'components_linux_index':
+				self::components_index($ctx, 'phoromatic_component_store_linux');
+			case 'components_linux_file':
+				self::components_file($ctx, $catalog_arg, 'phoromatic_component_store_linux');
 			case 'local_result':
 				self::local_result($ctx);
 		}
@@ -502,24 +517,24 @@ class phoromatic_api_v2
 
 	// ----- the signed runtime components (component updates, R1). Only what phoromatic_component_store::current() has just verified is ever sent.
 
-	protected static function components_index($ctx)
+	protected static function components_index($ctx, $store = 'phoromatic_component_store')
 	{
-		$c = phoromatic_component_store::current($why);
+		$c = $store::current($why);
 		if($c === null)
 		{
-			self::log_not_served('component', phoromatic_component_store::dir(), $why);
+			self::log_not_served($store === 'phoromatic_component_store' ? 'component' : 'linux component', $store::dir(), $why);
 			self::fail(404, 'not_found', 'This server has no component update to offer.');
 		}
 		self::reply_bytes(strlen($c['signed']), 'no-store', $c['signed']);
 	}
-	protected static function components_file($ctx, $sha)
+	protected static function components_file($ctx, $sha, $store = 'phoromatic_component_store')
 	{
-		$size = phoromatic_component_store::served_size($sha);
+		$size = $store::served_size($sha);
 		if($size === null)
 		{
 			self::fail(404, 'not_found', 'This server has no such component file.');
 		}
-		$handle = @fopen(phoromatic_component_store::file_path($sha), 'rb');
+		$handle = @fopen($store::file_path($sha), 'rb');
 		$stat = $handle ? fstat($handle) : false;
 		if(!$stat || (int)$stat['size'] !== $size)
 		{
