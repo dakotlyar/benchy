@@ -745,7 +745,8 @@ class phoromatic_component_store
 		$added = 0;
 		foreach($staged as $fsha => $dest)
 		{
-			$st = @stat(static::file_path($fsha));
+			// Look only when the file is there: a first import has none, and stat() on a missing path raises a notice
+			$st = is_file(static::file_path($fsha)) ? @stat(static::file_path($fsha)) : false;
 			if($st !== false && $st['size'] === $files[$fsha])
 			{
 				continue;
