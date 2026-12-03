@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 6,
-  "signed_sha256": "7d73fc3e31f1c9b19da7cbd1fa7a521594d7c70c01388b6d250756cdafdd26de",
+  "sequence": 7,
+  "signed_sha256": "0c8aeffe14d2a0035b16994a4e537e7faa1aa0daa7cd642dca73fd06490ae92a",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.17.0",
+          "version": "0.18.0",
           "artifact": {
-            "file": "benchy-tree-0.17.0.zip",
-            "size": 15528740,
-            "sha256": "e7e2e372485545c45caf3b17a49dd4ba0c2b70ed0e47935299082fcc131e7995"
+            "file": "benchy-tree-0.18.0.zip",
+            "size": 15540662,
+            "sha256": "a22ca535d683aee2cf06a8678ab874aa7d06ac45859220759b6d7b6d65e04a5f"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.17.0: the result page lists what each test reports about the machine in its system Notes and shows those Notes as plain text, and the documentation covers getting an application test onto a server. Goes with engine 0.15.0 and client 0.17.2.",
+          "notes": "Benchy 0.18.0: Linux desks update the app and the PHP engine from the server, and PhotoCraft 2.0.0 joins the catalog. Ships engine 0.16.0 and client 0.18.0.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.17.2",
+          "version": "0.18.0",
           "artifact": {
-            "file": "BenchyClient-0.17.2-windows-x64.zip",
-            "size": 40781464,
-            "sha256": "139ef1b3bc4dac6b220cc20fcbbe37d0be48de231be6d3ddc76c88f146ad8dee"
+            "file": "BenchyClient-0.18.0-windows-x64.zip",
+            "size": 40798758,
+            "sha256": "865019c92b0db9bdaa00565445cc65a7c2a43b5cd4be783de8837096c09eeb71"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.17.2",
-            "sha256": "139ef1b3bc4dac6b220cc20fcbbe37d0be48de231be6d3ddc76c88f146ad8dee"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.18.0",
+            "sha256": "865019c92b0db9bdaa00565445cc65a7c2a43b5cd4be783de8837096c09eeb71"
           },
-          "notes": "Desktop client 0.17.2: one place in the tray to accept every scheduled test that is waiting for an acceptance."
+          "notes": "Desktop client 0.18.0: new installs start on the native engine, and Linux desks can update the app from the server. Works with engine 0.16.0."
         }
       },
       "default_track": "0"
