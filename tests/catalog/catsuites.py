@@ -71,6 +71,11 @@ def save_post(br, title, members, desc='', suite_id=None, page='/?build_suite', 
     return br.post(page, data)[2]
 
 
+def final_page(html):
+    # the final check page of ES-S2: shown instead of the builder, with the box that posts the revision
+    return 'Final check' in html and 'name="ns_confirm"' in html and 'bs-data' not in html
+
+
 def saved(html):
     return 'Saved &ldquo;' in html
 
@@ -290,7 +295,7 @@ def save_checks(l1, l2, viewer):
     # E10: administrator tests
     for ref, who in (('benchy/novab', 'NovaBench'), ('benchy/passm', 'PassMark'), ('benchy/rootish', 'a built-in that reports admin')):
         html = save_post(l1, 'Admin ' + who, [(ref, '1.0.0' if ref != 'benchy/rootish' else None, {})])
-        check('E10: level 1 saving %s with no final check is refused and writes nothing' % who, 'final check' in (refusal(html) or '') and len(suites()) == 1, refusal(html))
+        check('E10: level 1 saving %s with no final check gets the final check and writes nothing' % who, final_page(html) and len(suites()) == 1, html[:200])
     # E28: a pts/ or local/ ref and anything not in the offer
     for ref in ('pts/stream-1.3.5', 'local/mine', 'benchy/nothing'):
         html = save_post(l1, 'Forged ' + ref.split('/')[0], [zl3, (ref, None, {})])
@@ -619,7 +624,7 @@ def admin_suites(l1, l2):
     check('  and a forged save of one from level 2, even with a confirmation, writes nothing', 'account administrator has to save' in (refusal(html) or '') and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='L2 admin'" % A), refusal(html))
     members = [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': 'nT'})]
     html = save_post(l1, 'Admin run', members, confirm=3)
-    check('a new administrator suite from level 1 with the wrong confirmation is refused', 'final check' in (refusal(html) or '') and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A), refusal(html))
+    check('a new administrator suite from level 1 with the wrong confirmation gets the final check again and is not saved', final_page(html) and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A), refusal(html))
     html = save_post(l1, 'Admin run', members, confirm=0)
     row = sql("SELECT SuiteID, Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A)
     check('  and with it (0 for a new suite) it saves', saved(html) and len(row) == 1 and int(row[0]['Revision']) == 1, refusal(html))
@@ -636,12 +641,15 @@ def admin_suites(l1, l2):
     # K3: Update and Update all go through the same gate
     save_post(l1, 'Admin run', members, suite_id=aid, confirm=1, page='/?build_suite/native/%d' % aid)   # same members: nothing changed, revision stays 1
     r0 = members_of(aid)
+    # a suite not confirmed at its current revision (as one is that a catalog release made an administrator suite): the same Update all asks for the final check
+    execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision=NULL WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))
     for who, br in (('level 2', l2), ('level 1 with no confirmation', l1)):
         out = flat(post_form(br, '/?build_suite/native/%d' % aid, {'native_suite_update': '1', 'ns_id': str(aid)}))
         check('K3: Update all on an administrator suite from %s changes nothing' % who, members_of(aid) == r0 and int(sql("SELECT Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))[0]['Revision']) == 1
-              and ('account administrator' in out if br is l2 else 'final check' in out), out[-300:])
+              and ('account administrator' in out if br is l2 else 'Final check' in out), out[-300:])
         out = flat(post_form(br, '/?build_suite/native/%d' % aid, {'native_suite_update': '1', 'ns_id': str(aid), 'ns_member': '1'}))
         check('  nor does Update on one member', members_of(aid) == r0, out[-300:])
+    execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision=1 WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))
     html = save_post(l2, 'Admin run', members, suite_id=aid, page='/?build_suite/native/%d' % aid)
     check('an unchanged resave of an administrator suite says nothing changed, ahead of the administrator gate, and writes nothing', 'Nothing changed' in (refusal(html) or flat(html)) and members_of(aid) == r0, refusal(html))
     # K2: a suite save audits each administrator schedule that holds it, and one that doesn't is left alone
@@ -680,6 +688,106 @@ def admin_suites(l1, l2):
     check('level 2 can\'t delete an administrator suite', 'account administrator has to delete' in out and sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, nid)) != [], out[-200:])
     out = flat(post_form(l1, '/?local_suites/delete-native/%d' % nid, {}))
     check('  level 1 can', not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, nid)), out[-200:])
+
+
+def suite_row(title):
+    r = sql("SELECT * FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='%s'" % (A, title))
+    return r[0] if r else None
+
+
+def es_s2(l1, l2):
+    print('-- the final check (ES-S2)')
+    # labels first: the admin flag covers a test that is administrator only because a system reports it
+    d = bs_data(l1)
+    nat = items(d)
+    check('labels: the builder\'s offer flags every administrator test, the catalog\'s and the one a system reports (rootish), and no ordinary one',
+          nat['benchy/passm']['admin'] and nat['benchy/novab']['admin'] and nat['benchy/rootish']['admin'] and not nat['benchy/rootish']['elevated'] and not nat['benchy/zstd']['admin'] and not nat['benchy/winbench']['admin'], {k: nat[k].get('admin') for k in nat})
+    d2 = bs_data(l2)
+    check('  and level 2 gets the flag with Add disabled', items(d2)['benchy/rootish']['admin'] and items(d2)['benchy/rootish']['block'] is None or items(d2)['benchy/rootish']['block'], items(d2)['benchy/rootish'])
+    page = l1.get('/?build_suite')[2]
+    check('  the page script labels it "Needs administrator" and the filter chip counts it', 'Needs administrator' in page and 't.admin' in page)
+    # a new administrator suite: the final check first, nothing written
+    title = 'ES "Final" run'
+    members = [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': 'nT'})]
+    n_conf = len(audit('native_suite_elevation_confirmed'))
+    html = flat(save_post(l1, title, members))
+    check('a new administrator suite saved with no confirmation shows the final check and writes nothing', 'Save &ldquo;ES &quot;Final&quot; run&rdquo;?' in html and suite_row(title) is None and len(audit('native_suite_elevation_confirmed')) == n_conf and 'bs-data' not in html, html[:300])
+    check('  it lists the members with their rights, and the box posts the revision (0 for a new suite)',
+          'PassMark PerformanceTest runs as administrator on every machine' in html and 'runs as administrator; installs for all users' in html and 'runs as the signed-in user' in html and 'name="ns_confirm" value="0" required="required"' in html
+          and 'The other tests in the suite run as the signed-in user' in html, html[:1200])
+    check('  everything the form repeats is escaped (the title is in an attribute)', 'name="ns_title" value="ES &quot;Final&quot; run"' in html and 'value="ES "Final"' not in html and 'name="m[0][ref]" value="benchy/passm"' in html and 'name="m[1][opt][test]" value="nT"' in html)
+    html = save_post(l1, title, members, confirm=0)
+    row = suite_row(title)
+    conf = audit('native_suite_elevation_confirmed')
+    snap = json.loads(row['ConfirmedJSON']) if row and row['ConfirmedJSON'] else None
+    check('  confirmed (0), it saves, writes the five columns and one native_suite_elevation_confirmed row',
+          saved(html) and row is not None and int(row['ConfirmedRevision']) == 1 and row['ConfirmedBy'] == 'csadmin' and row['ConfirmedOn'] and len(conf) == n_conf + 1 and int(row['ConfirmAuditID']) == int(conf[-1]['AuditID']), (refusal(html), row, conf[-1:]))
+    s0 = {m['ref']: m for m in snap or []}
+    check('  the snapshot holds ref, version, options, rights, signed and source for each member, and the audit row the same',
+          set(s0) == {'benchy/passm', 'benchy/winbench'} and s0['benchy/passm']['admin'] == 'both' and s0['benchy/passm']['signed'] is True and s0['benchy/passm']['source'] == 'catalog' and s0['benchy/passm']['version'] == '1.0.0'
+          and s0['benchy/winbench']['admin'] is None and s0['benchy/winbench']['options'] == {'test': 'nT'}
+          and json.loads(conf[-1]['Detail'])['members'] == snap and json.loads(conf[-1]['Detail'])['revision'] == 1 and json.loads(conf[-1]['Detail'])['suite'] == int(row['SuiteID']), (snap, conf[-1:]))
+    sid = int(row['SuiteID'])
+    page = '/?build_suite/native/%d' % sid
+    # the rule: only an administrator member added or moved, or a suite not confirmed at its revision, needs it
+    html = save_post(l1, title, [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': '1T'})], suite_id=sid, page=page)
+    row = suite_row(title)
+    check('an edit of an ordinary member of a suite confirmed at its revision saves with no confirmation, and the confirmation moves to the new revision, with no new audit row',
+          saved(html) and int(row['Revision']) == 2 and int(row['ConfirmedRevision']) == 2 and json.loads(row['ConfirmedJSON']) == snap and len(audit('native_suite_elevation_confirmed')) == n_conf + 1, (refusal(html), row))
+    added = [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': '1T'}), ('benchy/novab', '1.0.0', {})]
+    html = flat(save_post(l1, title, added, suite_id=sid, page=page))
+    check('adding an administrator member shows the final check (the revision to confirm is 2) and changes nothing', 'Save &ldquo;' in html and 'name="ns_confirm" value="2"' in html and int(suite_row(title)['Revision']) == 2 and len(members_of(sid)) == 2, html[:300])
+    html = flat(save_post(l1, title, added, suite_id=sid, page=page, confirm=1))
+    check('  a confirmation of an older revision is not taken: the final check shows again, and nothing changed', 'name="ns_confirm" value="2"' in html and int(suite_row(title)['Revision']) == 2 and len(members_of(sid)) == 2, html[:300])
+    html = save_post(l1, title, added, suite_id=sid, page=page, confirm=2)
+    row = suite_row(title)
+    check('  confirmed at 2 it saves as revision 3, confirmed at 3, with a second audit row and NovaBench in the snapshot', saved(html) and int(row['Revision']) == 3 and int(row['ConfirmedRevision']) == 3 and len(audit('native_suite_elevation_confirmed')) == n_conf + 2
+          and 'benchy/novab' in row['ConfirmedJSON'] and int(row['ConfirmAuditID']) == int(audit('native_suite_elevation_confirmed')[-1]['AuditID']), (refusal(html), row))
+    # Cancel on a save: the builder again, with the draft, nothing written
+    data = {'native_suite_save': '1', 'ns_back': 'Cancel', 'ns_title': 'ES back', 'ns_description': '', 'token_submit': l1.token('/?build_suite'), 'm[0][ref]': 'benchy/passm', 'm[0][version]': '1.0.0'}
+    out = l1.post('/?build_suite', data)[2]
+    d = json.loads(re.search(r'id="bs-data">(.*?)</script>', out, re.S).group(1))
+    check('Cancel on the final check goes back to the builder with the draft, and writes nothing', d['draft'] and d['draft']['title'] == 'ES back' and suite_row('ES back') is None and d['error'] is None, d['draft'])
+    # K5: a member a system reports (not in the signed catalog) is marked on the page and in the snapshot
+    k5 = 'ES reported'
+    html = flat(save_post(l1, k5, [('benchy/lz4', '1.0.0', {}), ('benchy/rootish', None, {})]))
+    check('K5: the final check marks a member that is reported by a system, not signed, and not the signed one', html.count('Reported by your systems, not in the signed catalog') == 1 and 'rootish' in html and 'runs as administrator' in html and suite_row(k5) is None, html[:900])
+    save_post(l1, k5, [('benchy/lz4', '1.0.0', {}), ('benchy/rootish', None, {})], confirm=0)
+    row = suite_row(k5)
+    snap5 = {m['ref']: m for m in json.loads(row['ConfirmedJSON'])} if row else {}
+    check('  and the snapshot says so (admin, signed false, source reported)', snap5.get('benchy/rootish', {}).get('admin') == 'elevated_run' and snap5['benchy/rootish']['signed'] is False and snap5['benchy/rootish']['source'] == 'reported' and snap5['benchy/lz4']['signed'] is True, snap5)
+    # the suite page and the schedule's suite row
+    out = flat(l1.get('/?local_suites')[2])
+    check('labels: the Local Suites page says which members need administrator rights and who confirmed', 'Administrator rights: PassMark PerformanceTest runs as administrator' in out and 'Confirmed by csadmin on' in out and '(revision 3)' in out, out[out.find('ES &quot;Final&quot;') - 100:][:600])
+    sched = schedule_for('ES label sched', [FLEET['win06']])
+    add_suite_to(l1, sched, sid)
+    out = flat(l1.get('/?schedules/%d' % sched)[2])
+    check('  the schedule\'s suite row says it too', 'revision 3, 3 tests' in out and '; PassMark PerformanceTest runs as administrator' in out, out[out.find('Suite:') - 50:][:400])
+    drop_schedule(sched)
+    out = flat(l1.get('/?build_suite/native/%d' % sid)[2])
+    check('  and the suite page shows the confirmation next to the revision', 'Confirmed by csadmin on' in out, '')
+    # Update and Update all
+    import_bundle('priv3')
+    ut = 'ES update'
+    save_post(l1, ut, [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': 'nT'})], confirm=0)
+    uid = int(suite_row(ut)['SuiteID'])
+    upage = '/?build_suite/native/%d' % uid
+    n_conf = len(audit('native_suite_elevation_confirmed'))
+    out = flat(post_form(l1, upage, {'native_suite_update': '1', 'ns_id': str(uid), 'ns_member': '1'}))
+    row = suite_row(ut)
+    check('Update on an ordinary member of a confirmed administrator suite needs no confirmation: it moves, and the confirmation moves with the revision', 'Moved 1 test' in out and int(row['Revision']) == 2 and int(row['ConfirmedRevision']) == 2
+          and any(m['Version'] == '1.1.0' for m in members_of(uid)) and len(audit('native_suite_elevation_confirmed')) == n_conf, out[-300:])
+    r0 = members_of(uid)
+    out = flat(post_form(l1, upage, {'native_suite_update': '1', 'ns_id': str(uid)}))
+    check('Update all that would move PassMark\'s pin shows the final check and changes nothing', 'Update &ldquo;ES update&rdquo;?' in out and 'name="ns_confirm" value="2"' in out and 'name="native_suite_update" value="1"' in out and members_of(uid) == r0 and int(suite_row(ut)['Revision']) == 2, out[:400])
+    out = flat(post_form(l2, upage, {'native_suite_update': '1', 'ns_id': str(uid), 'ns_confirm': '2'}))
+    check('  level 2 can\'t confirm it, even forging the box: nothing changes', 'account administrator has to save' in out and members_of(uid) == r0, out[-300:])
+    out = flat(post_form(l1, upage, {'native_suite_update': '1', 'ns_id': str(uid), 'ns_confirm': '1'}))
+    check('  a stale confirmation shows the final check again and changes nothing', 'name="ns_confirm" value="2"' in out and members_of(uid) == r0, out[:300])
+    out = flat(post_form(l1, upage, {'native_suite_update': '1', 'ns_id': str(uid), 'ns_confirm': '2'}))
+    row = suite_row(ut)
+    check('  with the confirmation it moves PassMark: revision 3, confirmed at 3, a new audit row, 1.1.0 in the snapshot', 'Moved 1 test' in out and int(row['Revision']) == 3 and int(row['ConfirmedRevision']) == 3 and len(audit('native_suite_elevation_confirmed')) == n_conf + 1
+          and '"version": "1.1.0"' in row['ConfirmedJSON'].replace('":"', '": "') and any(m['Ref'] == 'benchy/passm' and m['Version'] == '1.1.0' for m in members_of(uid)), (out[-300:], row))
 
 
 def tenancy(l1, lb):
@@ -737,6 +845,7 @@ def main():
     updates(l1)
     box(l1)
     tenancy(l1, lb)
+    es_s2(l1, l2)
     print('FAILURES %d' % fails)
 
 

@@ -4,6 +4,7 @@
 //     pub1.zip  public, sequence 1: benchy/zstd 1.0.0, benchy/redis 1.0.0, benchy/lz4 1.0.0 (all Linux)
 //     priv1.zip private, sequence 1: benchy/winbench 1.0.0 (Windows), benchy/novab 1.0.0 (Windows, [machine_install]), benchy/passm 1.0.0 (Windows, [elevated_run] and [machine_install])
 //     priv2.zip private, sequence 2: priv1 plus benchy/winbench 1.1.0 (so a suite pinned to 1.0.0 has a newer version to move to)
+//     priv3.zip private, sequence 3: priv2 plus benchy/passm 1.1.0
 //     pub2.zip  public, sequence 2: pub1 plus benchy/zstd 1.1.0 (its level menu has lost "8")
 //     pub3.zip  public, sequence 3: pub2 without benchy/zstd 1.0.0 (not revoked, just no longer listed)
 //     pub4.zip  public, sequence 4: pub3 with benchy/redis 1.0.0 withdrawn ("bad build")
@@ -63,6 +64,8 @@ $priv1 = array(
 	entry_of('private', 'benchy/novab', '1.0.0', 'Novabench', $W, array(), array('machine_install' => array('product' => 'Novabench'))),
 	entry_of('private', 'benchy/passm', '1.0.0', 'PassMark PerformanceTest', $W, array(), array('elevated_run' => array('reason' => 'x'), 'machine_install' => array('product' => 'PassMark PerformanceTest'))));
 bundle($ring, 'priv2', 'private', 2, $priv1);
+// priv3: priv2 plus benchy/passm 1.1.0, so a suite pinned to 1.0.0 has a newer administrator test to move to (ES-S2)
+bundle($ring, 'priv3', 'private', 3, array_merge($priv1, array(entry_of('private', 'benchy/passm', '1.1.0', 'PassMark PerformanceTest', $W, array(), array('elevated_run' => array('reason' => 'x'), 'machine_install' => array('product' => 'PassMark PerformanceTest'))))));
 bundle($ring, 'pub2', 'public', 2, array($zstd10, $zstd11, $redis, $lz4));
 bundle($ring, 'pub3', 'public', 3, array($zstd11, $redis, $lz4));
 bundle($ring, 'pub4', 'public', 4, array($zstd11, $lz4), array(revoked_entry('benchy/redis', '1.0.0', 'bad build')));
