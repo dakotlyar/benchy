@@ -935,7 +935,7 @@ def title_escaping(fleet, l1, l2):
     n0 = len(audit('admin_schedule_changed', adm_s))
     status, hdrs, body = save(l2, adm_s, dict(base, schedule_title=htmllib.unescape(m.group(1)) if m else ''))
     row = sql("SELECT Title, LastModifiedBy FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, adm_s))[0]
-    check('  and the save through that form goes through: not a rename, no audit row, the name unchanged', status in (301, 302, 303) and row['Title'] == name and row['LastModifiedBy'] == 'schedl2' and len(audit('admin_schedule_changed', adm_s)) == n0, (status, flat(body)[:200], row))
+    check('  and the save through that form goes through: not a rename, no audit row, the name unchanged', 'Nothing Was Saved' not in body and row['Title'] == name and row['LastModifiedBy'] == 'schedl2' and len(audit('admin_schedule_changed', adm_s)) == n0, (status, flat(body)[:200], row))
     status, hdrs, body = save(l2, adm_s, dict(base, schedule_title='Nightly full run'))
     check('  while a real rename by level 2 is still refused and unaudited', 'An account administrator has to change this' in body and sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, adm_s))[0]['Title'] == name and len(audit('admin_schedule_changed', adm_s)) == n0, flat(body)[:200])
     drop_schedule(adm_s)

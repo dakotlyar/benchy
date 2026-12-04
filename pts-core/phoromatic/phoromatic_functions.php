@@ -509,7 +509,7 @@ function phoromatic_webui_right_panel_logged_in($add = null)
 				{
 					do
 					{
-						$right .= '<li>' . $row['RunAt'] . ' <a href="?schedules/' . $row['ScheduleID'] . '">' . $row['Title'] . '</a></li>';
+						$right .= '<li>' . htmlspecialchars((string)$row['RunAt'], ENT_QUOTES) . ' <a href="?schedules/' . (int)$row['ScheduleID'] . '">' . htmlspecialchars((string)$row['Title'], ENT_QUOTES) . '</a></li>';
 					}
 					while($row = $result->fetchArray());
 					$right .= '</ul>';
