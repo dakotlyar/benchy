@@ -54,13 +54,15 @@ def items(data, src=None):
     return {t['ref']: t for t in data['native'] if src is None or t['src'] == src}
 
 
-def save_post(br, title, members, desc='', suite_id=None, page='/?build_suite', token=True):
+def save_post(br, title, members, desc='', suite_id=None, page='/?build_suite', token=True, confirm=None):
     """members: [(ref, version or None, {option: value})]; returns the page that answers"""
     data = {'native_suite_save': '1', 'ns_title': title, 'ns_description': desc}
     if token:
         data['token_submit'] = br.token(page)
     if suite_id is not None:
         data['ns_id'] = str(suite_id)
+    if confirm is not None:
+        data['ns_confirm'] = str(confirm)
     for i, (ref, ver, opts) in enumerate(members):
         data['m[%d][ref]' % i] = ref
         data['m[%d][version]' % i] = ver or ''
@@ -207,8 +209,8 @@ def offer(l1):
     z = free['benchy/zstd']
     check('  with labels, the newest version, platforms and the options of the manifest', z['label'] == 'Free test' and non['benchy/winbench']['label'] == 'Non-free test' and z['ver'] == '1.0.0' and z['plat'] == ['linux'] and non['benchy/winbench']['plat'] == ['windows']
           and z['opts'][0]['key'] == 'level' and [c[0] for c in z['opts'][0]['choices']] == ['3', '8', '19'] and z['opts'][0]['def'] == '3' and z['desc'].startswith('Zstd Compression'), z)
-    check('  the administrator tests are listed with the reason and nothing else changed about them', non['benchy/novab']['block'] and 'installs Novabench for all users' in non['benchy/novab']['block'] and 'later release' in non['benchy/novab']['block']
-          and non['benchy/passm']['block'] and 'runs as administrator' in non['benchy/passm']['block'] and non['benchy/passm']['elevated'] and not z['block'] and not non['benchy/winbench']['block'])
+    check('  the administrator tests are offered to level 1 with Add enabled and what they need shown', not non['benchy/novab']['block'] and non['benchy/novab']['install'] == 'Novabench'
+          and not non['benchy/passm']['block'] and non['benchy/passm']['elevated'] and not z['block'] and not non['benchy/winbench']['block'], (non['benchy/novab'], non['benchy/passm']))
     page = flat(l1.get('/?build_suite')[2])
     check('  the page has the engine switch, both panes and no inline text from the catalog outside the data element', 'Native engine' in page and 'Phoronix engine' in page and 'id="bs-pane-pts"' in page and '</script><' not in page.split('id="bs-data"')[1].split('</script>')[0])
     # the withdrawn and non-served are not offered; the offer lists reported tests once a system says hello (below)
@@ -237,7 +239,7 @@ def offer_reported(l1):
     check('E9: tests the systems report and the catalog does not hold are listed as other native tests, each with the OS of its reporters', set(other) == {'benchy/stream', 'benchy/rootish', 'benchy/compress-7zip'} and other['benchy/stream']['plat'] == ['linux'] and other['benchy/compress-7zip']['plat'] == ['windows']
           and other['benchy/stream']['reported'].count('lab-lin') == 2 and 'benchy/zstd' not in other, other)
     check('  its options come from the report, and a version is not offered', other['benchy/stream']['opts'][0]['key'] == 'type' and other['benchy/stream']['ver'] is None and other['benchy/stream']['desc'] == 'Memory bandwidth.')
-    check('  a built-in whose report sets admin is blocked like PassMark', other['benchy/rootish']['block'] and 'administrator' in other['benchy/rootish']['block'] and not other['benchy/stream']['block'])
+    check('  a built-in whose report sets admin is offered to level 1 like PassMark', not other['benchy/rootish']['block'] and not other['benchy/stream']['block'])
 
 
 def categories(l1):
@@ -288,7 +290,7 @@ def save_checks(l1, l2, viewer):
     # E10: administrator tests
     for ref, who in (('benchy/novab', 'NovaBench'), ('benchy/passm', 'PassMark'), ('benchy/rootish', 'a built-in that reports admin')):
         html = save_post(l1, 'Admin ' + who, [(ref, '1.0.0' if ref != 'benchy/rootish' else None, {})])
-        check('E10: a forged save with %s is refused with the reason and writes nothing' % who, refusal(html) is not None and 'administrator rights' in refusal(html) and 'later release' in refusal(html) and len(suites()) == 1, refusal(html))
+        check('E10: level 1 saving %s with no final check is refused and writes nothing' % who, 'final check' in (refusal(html) or '') and len(suites()) == 1, refusal(html))
     # E28: a pts/ or local/ ref and anything not in the offer
     for ref in ('pts/stream-1.3.5', 'local/mine', 'benchy/nothing'):
         html = save_post(l1, 'Forged ' + ref.split('/')[0], [zl3, (ref, None, {})])
@@ -607,6 +609,64 @@ def levels(l1, l2):
     drop_schedule(sched)
 
 
+def admin_suites(l1, l2):
+    print('-- administrator suites (ES-S1: K1, K2, K3)')
+    import_bundle('priv2')
+    d = bs_data(l2)
+    non = items(d, 'nonfree')
+    check('level 2 sees the administrator tests with Add disabled and the reason', non['benchy/passm']['block'] == 'An account administrator has to add this, because it needs administrator rights.' and non['benchy/novab']['block'], (non['benchy/passm'], non['benchy/novab']))
+    html = save_post(l2, 'L2 admin', [('benchy/passm', '1.0.0', {})], confirm=0)
+    check('  and a forged save of one from level 2, even with a confirmation, writes nothing', 'account administrator has to save' in (refusal(html) or '') and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='L2 admin'" % A), refusal(html))
+    members = [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': 'nT'})]
+    html = save_post(l1, 'Admin run', members, confirm=3)
+    check('a new administrator suite from level 1 with the wrong confirmation is refused', 'final check' in (refusal(html) or '') and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A), refusal(html))
+    html = save_post(l1, 'Admin run', members, confirm=0)
+    row = sql("SELECT SuiteID, Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A)
+    check('  and with it (0 for a new suite) it saves', saved(html) and len(row) == 1 and int(row[0]['Revision']) == 1, refusal(html))
+    aid = int(row[0]['SuiteID'])
+    # K1: a level-2 user adds the administrator suite to an ordinary schedule
+    sched = schedule_for('Ordinary sched', [FLEET['lin06']])
+    n0 = len(audit('admin_schedule_changed'))
+    out = add_suite_to(l2, sched, aid)
+    check('K1: a forged add of an administrator suite to an ordinary schedule by level 2 adds nothing and writes no audit row', 'An account administrator has to change this' in out and not sched_rows(sched) and len(audit('admin_schedule_changed')) == n0, out[-300:])
+    out = add_suite_to(l1, sched, aid)
+    rows = [json.loads(r['Detail']) for r in audit('admin_schedule_changed')][n0:]
+    check('  level 1 can, and it is audited as a change to an administrator schedule naming the administrator tests', 'Added suite' in out and len(sched_rows(sched)) == 1 and len(rows) == 1 and rows[0]['field'] == 'tests'
+          and sorted(rows[0]['tests']) == ['benchy/passm'] and rows[0]['schedule'] == sched, (out[-200:], rows))
+    # K3: Update and Update all go through the same gate
+    save_post(l1, 'Admin run', members, suite_id=aid, confirm=1, page='/?build_suite/native/%d' % aid)   # same members: nothing changed, revision stays 1
+    r0 = members_of(aid)
+    for who, br in (('level 2', l2), ('level 1 with no confirmation', l1)):
+        out = flat(post_form(br, '/?build_suite/native/%d' % aid, {'native_suite_update': '1', 'ns_id': str(aid)}))
+        check('K3: Update all on an administrator suite from %s changes nothing' % who, members_of(aid) == r0 and int(sql("SELECT Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))[0]['Revision']) == 1
+              and ('account administrator' in out if br is l2 else 'final check' in out), out[-300:])
+        out = flat(post_form(br, '/?build_suite/native/%d' % aid, {'native_suite_update': '1', 'ns_id': str(aid), 'ns_member': '1'}))
+        check('  nor does Update on one member', members_of(aid) == r0, out[-300:])
+    # K2: a suite save audits each administrator schedule that holds it, and one that doesn't is left alone
+    plain = schedule_for('Plain sched', [FLEET['lin06']])
+    add_suite_to(l1, plain, PINNED['id'])
+    n0 = len(audit('admin_schedule_changed'))
+    save_post(l1, 'Admin run', [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.1.0', {'test': 'nT'})], suite_id=aid, confirm=1, page='/?build_suite/native/%d' % aid)
+    new = [json.loads(r['Detail']) for r in audit('admin_schedule_changed')][n0:]
+    check('K2: a confirmed edit of the administrator suite writes one admin_schedule_changed row for the schedule that holds it, with the members before and after', int(sql("SELECT Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))[0]['Revision']) == 2
+          and len(new) == 1 and new[0]['schedule'] == sched and new[0]['field'] == 'tests' and 'benchy/winbench@1.0.0' in str(new[0]['from']) and 'benchy/winbench@1.1.0' in str(new[0]['to']), new)
+    check('  and the schedule that holds another suite gets none', not [x for x in new if x['schedule'] == plain])
+    # removing the last administrator member is allowed at level 2, and still audited for the schedule
+    n0 = len(audit('admin_schedule_changed'))
+    html = save_post(l2, 'Admin run', [('benchy/winbench', '1.1.0', {'test': 'nT'})], suite_id=aid, page='/?build_suite/native/%d' % aid)
+    new = [json.loads(r['Detail']) for r in audit('admin_schedule_changed')][n0:]
+    check('level 2 can take the last administrator test out of a suite (it narrows what runs), and the schedule that held it is audited', saved(html) and len(members_of(aid)) == 1 and len(new) == 1 and new[0]['tests'] == ['benchy/passm'], (refusal(html), new))
+    # deleting an administrator suite is level 1
+    drop_schedule(sched)
+    drop_schedule(plain)
+    html = save_post(l1, 'Admin again', [('benchy/novab', '1.0.0', {})], confirm=0)
+    nid = int(sql("SELECT SuiteID FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin again'" % A)[0]['SuiteID'])
+    out = flat(post_form(l2, '/?local_suites/delete-native/%d' % nid, {}))
+    check('level 2 can\'t delete an administrator suite', 'account administrator has to delete' in out and sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, nid)) != [], out[-200:])
+    out = flat(post_form(l1, '/?local_suites/delete-native/%d' % nid, {}))
+    check('  level 1 can', not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, nid)), out[-200:])
+
+
 def tenancy(l1, lb):
     print('-- tenancy')
     n_before = len(suites())
@@ -658,6 +718,7 @@ def main():
     phoronix_half(l1, viewer)
     schedules(l1, l2)
     levels(l1, l2)
+    admin_suites(l1, l2)
     updates(l1)
     box(l1)
     tenancy(l1, lb)

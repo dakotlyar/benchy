@@ -624,8 +624,14 @@ def level_rules(fleet, l1, l2, viewer):
     out = flat(edit(l2, **{'days_active[]': ['1']}))
     check('  nor its days', sql("SELECT ActiveOn FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['ActiveOn'] == before['ActiveOn'])
     n0 = len(audit('admin_schedule_changed', sched))
-    edit(l2, schedule_title='level plain renamed')
-    check('  but a title edit that changes none of those is allowed', sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['Title'] == 'level plain renamed' and len(audit('admin_schedule_changed', sched)) == n0)
+    out = flat(edit(l2, schedule_title='Quick 2-minute check'))
+    check('K4: level 2 can\'t rename an administrator schedule (the name is what the person at the desk may read), and nothing is audited', 'An account administrator has to change this' in out
+          and sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['Title'] == 'level plain' and len(audit('admin_schedule_changed', sched)) == n0, out[:300])
+    edit(l1, schedule_title='level plain renamed')
+    ren = [json.loads(r['Detail']) for r in audit('admin_schedule_changed', sched)][n0:]
+    check('  level 1 can, and the rename is audited as field title with the old and new name', sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['Title'] == 'level plain renamed'
+          and [(d['field'], d['from'], d['to']) for d in ren] == [('title', 'level plain', 'level plain renamed')], ren)
+    form['schedule_title'] = 'level plain renamed'
     edit(l1, **{'run_on_systems[]': [unatt['sid'], desk['sid']]})
     after = sql("SELECT RunTargetSystems FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['RunTargetSystems']
     check('level 1 can, and each changed field is audited with its old and new value', set(after.split(',')) == {unatt['sid'], desk['sid']} and any(json.loads(r['Detail'])['field'] == 'systems' for r in audit('admin_schedule_changed', sched)))
