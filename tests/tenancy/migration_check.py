@@ -4,7 +4,7 @@
   one       a one-account database: the step runs on the first request; roles, names, backup (0600, schema 58 inside), audit; unchanged flows; twice; a version put back
   two       a two-account database: no role, names, the server forms stay out of reach of both level-1 users
   half-prepare, half   a step that stopped halfway (some columns and the role table exist, user_version is still 58)
-  stash-stale   AP-5 scenarios A and B: a failed step 60, an administrator's change, a retry; an old stash is ignored
+  stash-stale   review scenarios A and B: a failed step 60, an administrator's change, a retry; an old stash is ignored
   stash-failed-update  an account update fails: the before-values file is written anyway and the retry records the true values
   request-backup   a later pass in the same process takes a fresh backup
   race      eight simultaneous first requests: one backup, one set of audit rows
@@ -364,7 +364,7 @@ def last_migration_detail():
 
 
 def phase_stash_stale():
-    """AP-5 scenarios A and B: a failed step 60, a rollback to 59 or a deferral, an administrator changes a setting, then a retry. What gets closed comes from
+    """review scenarios A and B: a failed step 60, a rollback to 59 or a deferral, an administrator changes a setting, then a retry. What gets closed comes from
     the settings as they are now (or the stash, whichever is more open); the stash only supplies the audit's before-values; nothing is ever reopened."""
     first_request()
     check(version() == FINAL, 'the database is at %d to start with' % FINAL)

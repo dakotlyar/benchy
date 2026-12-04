@@ -705,7 +705,7 @@ def level_rules(fleet, l1, l2, viewer):
 
 
 def review_fixes(fleet, l1, l2):
-    """AP-5's C4 findings: case-variant groups (M1), the trigger URL (M2), engines that can't be described (S1), the unpin menu (S2), another tenant's schedule id"""
+    """The review's C4 findings: case-variant groups (M1), the trigger URL (M2), engines that can't be described (S1), the unpin menu (S2), another tenant's schedule id"""
     for s in fleet.values():
         hello(s)
     unatt, desk, old, e06 = fleet['unattended'], fleet['desk'], fleet['old'], fleet['e06']

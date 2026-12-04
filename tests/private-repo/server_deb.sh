@@ -395,7 +395,7 @@ check "T8 --check reports the missing Caddy as drift, and exits 1" all_of "$out"
 check "T8 ...and points at the setup script, not at a bare benchy command" contains "sudo benchy-server-setup" "$out"
 $PM rm -f -t 2 "$RUN-b" >/dev/null 2>&1
 
-hand_setup() {  # Huyang's runbook, literally, on 0.9.7: user, settings, override, first start, Caddy, HTTPS (plain HTTP off), restart, an account
+hand_setup() {  # the docs runbook, literally, on 0.9.7: user, settings, override, first start, Caddy, HTTPS (plain HTTP off), restart, an account
 	local t=$1
 	x "$t" "useradd --system --home-dir /var/lib/phoromatic --create-home --shell /usr/sbin/nologin phoromatic"
 	x "$t" "runuser -u phoromatic -- env HOME=/var/lib/phoromatic benchy version >/dev/null 2>&1; runuser -u phoromatic -- env HOME=/var/lib/phoromatic sed -i 's|<PhoromaticStorage>.*</PhoromaticStorage>|<PhoromaticStorage>/var/lib/phoromatic/storage/</PhoromaticStorage>|' /var/lib/phoromatic/.benchy/user-config.xml; runuser -u phoromatic -- chmod 600 /var/lib/phoromatic/.benchy/user-config.xml"

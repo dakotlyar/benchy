@@ -1,7 +1,7 @@
 #!/bin/bash
 # The Windows installer, as far as Linux can check it (0.9.6, B3): the runtime pins, release.sh's verification of the pinned release assets,
 # and the structure of benchy.nsi, install.ps1, uninstall.ps1 and the shared PowerShell lib. Nothing here runs PowerShell or the installer;
-# the real Windows behavior (a swap, a process check, the Run key, an unelevated launch) is Zeb's K-T1 on the Windows test VM.
+# the real Windows behavior (a swap, a process check, the Run key, an unelevated launch) is the QA run's K-T1 on the Windows test VM.
 # Driven by run.sh (run.sh installer, and part of all): no docker, no network. The NSIS compile checks use the pinned makensis image when
 # it is already built (podman), and are skipped, loudly, when it is not.
 set -u
@@ -824,7 +824,7 @@ check "Remove-BenchyAutostart deletes HKCU ...\\CurrentVersion\\Run\\Benchy and 
 check "uninstall.ps1 leaves the engine's data alone and says so" bash -c "grep -q 'LOCALAPPDATA .benchy-engine' '$UNINSTALL' && ! grep -E 'Remove-Item|Remove-BenchyTree' '$UNINSTALL' | grep -q 'benchy-engine'"
 check "the install result file reports engine_version" has 'engine_version = \$null' "$INSTALL"
 
-echo "== 0.9.9 installer changes (source checks; the Windows behavior is Zeb's)"
+echo "== 0.9.9 installer changes (source checks; the Windows behavior is the QA run's)"
 recheck_before_copy() {
 	python3 -I - "$INSTALL" <<'PY'
 import re, sys

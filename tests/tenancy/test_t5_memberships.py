@@ -636,7 +636,7 @@ class LegacyLevel(T5):
 
 
 class Review(T5):
-    """What AP-5's review of the first T5 build found, and Dave's last-administrator rule."""
+    """What the review of the first T5 build found, and Dave's last-administrator rule."""
 
     def test_a_post_sent_after_the_session_was_moved_changes_nothing_in_either_account(self):
         name, uid = self.dual(3, 3)

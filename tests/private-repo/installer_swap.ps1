@@ -1,6 +1,6 @@
 # Run by installer.sh inside a PowerShell container (Linux): the file-in-use check and the client/engine swap from
 # pts-core/static/update/benchy-windows.ps1, with the backslashes of its path literals turned into slashes (done by the caller;
-# only those functions are loaded). The Windows-only behavior (a running exe, a directory rename under it) is Zeb's K-T1.
+# only those functions are loaded). The Windows-only behavior (a running exe, a directory rename under it) is the QA run's K-T1.
 # Prints "ok <name>" or "FAIL <name>: why"; exits 1 on any FAIL.
 param([Parameter(Mandatory)][string]$Functions)
 $ErrorActionPreference = 'Stop'

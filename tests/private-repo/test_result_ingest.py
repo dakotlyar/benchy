@@ -101,7 +101,7 @@ class TestIngestKeepsV1Behaviour(unittest.TestCase):
 
 
 class TestIngestReportsAFailedWrite(unittest.TestCase):
-    """0.9.5 (AP-5 C1): store() said ok when the file could not be written, and the native result endpoint trusted it"""
+    """0.9.5 (review C1): store() said ok when the file could not be written, and the native result endpoint trusted it"""
     def test_a_composite_that_cannot_be_written_is_an_error_and_leaves_no_row(self):
         msi, sid = new_system()
         nxt = int(sql("SELECT COALESCE(MAX(UploadID), 0) + 1 AS n FROM phoromatic_results WHERE AccountID='%s'" % AID)[0]['n'])

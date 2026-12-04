@@ -33,7 +33,7 @@ WHITE = "#ffffff"
 ONE_INK = "#000000"
 
 # ---------------------------------------------------------------- geometry
-# The mark on its 32 grid (Sabine, benchy-branding.md section 1). Visual bounds x 2..30, y 5..30.
+# The mark on its 32 grid (the design, benchy-branding.md section 1). Visual bounds x 2..30, y 5..30.
 MARK32 = [  # x, y, w, h, rx
     (2, 16, 28, 4, 1),     # bench top
     (5, 20, 4, 10, 0.5),   # left leg

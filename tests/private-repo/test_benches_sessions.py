@@ -250,7 +250,7 @@ class TestSnapshotLifetime(WebBase):
         try:
             start(msi)
             srv_sh("mkdir -p $(dirname %s) && rm -rf %s && echo x > %s" % (blocker, blocker, blocker))
-            # 0.9.5 (AP-5 C1): the failed write is reported to the client, not answered with an upload id, and leaves no row behind
+            # 0.9.5 (review C1): the failed write is reported to the client, not answered with an upload id, and leaves no row behind
             self.assertIsNone(upload(msi, sched=sched, ts=today()))
             self.assertEqual(sql("SELECT COUNT(*) AS n FROM phoromatic_results WHERE AccountID='%s' AND UploadID=%d" % (AID, nxt))[0]['n'], 0)
             self.assertEqual(system_row(sid)['BenchTaskSession'], s1, 'the snapshot was released although composite.xml was not written')

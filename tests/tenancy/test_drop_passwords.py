@@ -178,7 +178,7 @@ class Root(Drop):
         self.assertTrue(try_root())
 
     def test_a_fingerprint_left_by_a_stop_between_root_writes_is_removed(self):
-        # a stop after root_admin_pw became '!' and before root_admin_pw_fp was removed (AP-5): the next open finishes the job
+        # a stop after root_admin_pw became '!' and before root_admin_pw_fp was removed (review): the next open finishes the job
         set_root_cli(tn.ROOT_PW)
         root_put('root_admin_pw_fp', sha('legacy-fingerprint:' + sha('PTS' + tn.ROOT_PW)))
         sweep()

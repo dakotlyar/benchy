@@ -239,7 +239,7 @@ class TestMultiComponent(WebBase):
 
 
     def test_form_can_carry_a_part_over_and_the_pickers_say_so(self):
-        # AP-5 M1: the pickers list this bench's own open-session parts, tagged, so S5 {CPU-A, Board-X} -> S6 {CPU-A, Board-Y} can be posted
+        # the review, M1: the pickers list this bench's own open-session parts, tagged, so S5 {CPU-A, Board-X} -> S6 {CPU-A, Board-Y} can be posted
         first = sql("SELECT ComponentID, Label FROM phoromatic_bench_session_components j JOIN phoromatic_components c USING (ComponentID) WHERE j.SessionID=%d" % self.s1)[0]
         multi_swap(self.admin, self.bid, first['ComponentID'], [self.board_b])  # S2: the CPU stays, board X joins
         s2 = int(open_session(self.bid)['SessionID'])
@@ -257,7 +257,7 @@ class TestMultiComponent(WebBase):
         self.assertNotRegex(self.admin.get('/?benches/%d/swap' % bid2)[2], r'<option value="%d">' % first['ComponentID'])
 
     def test_reconcile_on_start_after_a_0_9_write(self):
-        # AP-5 M2: a 0.9.0 server run after the migration ends sessions without clearing OpenFlag and starts sessions without join rows
+        # the review, M2: a 0.9.0 server run after the migration ends sessions without clearing OpenFlag and starts sessions without join rows
         s2 = self.platform_swap()
         self.assertEqual([r['OpenFlag'] for r in join_rows(s2)], [1, 1])
         extra, _ = new_component(self.admin, 'psu')
@@ -279,7 +279,7 @@ class TestMultiComponent(WebBase):
         self.assertEqual(len(join_rows(int(open_session(bid2)['SessionID']))), 2)
 
     def test_a_reswap_during_a_pending_hold_keeps_the_pending_classes_awaited(self):
-        # AP-5 L1: S2 awaits CPU + board; S3 = the same parts + a GPU must still await all three
+        # the review, L1: S2 awaits CPU + board; S3 = the same parts + a GPU must still await all three
         self.platform_swap()
         gpu_x, _ = new_component(self.admin, 'gpu')
         multi_swap(self.admin, self.bid, self.cpu_b, [self.board_b, gpu_x])
@@ -294,7 +294,7 @@ class TestMultiComponent(WebBase):
         self.assertEqual(start(self.msi, cpu=CPU_B, board=BOARD_B, gpu=GPU_B).get('task'), 'benchmark', 'no spurious hold afterwards')
 
     def test_use_current_hardware_accepts_only_the_awaited_classes(self):
-        # AP-5 L4: S2 = {CPU-A kept, board B new} awaits the board only; a CPU change is not covered by "Use current hardware"
+        # the review, L4: S2 = {CPU-A kept, board B new} awaits the board only; a CPU change is not covered by "Use current hardware"
         first = sql("SELECT ComponentID FROM phoromatic_bench_session_components WHERE SessionID=%d" % self.s1)[0]['ComponentID']
         multi_swap(self.admin, self.bid, first, [self.board_b])
         s2 = int(open_session(self.bid)['SessionID'])
@@ -337,7 +337,7 @@ class TestMultiComponent(WebBase):
         return int(open_session(bench_id)['SessionID'])
 
     def test_reconcile_a_part_freed_and_taken_again_by_0_9_0_is_mended_at_once(self):
-        # AP-5 F1(a): 0.9.0 ends S(A) and starts a new session with A; the flag must be cleared before the new row is written
+        # the review, F1(a): 0.9.0 ends S(A) and starts a new session with A; the flag must be cleared before the new row is written
         multi_swap(self.admin, self.bid, self.cpu_b)
         s2 = int(open_session(self.bid)['SessionID'])
         self.zero_nine_ends(s2)
@@ -347,7 +347,7 @@ class TestMultiComponent(WebBase):
         self.assertEqual([(r['ComponentID'], r['Position'], r['OpenFlag']) for r in join_rows(s3)], [(self.cpu_b, 0, 1)], 'the new session has its row, flagged open, at the first start')
 
     def test_reconcile_a_primary_that_is_an_extra_part_of_a_live_session_converges(self):
-        # AP-5 F1(b): 0.9.0 checks only sessions.ComponentID, so it lets another bench take an extra part of a live 0.9.1 session as its primary
+        # the review, F1(b): 0.9.0 checks only sessions.ComponentID, so it lets another bench take an extra part of a live 0.9.1 session as its primary
         self.platform_swap()
         live = int(open_session(self.bid)['SessionID'])
         msi2, sid2, bid2, s_other = make_bench(self.admin, cls='other')
@@ -449,7 +449,7 @@ class TestMultiComponent(WebBase):
         return z, bid3
 
     def test_a_second_rollback_hands_the_part_to_the_session_that_still_has_it(self):
-        # AP-5 (0.9.3 gate): Y is a 0.9.0 session with the part as its primary, while the live 0.9.1 session L holds it. A second 0.9.0
+        # review (0.9.3 gate): Y is a 0.9.0 session with the part as its primary, while the live 0.9.1 session L holds it. A second 0.9.0
         # rollback ends L (its flags stay set); on the next upgrade the stale flags are cleared, and the part must go to Y, not look free.
         live, bid2, y = self.double_booked()
         prepare_database()
@@ -486,7 +486,7 @@ class TestMultiComponent(WebBase):
         self.assertEqual(self.part_flag(z), None)
 
     def test_a_repair_that_fails_half_way_changes_nothing(self):
-        # AP-5 F8: the stale flags are cleared and handed on in one transaction. With the hand-over made to fail, the cleared flags must
+        # the review, F8: the stale flags are cleared and handed on in one transaction. With the hand-over made to fail, the cleared flags must
         # come back (nothing half done); once it can work, the next start mends it.
         live, bid2, y = self.double_booked()
         prepare_database()

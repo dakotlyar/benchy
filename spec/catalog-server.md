@@ -1304,27 +1304,27 @@ the recommendation in each:
   stays on the page.
 - Limiting concurrent pack downloads (EC-P3).
 - Linux root tests, engine EA4 (Q17).
-- C2 review backlog (AP-5, GO, nothing at 7 or above; D1, D2, D3 and D5c were fixed in C2):
+- C2 review backlog (the review, GO, nothing at 7 or above; D1, D2, D3 and D5c were fixed in C2):
   - D4: `collect()` after a partial fetch or a failed read of the tier rows only skips deletion; it doesn't retry or report.
   - D5a: a refusal's audit row doesn't carry the claimed pair (only the key id when the envelope reads).
   - D5b: the 512M `memory_limit` raise lasts for the whole event-server process after a packaged import, not just the import.
   - D5d: `phoromatic_catalog::notices()` hashes each stored index file on every `?server_settings` view.
-  - Nine EC-P0 to P2 items from the same review: skipped by the scale (no code, no test); listed in AP-5's report.
-- C3 review backlog (AP-5, GO with fixes; M1 and L1 to L4, L6 fixed in C3):
+  - Nine EC-P0 to P2 items from the same review: skipped by the scale (no code, no test); listed in the review's report.
+- C3 review backlog (the review, GO with fixes; M1 and L1 to L4, L6 fixed in C3):
   - **C4 checklist (D2):** C3 only pins and accepts `poll_request.ready_for_approval` and `poll_response.hold_detail`. Sending `hold_detail` and storing `ready_for_approval` (rule C's release) start from nothing in C4.
   - L1 root fix: rehello compares timestamps at one-second resolution. The exact fix is to compare the generation and sequence pairs the system was last told (hello's `catalog.tiers`) with the current ones, which needs the announced pairs stored per system. Deferred (EC-P2 now that `ChangedOn` is taken under the write lock).
   - L5: `tests/protocol-v2/test_pin.py` checks the local fields but doesn't hash the non-local copied content against the tag, so a hand edit of a pinned file outside a local field isn't caught there.
-- C4 review backlog (AP-5, GO with fixes; M1, M2 and S1 to S3 were fixed in C4, head 8e3fac008 on e44-c4):
+- C4 review backlog (the review, GO with fixes; M1, M2 and S1 to S3 were fixed in C4, head 8e3fac008 on e44-c4):
   - `pick()` can offer a withdrawn reported version as the default pin when every system reports it (the default is dropped only when the withdrawn check finds it; the choice list can still hold it). Rule 2 then holds the schedule.
   - The "Waiting for administrator approval at the machine" task text is sticky: it stays until the next event batch that changes the task, so a system that stops without an end shows it until its next poll or job.
   - An unpinned row's labels use the account-wide reported version, not each target's own.
   - The root console's schedule delete (`phoromatic_admin_data`) isn't audited as an `admin_schedule_changed`.
-- C5 review backlog (AP-5, GO with fixes; M1, R1, D2, D3, D5 and D7 were fixed in C5, head 1c8ba016e on e44-c5):
+- C5 review backlog (the review, GO with fixes; M1, R1, D2, D3, D5 and D7 were fixed in C5, head 1c8ba016e on e44-c5):
   - D1: an oversize upload over HTTPS gets Caddy's bare 413, not the page's message. The static hint on the page (the CLI command and the size) covers it.
   - D4: the "larger than this page accepts" message also fires for an oversized TLS certificate upload on `?admin_config`, because the check looks only at an empty multipart POST over `post_max_size`.
   - D6: `tier_status()` and `notices()` repeat work within one page view (the key table, the stored-file hash and the tier rows are read more than once).
   - Reload re-POST (EC-P5, left): reloading the page after an upload sends the file again. The browser warns, a repeat is an "already imported" no-op, and it adds one audit row.
-- C6 review backlog (AP-5, GO with fixes; S1, S2, S3, D1, D4 and D5 were fixed in C6, head bd07eed0b on e44-c6):
+- C6 review backlog (the review, GO with fixes; S1, S2, S3, D1, D4 and D5 were fixed in C6, head bd07eed0b on e44-c6):
   - D2: `--catalog-bundle` pointing at the cached copy itself fails in `cp` ("are the same file") with only cp's message.
   - D3: `catalog-bundle --catalog-bundle` pointing at the copy already in the release folder deletes it before copying; the step fails, but the bundle is still in the cache.
   - D6: `linux-assets` does not run the catalog gate itself; run `check` first (the engine tarballs are scanned either way).
@@ -1362,4 +1362,4 @@ the recommendation in each:
   another version), M5 (the local-member hold), M6, and the stale section 15 rows. Dave answered Q19
   to Q23 and engine Q6 to Q11 as recommended. **No questions are open.** This release is 28.1 (18.9 to
   45.6), and the suites release that follows (C7 and ES) is 7.0, for 35.1 in all.
-- 2026-11-16: C2 built on branch e44-c2 (schema step 63). AP-5 review GO; the deferred list above holds what is left. The amendment size table in 17 was stale and is corrected (EA2, EA3, the totals and the months, revision 5 of the engine spec).
+- 2026-11-16: C2 built on branch e44-c2 (schema step 63). the review: GO; the deferred list above holds what is left. The amendment size table in 17 was stale and is corrected (EA2, EA3, the totals and the months, revision 5 of the engine spec).

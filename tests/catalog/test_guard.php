@@ -46,7 +46,7 @@ t('the guard sees what it must: a constructed table, from_json, evaluate_index, 
 	eq(1, count(catalog_guard_violations('phoromatic_catalog_verify::check_bundle(make_trust(), $s, $b);')));
 	eq(array(), catalog_guard_violations('phoromatic_catalog_verify::evaluate(phoromatic_catalog_keys::load(), $s, "", $f);'));
 	eq(array(), catalog_guard_violations('phoromatic_catalog_verify::check_bundle(phoromatic_catalog_keys::load(), $s, $b);'));
-	// the bypasses AP-5 found
+	// the bypasses the review found
 	$bypass = array(
 		'a table passed in while a helper elsewhere calls load()' => 'class imp { static function trust() { $t = phoromatic_catalog_keys::load(); return $t; } static function run($b, $t) { return phoromatic_catalog_verify::check_bundle($t, $s, $b); } }',
 		'a variable from load() is not enough, even when assigned once' => '$t = phoromatic_catalog_keys::load(); phoromatic_catalog_verify::check_bundle($t, $s, $b);',
