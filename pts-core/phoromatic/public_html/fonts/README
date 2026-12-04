@@ -1,0 +1,32 @@
+Bundled web fonts for the server pages. Nothing is fetched at runtime and no CDN is used.
+
+Inter 4.1 (SIL Open Font License 1.1, see OFL-Inter.txt)
+  Source archive: https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+  Source archive sha256: 9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e
+  Source file: InterVariable.ttf (sha256 4989b125924991b90d05b2d16e0e388c48f7d5bb8b30539bbf9c755278d0ccaf)
+  Made file: Inter-4.1-latin.woff2 (weights 400-700, optical size fixed at 14)
+
+JetBrains Mono 2.304 (SIL Open Font License 1.1, see OFL-JetBrainsMono.txt)
+  Source archive: https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
+  Source archive sha256: 6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf
+  Source file: fonts/variable/JetBrainsMono[wght].ttf (sha256 662a196d58f1183bf2d77428b6d5283fe3f45161ab021bea4036bc98e5cac016)
+  Made file: JetBrainsMono-2.304-latin.woff2 (weights 400-500)
+
+Both made files are subset to Basic Latin, Latin-1, General Punctuation, Arrows, the euro sign, trade mark, minus sign and two check marks,
+done once, offline, with fontTools 4.69 (needs the brotli module). The file names carry the version, so the URLs never change for a given file.
+
+Subsetting (run once per font; subset first, then fix the axes):
+
+  from fontTools.ttLib import TTFont
+  from fontTools.varLib import instancer
+  from fontTools import subset
+  UNI = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + list(range(0x2000, 0x2070)) + list(range(0x2190, 0x2200)) + [0x20AC, 0x2122, 0x2212, 0x2713, 0x2715]
+  def build(src, limits, feats, out):
+      f = TTFont(src)
+      opt = subset.Options(); opt.flavor = 'woff2'; opt.layout_features = feats; opt.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+      opt.notdef_outline = True; opt.hinting = False; opt.desubroutinize = True
+      s = subset.Subsetter(opt); s.populate(unicodes=UNI); s.subset(f)
+      f = instancer.instantiateVariableFont(f, limits)
+      f.flavor = 'woff2'; f.save(out)
+  build('InterVariable.ttf', {'opsz': 14, 'wght': (400, 700)}, ['kern', 'ccmp', 'locl', 'mark', 'mkmk', 'tnum', 'case', 'calt'], 'Inter-4.1-latin.woff2')
+  build('JetBrainsMono[wght].ttf', {'wght': (400, 500)}, ['kern', 'ccmp', 'locl', 'mark', 'mkmk', 'zero'], 'JetBrainsMono-2.304-latin.woff2')
