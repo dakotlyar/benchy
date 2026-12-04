@@ -809,7 +809,7 @@ def es_s2(l1, l2):
 
     # a member that was an ordinary test when the suite was confirmed and is an administrator test now: the next edit needs the final check
     st = 'ES became admin'
-    save_post(l1, st, [('benchy/passm', '1.0.0', {}), ('benchy/stream', None, {})], confirm=0)
+    save_post(l1, st, [('benchy/rootish', None, {}), ('benchy/stream', None, {})], confirm=0)
     stid = int(suite_row(st)['SuiteID'])
     stpage = '/?build_suite/native/%d' % stid
     check('became-admin: the suite confirmed with an ordinary reported test holds it as not administrator', any(m['ref'] == 'benchy/stream' and not m['admin'] for m in json.loads(suite_row(st)['ConfirmedJSON'])), suite_row(st))
@@ -818,7 +818,7 @@ def es_s2(l1, l2):
         if t['test']['ref'] == 'benchy/stream':
             t['admin'] = {'elevated_run': True, 'machine_install': False, 'accepted_versions': [], 'installed': None}
     hello(FLEET['lin06'], tests=tests)
-    html = flat(save_post(l1, st, [('benchy/passm', '1.0.0', {}), ('benchy/stream', None, {})], desc='changed note', suite_id=stid, page=stpage))
+    html = flat(save_post(l1, st, [('benchy/rootish', None, {}), ('benchy/stream', None, {})], desc='changed note', suite_id=stid, page=stpage))
     check('  once a system reports it as an administrator test, an edit of the description needs the final check and changes nothing', 'name="ns_confirm" value="1"' in html and int(suite_row(st)['Revision']) == 1 and (suite_row(st)['Description'] or '') == '', (refusal(html), html[:300]))
     hello(FLEET['lin06'])
 
