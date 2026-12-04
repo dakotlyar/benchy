@@ -555,7 +555,8 @@ function phoromatic_apply_theme(theme)
 	var toggle = document.getElementById("phoromatic_theme_toggle");
 	if(toggle)
 	{
-		toggle.textContent = theme == "dark" ? "Light Mode" : "Dark Mode";
+		// An icon button: the label stays the same and aria-pressed carries the state (the CSS swaps the icon)
+		toggle.setAttribute("aria-label", "Dark mode");
 		toggle.setAttribute("aria-pressed", theme == "dark" ? "true" : "false");
 	}
 }

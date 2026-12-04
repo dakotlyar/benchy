@@ -20,9 +20,9 @@
 	along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-define('CSS_RESULT_VIEWER_PATH', '/phoromatic.css?' . date('Ymd'));
-
 include('../phoromatic_functions.php');
+// (a content hash, so a changed byte busts the cache; the result viewer embed reads this too)
+define('CSS_RESULT_VIEWER_PATH', phoromatic_asset_url('phoromatic.css'));
 phoromatic_init_web_page_setup();
 pts_network::client_startup();
 
@@ -120,7 +120,7 @@ if(PAGE_REQUEST == 'welcome')
 <!DOCTYPE html>
 <html>
 <head>
-<script src="/phoromatic.js?<?php echo date('Ymd') . PTS_CORE_VERSION; ?>" type="text/javascript"></script>
+<script src="<?php echo phoromatic_asset_url('phoromatic.js'); ?>" type="text/javascript"></script>
 <title>Benchy <?php echo PTS_VERSION; ?> - Phoromatic - <?php echo $page_class::page_title(); ?></title>
 <link href="<?php echo CSS_RESULT_VIEWER_PATH; ?>" rel="stylesheet" type="text/css" />
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />

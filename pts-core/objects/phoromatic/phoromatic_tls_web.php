@@ -363,7 +363,7 @@ class phoromatic_tls_web
 		{
 			return '';
 		}
-		return '<div style="background: #fed; border: 1px solid #b60; color: #630; padding: 6px 12px; margin: 4px;"><strong>HTTPS:</strong> ' . self::h($text) . '</div>';
+		return phoromatic_ui::message('warn', self::h($text), 'HTTPS:', null, false);
 	}
 }
 

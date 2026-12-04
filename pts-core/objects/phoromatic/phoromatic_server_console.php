@@ -53,20 +53,12 @@ class phoromatic_server_console
 		{
 			return '';
 		}
-		return '<p style="' . ($flash['type'] === 'error' ? 'color: red;' : '') . '"><strong>' . self::h($flash['message']) . '</strong></p>';
+		return $flash['type'] === 'error' ? phoromatic_ui::message('error', self::h($flash['message']), 'Error:') : phoromatic_ui::message('ok', self::h($flash['message']), 'Done:');
 	}
 	public static function nav($current)
 	{
-		$items = array('tenants' => array('?server_tenants', 'Accounts'), 'users' => array('?server_users', 'Users'));
-		$items['settings'] = self::is_root() ? array('?admin_config', 'Server settings') : array('?server_settings', 'Server settings');
-		$items['catalog'] = self::is_root() ? array('?admin_config#test-catalog', 'Test catalog') : array('?server_catalog', 'Test catalog');
-		$items['audit'] = array('?server_audit', 'Server audit');
-		$links = array();
-		foreach($items as $key => $item)
-		{
-			$links[] = $key === $current ? '<strong>' . $item[1] . '</strong>' : '<a href="' . $item[0] . '">' . $item[1] . '</a>';
-		}
-		return '<p>' . implode(' &middot; ', $links) . '</p>';
+		// The Server row is drawn by the page frame (phoromatic_nav), so nothing is added to the page body
+		return '';
 	}
 	public static function form($action, $inner, $button, $extra = '')
 	{
