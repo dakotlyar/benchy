@@ -642,15 +642,31 @@ def admin_suites(l1, l2):
               and ('account administrator' in out if br is l2 else 'final check' in out), out[-300:])
         out = flat(post_form(br, '/?build_suite/native/%d' % aid, {'native_suite_update': '1', 'ns_id': str(aid), 'ns_member': '1'}))
         check('  nor does Update on one member', members_of(aid) == r0, out[-300:])
+    html = save_post(l2, 'Admin run', members, suite_id=aid, page='/?build_suite/native/%d' % aid)
+    check('an unchanged resave of an administrator suite says nothing changed, ahead of the administrator gate, and writes nothing', 'Nothing changed' in (refusal(html) or flat(html)) and members_of(aid) == r0, refusal(html))
     # K2: a suite save audits each administrator schedule that holds it, and one that doesn't is left alone
-    plain = schedule_for('Plain sched', [FLEET['lin06']])
-    add_suite_to(l1, plain, PINNED['id'])
     n0 = len(audit('admin_schedule_changed'))
     save_post(l1, 'Admin run', [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.1.0', {'test': 'nT'})], suite_id=aid, confirm=1, page='/?build_suite/native/%d' % aid)
     new = [json.loads(r['Detail']) for r in audit('admin_schedule_changed')][n0:]
     check('K2: a confirmed edit of the administrator suite writes one admin_schedule_changed row for the schedule that holds it, with the members before and after', int(sql("SELECT Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))[0]['Revision']) == 2
           and len(new) == 1 and new[0]['schedule'] == sched and new[0]['field'] == 'tests' and 'benchy/winbench@1.0.0' in str(new[0]['from']) and 'benchy/winbench@1.1.0' in str(new[0]['to']), new)
-    check('  and the schedule that holds another suite gets none', not [x for x in new if x['schedule'] == plain])
+    # K2, the case Kallus named: an ordinary suite on a schedule that is an administrator schedule only through a loose PassMark row. A level-2 user edits the suite.
+    html = save_post(l1, 'Ordinary run', [('benchy/lz4', '1.0.0', {})])
+    ord_id = int(sql("SELECT SuiteID FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Ordinary run'" % A)[0]['SuiteID'])
+    loose = schedule_for('Loose admin sched', [FLEET['lin06']])
+    add_suite_to(l1, loose, ord_id)
+    flat(post_form(l1, '/?schedules/%d' % loose, {'native_test_add': 'benchy/passm'}))
+    plain = schedule_for('Plain sched', [FLEET['lin06']])
+    add_suite_to(l1, plain, ord_id)
+    check('  (setup: the loose schedule has the administrator test, the plain one holds the same suite and has none)', any(r['Ref'] == 'benchy/passm' for r in sched_rows(loose)) and not any(r['Ref'] == 'benchy/passm' for r in sched_rows(plain)), (sched_rows(loose), sched_rows(plain)))
+    n0 = len(audit('admin_schedule_changed'))
+    html = save_post(l2, 'Ordinary run', [('benchy/lz4', '1.0.0', {}), ('benchy/zstd', '1.0.0', {'level': '8'})], suite_id=ord_id, page='/?build_suite/native/%d' % ord_id)
+    new = [json.loads(r['Detail']) for r in audit('admin_schedule_changed')][n0:]
+    check('K2: level 2 edits an ordinary suite that sits on an administrator schedule (a loose PassMark row): exactly one admin_schedule_changed row, for that schedule, with the members before and after',
+          saved(html) and len(new) == 1 and new[0]['schedule'] == loose and new[0]['field'] == 'tests' and 'zstd' not in str(new[0]['from']) and 'benchy/zstd@1.0.0' in str(new[0]['to']) and 'benchy/lz4@1.0.0' in str(new[0]['from']), (refusal(html), new))
+    check('  and the schedule that holds the same suite but has no administrator test gets none', not [x for x in new if x['schedule'] == plain])
+    drop_schedule(loose)
+    drop_schedule(plain)
     # removing the last administrator member is allowed at level 2, and still audited for the schedule
     n0 = len(audit('admin_schedule_changed'))
     html = save_post(l2, 'Admin run', [('benchy/winbench', '1.1.0', {'test': 'nT'})], suite_id=aid, page='/?build_suite/native/%d' % aid)
@@ -658,7 +674,6 @@ def admin_suites(l1, l2):
     check('level 2 can take the last administrator test out of a suite (it narrows what runs), and the schedule that held it is audited', saved(html) and len(members_of(aid)) == 1 and len(new) == 1 and new[0]['tests'] == ['benchy/passm'], (refusal(html), new))
     # deleting an administrator suite is level 1
     drop_schedule(sched)
-    drop_schedule(plain)
     html = save_post(l1, 'Admin again', [('benchy/novab', '1.0.0', {})], confirm=0)
     nid = int(sql("SELECT SuiteID FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin again'" % A)[0]['SuiteID'])
     out = flat(post_form(l2, '/?local_suites/delete-native/%d' % nid, {}))

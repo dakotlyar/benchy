@@ -561,6 +561,20 @@ class phoromatic_native_suites
 				return 'No such suite; nothing was saved.';
 			}
 		}
+		// An unchanged resave changes nothing, so it is told so before the administrator gate asks anything of the person
+		if($before !== null)
+		{
+			$same = $before['Title'] === $title && (string)$before['Description'] === $description && count($before['members']) == count($rows);
+			foreach($before['members'] as $i => $m)
+			{
+				$same = $same && $m['Ref'] === $rows[$i]['Ref'] && $m['Version'] === $rows[$i]['Version'] && $m['OptionsJSON'] === $rows[$i]['OptionsJSON'];
+			}
+			if($same)
+			{
+				@$db->exec('ROLLBACK');
+				return 'Nothing changed; the suite was not saved again.';
+			}
+		}
 		if(($why = self::admin_gate($account_id, $rows, $before, $confirm)) !== null)
 		{
 			@$db->exec('ROLLBACK');
@@ -575,16 +589,6 @@ class phoromatic_native_suites
 		}
 		else
 		{
-			$same = $before['Title'] === $title && (string)$before['Description'] === $description && count($before['members']) == count($rows);
-			foreach($before['members'] as $i => $m)
-			{
-				$same = $same && $m['Ref'] === $rows[$i]['Ref'] && $m['Version'] === $rows[$i]['Version'] && $m['OptionsJSON'] === $rows[$i]['OptionsJSON'];
-			}
-			if($same)
-			{
-				@$db->exec('ROLLBACK');
-				return 'Nothing changed; the suite was not saved again.';
-			}
 			// an edit that would give a schedule that holds the suite two versions of one test setting is refused, naming the schedule
 			foreach(self::used_by($account_id, (int)$suite_id) as $sid => $stitle)
 			{
