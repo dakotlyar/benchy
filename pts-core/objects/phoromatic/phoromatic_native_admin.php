@@ -1027,7 +1027,7 @@ class phoromatic_native_admin
 		}
 		$platforms = phoromatic_native_suites::suite_platforms($offer, array_map(function($x) { return array('ref' => $x['Ref'], 'version' => $x['Version']); }, $suite['members']));
 		$html = '<details><summary><strong>Suite: ' . self::h($suite['Title']) . '</strong>, revision ' . (int)$suite['Revision'] . ', ' . count($suite['members']) . ' test' . (count($suite['members']) == 1 ? '' : 's') .
-			(empty($platforms) ? '' : ' (' . self::h(phoromatic_native_suites::platform_text($platforms)) . ')') . '</summary>';
+			(empty($platforms) ? '' : ' (' . self::h(phoromatic_native_suites::platform_text($platforms)) . ')') . self::h(implode('', array_map(function($p) { return '; ' . $p; }, phoromatic_native_suites::admin_phrases($account_id, $offer, $suite['members'])))) . '</summary>';
 		foreach($suite['members'] as $mem)
 		{
 			$options = phoromatic_native_suites::options_text($offer, $mem['Ref'], $mem['Version'], $mem['OptionsJSON']);

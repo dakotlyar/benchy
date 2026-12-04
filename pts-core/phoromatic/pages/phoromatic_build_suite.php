@@ -56,13 +56,13 @@ class phoromatic_build_suite implements pts_webui_interface
 			$labels = phoromatic_catalog_sched::labels($account_id, $ref, $c['order'][0]);
 			$newest = $c['versions'][$c['order'][0]];
 			$items[] = array('ref' => $ref, 'title' => $c['title'], 'src' => $c['free'] ? 'free' : 'nonfree', 'label' => $labels['known'] ? $labels['tier'] : '', 'desc' => $c['description'], 'ver' => $c['order'][0], 'order' => $c['order'],
-				'versions' => $versions, 'plat' => $newest['platforms'], 'install' => $newest['install'], 'elevated' => $newest['elevated'], 'block' => $c['block'], 'opts' => self::options($newest['options']),
+				'versions' => $versions, 'plat' => $newest['platforms'], 'install' => $newest['install'], 'elevated' => $newest['elevated'], 'admin' => $c['admin'], 'block' => $c['block'], 'opts' => self::options($newest['options']),
 				'cat' => $c['cat'], 'tags' => $c['tags'], 'len' => $c['len']);
 		}
 		foreach($offer['reported'] as $ref => $t)
 		{
 			$names = array_slice($t['systems'], 0, 3);
-			$items[] = array('ref' => $ref, 'title' => $t['title'], 'src' => 'builtin', 'label' => '', 'desc' => $t['description'], 'ver' => null, 'order' => array(), 'versions' => new stdClass(), 'plat' => $t['platforms'], 'install' => null, 'elevated' => false,
+			$items[] = array('ref' => $ref, 'title' => $t['title'], 'src' => 'builtin', 'label' => '', 'desc' => $t['description'], 'ver' => null, 'order' => array(), 'versions' => new stdClass(), 'plat' => $t['platforms'], 'install' => null, 'elevated' => false, 'admin' => $t['admin'],
 				'block' => $t['block'], 'opts' => self::options($t['options']), 'cat' => $t['cat'], 'tags' => $t['tags'], 'len' => $t['len'],
 				'reported' => implode(', ', $names) . (count($t['systems']) > 3 ? ' and ' . (count($t['systems']) - 3) . ' more' : ''));
 		}
@@ -142,10 +142,10 @@ class phoromatic_build_suite implements pts_webui_interface
 	}
 	protected static function native_save($account_id)
 	{
-		// array(message html or null, error text or null, draft or null)
+		// array(message html or null, error text or null, draft or null, final check or null)
 		if(PHOROMATIC_USER_IS_VIEWER || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
 		{
-			return array(null, 'Nothing was saved: the form could not be verified (it may have been open too long, or came from another site). Build the suite again from this page.', null);
+			return array(null, 'Nothing was saved: the form could not be verified (it may have been open too long, or came from another site). Build the suite again from this page.', null, null);
 		}
 		$members = phoromatic_native_suites::posted_members(isset($_POST['m']) ? $_POST['m'] : null);
 		$suite_id = isset($_POST['ns_id']) && is_string($_POST['ns_id']) && ctype_digit($_POST['ns_id']) && strlen($_POST['ns_id']) <= 9 ? (int)$_POST['ns_id'] : null;
@@ -154,17 +154,24 @@ class phoromatic_build_suite implements pts_webui_interface
 		$draft = array('id' => $suite_id, 'title' => $title, 'description' => $description, 'members' => array_map(function($m) { return array('ref' => $m['ref'], 'version' => $m['version'], 'opts' => (object)$m['options']); }, $members));
 		if($suite_id !== null && phoromatic_native_suites::get($account_id, $suite_id) === null)
 		{
-			return array(null, 'No such suite; nothing was saved.', $draft);
+			return array(null, 'No such suite; nothing was saved.', $draft, null);
+		}
+		// "Back" on the final check: the builder again, with the draft as it was
+		if(isset($_POST['ns_back']))
+		{
+			return array(null, null, $draft, null);
 		}
 		$new_id = null;
-		// the revision the person confirmed on the final check (ES-S2 posts it); the model refuses an administrator suite without it
+		// the revision the person confirmed on the final check; the model refuses an administrator suite without it, and says so when that is all that was missing
 		$confirm = isset($_POST['ns_confirm']) && is_string($_POST['ns_confirm']) && ctype_digit($_POST['ns_confirm']) && strlen($_POST['ns_confirm']) <= 9 ? (int)$_POST['ns_confirm'] : null;
-		$e = phoromatic_native_suites::save($account_id, $suite_id, $title, $description, $members, phoromatic_native_admin::actor_of(), $new_id, $confirm);
+		$needs = false;
+		$e = phoromatic_native_suites::save($account_id, $suite_id, $title, $description, $members, phoromatic_native_admin::actor_of(), $new_id, $confirm, $needs);
 		if($e !== null)
 		{
-			return array(null, $e, $draft);
+			$final = $needs ? phoromatic_native_suites::final_check($account_id, $suite_id, $title, $description, $members) : null;
+			return array(null, $final === null ? $e : null, $draft, $final === null ? null : array('kind' => 'save', 'check' => $final, 'members' => $members, 'id' => $suite_id, 'description' => $description));
 		}
-		return array('Saved &ldquo;' . htmlspecialchars(trim($title)) . '&rdquo; with ' . count($members) . ' test' . (count($members) == 1 ? '' : 's') . '. Add it to a schedule from the schedule\'s Native Tests box.', null, null);
+		return array('Saved &ldquo;' . htmlspecialchars(trim($title), ENT_QUOTES) . '&rdquo; with ' . count($members) . ' test' . (count($members) == 1 ? '' : 's') . '. Add it to a schedule from the schedule\'s Native Tests box.', null, null, null);
 	}
 	public static function render_page_process($PATH)
 	{
@@ -172,9 +179,10 @@ class phoromatic_build_suite implements pts_webui_interface
 		$native_message = null;
 		$native_error = null;
 		$draft = null;
+		$final = null;
 		if(isset($_POST['native_suite_save']))
 		{
-			list($native_message, $native_error, $draft) = self::native_save($account_id);
+			list($native_message, $native_error, $draft, $final) = self::native_save($account_id);
 			if($native_message !== null)
 			{
 				phoromatic_add_activity_stream_event('suite', 'native', 'added');
@@ -189,7 +197,15 @@ class phoromatic_build_suite implements pts_webui_interface
 			else
 			{
 				$only = isset($_POST['ns_member']) && is_string($_POST['ns_member']) && ctype_digit($_POST['ns_member']) ? (int)$_POST['ns_member'] : null;
-				list($e, $moved, $refused) = phoromatic_native_suites::update($account_id, isset($_POST['ns_id']) && is_string($_POST['ns_id']) && ctype_digit($_POST['ns_id']) ? (int)$_POST['ns_id'] : 0, $only, phoromatic_native_admin::actor_of());
+				$update_id = isset($_POST['ns_id']) && is_string($_POST['ns_id']) && ctype_digit($_POST['ns_id']) && strlen($_POST['ns_id']) <= 9 ? (int)$_POST['ns_id'] : 0;
+				$confirm = isset($_POST['ns_confirm']) && is_string($_POST['ns_confirm']) && ctype_digit($_POST['ns_confirm']) && strlen($_POST['ns_confirm']) <= 9 ? (int)$_POST['ns_confirm'] : null;
+				list($e, $moved, $refused, $check) = phoromatic_native_suites::update($account_id, $update_id, $only, phoromatic_native_admin::actor_of(), $confirm);
+				if($check !== null)
+				{
+					// a move of an administrator test: nothing was changed; the final check comes first
+					$final = array('kind' => 'update', 'check' => $check, 'id' => $update_id, 'only' => $only, 'refused' => $refused);
+					$e = null;
+				}
 				$native_error = $e;
 				$native_message = $e === null ? ($moved > 0 ? 'Moved ' . $moved . ' test' . ($moved == 1 ? '' : 's') . ' to the newest version.' : 'Nothing could be moved.') : null;
 				if(!empty($refused))
@@ -310,6 +326,12 @@ class phoromatic_build_suite implements pts_webui_interface
 		}
 		echo phoromatic_webui_header_logged_in();
 
+		if($final !== null && !PHOROMATIC_USER_IS_VIEWER)
+		{
+			echo '<div id="pts_phoromatic_main_area">' . self::final_check_html($final) . '</div>';
+			echo phoromatic_webui_footer();
+			return;
+		}
 		if(PHOROMATIC_USER_IS_VIEWER)
 		{
 			echo '<div id="pts_phoromatic_main_area"><h1>Local Suites</h1><p>Find already created local test suites by your account/group via the <a href="/?local_suites">local suites</a> page.</p></div>';
@@ -343,7 +365,7 @@ class phoromatic_build_suite implements pts_webui_interface
 
 		$offer = $native_ready ? phoromatic_native_suites::offer($account_id) : array('catalog' => array(), 'reported' => array(), 'has_catalog' => false);
 		$data = array('kind' => $kind, 'nativeReady' => $native_ready, 'hasCatalog' => $offer['has_catalog'], 'native' => self::native_items($account_id, $offer), 'pts' => self::pts_items(), 'taxonomy' => phoromatic_native_taxonomy::lists(), 'editing' => $native_suite !== null || $pts_file !== null,
-			'draft' => null, 'error' => $native_error, 'saved' => $draft === null ? null : $native_message, 'updates' => array(), 'revision' => null, 'usedBy' => array());
+			'draft' => null, 'confirmation' => null, 'error' => $native_error, 'saved' => $draft === null ? null : $native_message, 'updates' => array(), 'revision' => null, 'usedBy' => array());
 		if($draft !== null)
 		{
 			$data['draft'] = $draft;
@@ -363,6 +385,7 @@ class phoromatic_build_suite implements pts_webui_interface
 			}
 			$data['draft'] = array('id' => (int)$native_suite['SuiteID'], 'title' => $native_suite['Title'], 'description' => (string)$native_suite['Description'], 'members' => $members);
 			$data['revision'] = (int)$native_suite['Revision'];
+			$data['confirmation'] = phoromatic_native_suites::confirmation_text($account_id, $native_suite);
 			$data['usedBy'] = array_values(phoromatic_native_suites::used_by($account_id, (int)$native_suite['SuiteID']));
 		}
 		$data['catalogText'] = 'This server has no signed catalog yet. A server administrator imports it on the Test catalog page.';
@@ -380,6 +403,77 @@ class phoromatic_build_suite implements pts_webui_interface
 		$main .= '<script type="text/javascript">' . self::script() . '</script>';
 		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
 		echo phoromatic_webui_footer();
+	}
+	// The final check (ES-S2): shown before a suite with a test that needs administrator rights is saved, or before Update moves one. Nothing is written until the box is ticked and this form comes back.
+	// $final is array(kind ('save' or 'update'), check (phoromatic_native_suites::final_check), and for a save the members, id and description of the draft, for an update the id, only and refused).
+	protected static function final_check_html($final)
+	{
+		$h = function($t) { return htmlspecialchars((string)$t, ENT_QUOTES); };
+		$check = $final['check'];
+		$rights = array('elevated_run' => 'runs as administrator', 'machine_install' => 'installs for all users', 'both' => 'runs as administrator; installs for all users');
+		$admin = array();
+		$install = false;
+		$rows = '';
+		foreach($check['members'] as $m)
+		{
+			if($m['admin'] !== null)
+			{
+				$admin[] = $m;
+				$install = $install || $m['admin'] !== 'elevated_run';
+			}
+			$notes = array();
+			if(!$m['signed'])
+			{
+				// K5: a member the signed catalog doesn't hold runs as the person with no signature checked
+				$notes[] = 'Reported by your systems, not in the signed catalog: no signature is checked' . ($m['admin'] === null ? '; it runs as the signed-in user.' : '.');
+			}
+			$rows .= '<tr><td>' . $h($m['title']) . '</td><td><code>' . $h($m['ref'] . ($m['version'] !== null ? ' ' . $m['version'] : '')) . '</code>' . ($m['options_text'] !== '' ? '<br /><span class="bs-muted">' . $h($m['options_text']) . '</span>' : '') . '</td>' .
+				'<td>' . ($m['admin'] !== null ? '<strong>' . $h($rights[$m['admin']]) . '</strong>' : '<span class="bs-muted">runs as the signed-in user</span>') . '</td><td>' . ($notes ? '<span class="bs-fc-warn">' . $h(implode(' ', $notes)) . '</span>' : '') . '</td></tr>';
+		}
+		$names = array_map(function($m) { return $m['title']; }, $admin);
+		$list = count($names) <= 1 ? implode('', $names) : implode(', ', array_slice($names, 0, -1)) . ' and ' . $names[count($names) - 1];
+		$pins = array_map(function($m) { return $m['title'] . ($m['version'] !== null ? ' ' . $m['version'] : ''); }, $admin);
+		$verb = count($names) == 1 ? 'runs' : 'run';
+		$html = self::style() . '<div id="bs"><div class="bs-fc">';
+		$html .= '<div class="bs-crumbs"><a href="/?testing">Testing</a> &rsaquo; <a href="/?local_suites">Local Suites</a> &rsaquo; Final check</div>';
+		$html .= '<h1>' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
+		$html .= '<p>' . $h($list) . ' ' . $verb . ' as administrator on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : '') . '</p>';
+		if(!empty($check['used']))
+		{
+			$html .= '<p>This suite is used by ' . $h(implode(', ', $check['used'])) . '; the change applies to all of them.</p>';
+		}
+		$html .= '<table class="bs-fc-table"><thead><tr><th>Test</th><th>Ref and version</th><th>Rights</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table>';
+		$html .= '<p>At each machine, someone has to accept ' . $h(implode(', ', $pins)) . ' once. At the desk, each run asks first and then shows one Windows prompt' . ($install ? ' (two the first time, while a test installs)' : '') . '. Unattended machines run it without asking.</p>';
+		$html .= '<p>Only put tests you trust in a suite with an administrator test.</p>';
+		$html .= '<form method="post" action="' . $h($_SERVER['REQUEST_URI']) . '">' . write_token_in_form();
+		if($final['kind'] === 'update')
+		{
+			$html .= '<input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' . ($final['only'] !== null ? '<input type="hidden" name="ns_member" value="' . (int)$final['only'] . '" />' : '');
+			if(!empty($final['refused']))
+			{
+				$html .= '<p class="bs-muted">These stay where they are: ' . $h(implode('; ', $final['refused'])) . '</p>';
+			}
+		}
+		else
+		{
+			$html .= '<input type="hidden" name="native_suite_save" value="1" />' . ($final['id'] !== null ? '<input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' : '') .
+				'<input type="hidden" name="ns_title" value="' . $h($check['title']) . '" /><input type="hidden" name="ns_description" value="' . $h($final['description']) . '" />';
+			foreach(array_values($final['members']) as $i => $m)
+			{
+				$html .= '<input type="hidden" name="m[' . $i . '][ref]" value="' . $h($m['ref']) . '" /><input type="hidden" name="m[' . $i . '][version]" value="' . $h($m['version'] === null ? '' : $m['version']) . '" />';
+				foreach($m['options'] as $k => $v)
+				{
+					if(is_scalar($v))
+					{
+						$html .= '<input type="hidden" name="m[' . $i . '][opt][' . $h($k) . ']" value="' . $h($v) . '" />';
+					}
+				}
+			}
+		}
+		$html .= '<p><label><input type="checkbox" name="ns_confirm" value="' . (int)$check['revision'] . '" required="required" /> Run ' . $h($list) . ' as administrator inside this suite.</label></p>';
+		$html .= '<p>' . ($final['kind'] === 'save' ? '<input type="submit" name="ns_back" value="Cancel" class="bs-btn bs-ghost" formnovalidate="formnovalidate" /> ' : '<a href="' . $h($_SERVER['REQUEST_URI']) . '">Cancel</a> ') . '<input type="submit" value="' . ($final['kind'] === 'update' ? 'Update' : 'Save') . '" class="bs-btn bs-big" /></p>';
+		$html .= '</form></div></div>';
+		return $html;
 	}
 	protected static function markup($suite, $native_ready)
 	{
@@ -424,6 +518,9 @@ class phoromatic_build_suite implements pts_webui_interface
 #bs { --bs-warn-bg: #fef2f2; --bs-warn-border: #fca5a5; --bs-note-bg: #fff7ed; --bs-note-border: #fdba74; --bs-info-bg: #eff6ff; --bs-info-border: #bfdbfe; --bs-ok-bg: #f0fdf4; --bs-ok-border: #86efac; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #bs { --bs-warn-bg: #2a1618; --bs-warn-border: #7f1d1d; --bs-note-bg: #2a1d12; --bs-note-border: #9a3412; --bs-info-bg: #142033; --bs-info-border: #1e3a8a; --bs-ok-bg: #102117; --bs-ok-border: #166534; } }
 :root[data-theme="dark"] #bs { --bs-warn-bg: #2a1618; --bs-warn-border: #7f1d1d; --bs-note-bg: #2a1d12; --bs-note-border: #9a3412; --bs-info-bg: #142033; --bs-info-border: #1e3a8a; --bs-ok-bg: #102117; --bs-ok-border: #166534; }
+.bs-fc-table { border-collapse: collapse; margin: 0 0 14px; max-width: 100%; }
+.bs-fc-table th, .bs-fc-table td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--ph-border); }
+.bs-fc-warn { color: var(--ph-warn); font-size: .86em; }
 .bs-crumbs { font-size: .84em; color: var(--ph-text-muted); margin-bottom: 6px; }
 .bs-intro { max-width: 78ch; color: var(--ph-text-muted); margin: 0 0 16px; }
 .bs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -558,7 +655,7 @@ CSS;
     if (a.length && !(t.tags || []).some(function (x) { return f.tag[x]; })) return false;
     if (b.length && !(t.plat || []).some(function (x) { return f.plat[x]; })) return false;
     if (c.length && !f.len[t.len]) return false;
-    if (f.admin && !t.block && !t.install && !t.elevated) return false;
+    if (f.admin && !t.admin && !t.block && !t.install && !t.elevated) return false;
     return true;
   }
   function facetsOn() { var f = S.f; return picked(f.tag).length + picked(f.plat).length + picked(f.len).length > 0 || f.admin; }
@@ -654,7 +751,7 @@ CSS;
       (t.tags || []).forEach(function (x) { if (tags.indexOf(x) === -1) tags.push(x); });
       (t.plat || []).forEach(function (x) { if (plats.indexOf(x) === -1) plats.push(x); });
       if (t.len) lens[t.len] = true;
-      if (t.block || t.install || t.elevated) admin = true;
+      if (t.admin || t.block || t.install || t.elevated) admin = true;
     });
     tags.sort(function (a, b) { return tlabel(a).localeCompare(tlabel(b)); });
     function chip(kind, key, text, on, hint) {
@@ -681,6 +778,7 @@ CSS;
       if (t.reported) tags.push('<span class="bs-tag">Reported by ' + esc(t.reported) + "</span>");
       if (t.install) tags.push('<span class="bs-tag bs-install">Installs ' + esc(t.install) + " for all users</span>");
       if (t.elevated) tags.push('<span class="bs-tag bs-admin">Runs as administrator</span>');
+      if (t.admin && !t.elevated && !t.install) tags.push('<span class="bs-tag bs-admin">Needs administrator</span>');
     }
     var n = S.kind === "native" ? countIn(t.ref) : 0;
     var id = "bs-add-" + t.ref.replace(/[^a-z0-9]+/gi, "-");
@@ -800,7 +898,7 @@ CSS;
     var html = "";
     if (D.error) html += '<p class="bs-callout bs-err" role="alert">' + esc(D.error) + "</p>";
     if (D.saved) html += '<p class="bs-callout bs-ok" role="status">' + D.saved + "</p>";
-    if (D.revision) html += '<p class="bs-muted">Revision ' + D.revision + (D.usedBy.length ? ". Used by " + esc(D.usedBy.join(", ")) + "; a saved change applies to all of them." : ".") + "</p>";
+    if (D.revision) html += '<p class="bs-muted">Revision ' + D.revision + (D.usedBy.length ? ". Used by " + esc(D.usedBy.join(", ")) + "; a saved change applies to all of them." : ".") + (D.confirmation ? " " + esc(D.confirmation) : "") + "</p>";
     $("bs-save-msg").innerHTML = html;
     renderUpdates();
   }

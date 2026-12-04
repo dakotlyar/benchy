@@ -75,6 +75,11 @@ class phoromatic_local_suites implements pts_webui_interface
 				{
 					$main .= '<p><em>' . pts_strings::sanitize($ns['Description']) . '</em></p>';
 				}
+				$phrases = phoromatic_native_suites::admin_phrases($_SESSION['AccountID'], $offer, $members);
+				if(!empty($phrases))
+				{
+					$main .= '<p><strong>Administrator rights:</strong> ' . htmlspecialchars(implode('; ', $phrases), ENT_QUOTES) . '. ' . htmlspecialchars((string)phoromatic_native_suites::confirmation_text($_SESSION['AccountID'], phoromatic_native_suites::get($_SESSION['AccountID'], (int)$ns['SuiteID'])), ENT_QUOTES) . '</p>';
+				}
 				$main .= '<p>' . (empty($used) ? 'Not used by any schedule.' : 'Used by ' . htmlspecialchars(implode(', ', array_values($used))) . '.') . '</p>';
 				if(!PHOROMATIC_USER_IS_VIEWER)
 				{

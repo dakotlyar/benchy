@@ -174,7 +174,9 @@ class phoromatic_native_suites
 				$c['tags'] = $newest['tags'];
 				$c['len'] = $newest['len'];
 				// Add is offered to an account administrator (level 1) only; a level-2 user sees the test and why it can't go in. The save checks again.
-				$c['block'] = phoromatic_catalog_sched::is_admin_ref($account_id, $id) && !phoromatic_catalog_sched::level_one() ? self::block_text() : null;
+				// 'admin' is what labels the test and feeds the "Needs administrator" filter, whether the catalog or a system's report says so
+				$c['admin'] = phoromatic_catalog_sched::is_admin_ref($account_id, $id);
+				$c['block'] = $c['admin'] && !phoromatic_catalog_sched::level_one() ? self::block_text() : null;
 			}
 			unset($c);
 			uasort($out['catalog'], function($a, $b) { return strcasecmp($a['title'], $b['title']); });
@@ -220,7 +222,7 @@ class phoromatic_native_suites
 			$facts = phoromatic_native_taxonomy::facts($t['category'], $t['tags'], $t['estimated_run_s']);
 			$out['reported'][$ref] = array('ref' => $ref, 'title' => $title, 'description' => isset($t['description']) ? self::clean($t['description'], 400) : '', 'options' => $t['options'],
 				'systems' => array_map(function($x) { return self::clean($x, 60); }, array_values($t['systems'])), 'platforms' => $platforms,
-				'cat' => $facts['cat'], 'tags' => $facts['tags'], 'len' => $facts['len'],
+				'cat' => $facts['cat'], 'tags' => $facts['tags'], 'len' => $facts['len'], 'admin' => $admin,
 				'block' => $admin && !phoromatic_catalog_sched::level_one() ? self::block_text() : null);
 		}
 		uasort($out['reported'], function($a, $b) { return strcasecmp($a['title'], $b['title']); });
@@ -529,10 +531,12 @@ class phoromatic_native_suites
 		return $r['Ref'] . ($r['Version'] !== null ? '@' . $r['Version'] : '') . ' ' . $r['OptionsJSON'];
 	}
 	// The save of a native suite: null and the suite id on success, else why nothing was changed. $suite_id null makes a new suite. $actor is array(name, detail).
-	// $confirm is the revision of the suite the person confirmed on the final check (0 for a new suite), or null: a suite with a test that needs administrator rights is saved only at level 1 and
-	// only with it, whoever calls (the page, Update, Update all), so no path around the check.
-	public static function save($account_id, $suite_id, $title, $description, $members, $actor, &$new_id = null, $confirm = null)
+	// $confirm is the revision of the suite the person confirmed on the final check (0 for a new suite), or null. A suite with a test that needs administrator rights is saved only at level 1, and
+	// with $confirm when an administrator test was added or moved to another version or the suite isn't confirmed at its current revision (6.6, section 4), whoever calls (the page, Update,
+	// Update all), so no path around the check. $needs is set when only the confirmation was missing (or out of date), so the caller can show the final check.
+	public static function save($account_id, $suite_id, $title, $description, $members, $actor, &$new_id = null, $confirm = null, &$needs = null)
 	{
+		$needs = false;
 		if(!self::ready())
 		{
 			return 'This server has not been upgraded for native suites yet (start it once on this version); nothing was saved.';
@@ -562,22 +566,16 @@ class phoromatic_native_suites
 			}
 		}
 		// An unchanged resave changes nothing, so it is told so before the administrator gate asks anything of the person
-		if($before !== null)
-		{
-			$same = $before['Title'] === $title && (string)$before['Description'] === $description && count($before['members']) == count($rows);
-			foreach($before['members'] as $i => $m)
-			{
-				$same = $same && $m['Ref'] === $rows[$i]['Ref'] && $m['Version'] === $rows[$i]['Version'] && $m['OptionsJSON'] === $rows[$i]['OptionsJSON'];
-			}
-			if($same)
-			{
-				@$db->exec('ROLLBACK');
-				return 'Nothing changed; the suite was not saved again.';
-			}
-		}
-		if(($why = self::admin_gate($account_id, $rows, $before, $confirm)) !== null)
+		if($before !== null && self::unchanged($before, $title, $description, $rows))
 		{
 			@$db->exec('ROLLBACK');
+			return 'Nothing changed; the suite was not saved again.';
+		}
+		$state = 'none';
+		if(($why = self::admin_gate($account_id, $rows, $before, $confirm, $state)) !== null)
+		{
+			@$db->exec('ROLLBACK');
+			$needs = $state === 'needs';
 			return $why;
 		}
 		if($suite_id === null)
@@ -640,6 +638,32 @@ class phoromatic_native_suites
 			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
 		}
 		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1]));
+		if($ok && $state === 'confirm')
+		{
+			// the five columns and the audit row, in this transaction: what was shown on the final check is what is stored
+			$snapshot = self::snapshot($account_id, $offer, $rows);
+			$ok = phoromatic_admin_audit::record($account_id, 'user', $actor[0], 'native_suite_elevation_confirmed', array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title,
+				'detail' => array('suite' => (int)$suite_id, 'revision' => $revision, 'by' => $actor[0], 'members' => $snapshot)));
+			$audit_id = $ok ? (int)$db->lastInsertRowID() : 0;
+			$up = $ok ? $db->prepare('UPDATE phoromatic_native_suites SET ConfirmedRevision = :rev, ConfirmedOn = :now, ConfirmedBy = :by, ConfirmAuditID = :aid, ConfirmedJSON = :j WHERE AccountID = :a AND SuiteID = :s') : false;
+			if($up !== false)
+			{
+				foreach(array(':rev' => $revision, ':now' => $now, ':by' => $actor[0], ':aid' => $audit_id, ':j' => json_encode($snapshot, JSON_UNESCAPED_SLASHES), ':a' => $account_id, ':s' => (int)$suite_id) as $k => $v)
+				{
+					$up->bindValue($k, $v);
+				}
+			}
+			$ok = $up !== false && $audit_id > 0 && @$up->execute() !== false;
+		}
+		else if($ok && $state === 'carry')
+		{
+			// only ordinary members changed since the confirmation, so it still covers the suite: it moves to the new revision
+			$up = $db->prepare('UPDATE phoromatic_native_suites SET ConfirmedRevision = :rev WHERE AccountID = :a AND SuiteID = :s');
+			$up->bindValue(':rev', $revision);
+			$up->bindValue(':a', $account_id);
+			$up->bindValue(':s', (int)$suite_id);
+			$ok = @$up->execute() !== false;
+		}
 		if(!$ok || @$db->exec('COMMIT') === false)
 		{
 			@$db->exec('ROLLBACK');
@@ -661,9 +685,155 @@ class phoromatic_native_suites
 		}
 		return $out;
 	}
-	// The gate on saving a suite that holds a test that needs administrator rights (K1, K3): null, or why not. Taking the last one out of a suite is allowed at any level (it narrows what runs).
-	protected static function admin_gate($account_id, $rows, $before, $confirm)
+	// Whether $title, $description and the checked $rows are exactly what $before already stores
+	protected static function unchanged($before, $title, $description, $rows)
 	{
+		$same = $before['Title'] === $title && (string)$before['Description'] === $description && count($before['members']) == count($rows);
+		foreach($before['members'] as $i => $m)
+		{
+			$same = $same && isset($rows[$i]) && $m['Ref'] === $rows[$i]['Ref'] && $m['Version'] === $rows[$i]['Version'] && $m['OptionsJSON'] === $rows[$i]['OptionsJSON'];
+		}
+		return $same;
+	}
+	// The key of a member in the confirmed snapshot
+	protected static function member_key($ref, $version)
+	{
+		return $ref . "\0" . ($version === null ? '' : $version);
+	}
+	// Whether saving $rows (Ref, Version, ...) as the next state of $before (null for a new suite) needs the final check: a test that needs administrator rights was added or moved to another version
+	// (it isn't an administrator member of the confirmed snapshot), or the suite isn't confirmed at its current revision. false when no member needs administrator rights.
+	public static function confirm_needed($account_id, $before, $rows)
+	{
+		$admin = array();
+		foreach($rows as $r)
+		{
+			if(phoromatic_catalog_sched::is_admin_ref($account_id, $r['Ref']))
+			{
+				$admin[] = self::member_key($r['Ref'], $r['Version']);
+			}
+		}
+		if(empty($admin))
+		{
+			return false;
+		}
+		if($before === null || $before['ConfirmedRevision'] === null || (int)$before['ConfirmedRevision'] !== (int)$before['Revision'])
+		{
+			return true;
+		}
+		$known = array();
+		$snap = json_decode((string)$before['ConfirmedJSON'], true);
+		foreach(is_array($snap) ? $snap : array() as $m)
+		{
+			if(is_array($m) && isset($m['ref']) && !empty($m['admin']))
+			{
+				$known[self::member_key($m['ref'], isset($m['version']) ? $m['version'] : null)] = true;
+			}
+		}
+		foreach($admin as $k)
+		{
+			if(!isset($known[$k]))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+	// What an administrator test needs, as "elevated_run", "machine_install", "both" or null (an ordinary test): from the catalog entry of the pinned version, else from what the systems report, else (another version of the test, or a
+	// report with no detail) "elevated_run"
+	public static function admin_kind($account_id, $ref, $version)
+	{
+		$d = $version === null ? null : phoromatic_catalog_sched::admin_detail($account_id, $ref, $version);
+		if($d === null)
+		{
+			if(!phoromatic_catalog_sched::is_admin_ref($account_id, $ref))
+			{
+				return null;
+			}
+			$d = array('elevated_run' => false, 'machine_install' => false);
+			foreach(phoromatic_native_admin::rows_of('SELECT TestJSON FROM phoromatic_system_catalogue WHERE AccountID = :a AND Ref = :r LIMIT 50', array(':a' => $account_id, ':r' => $ref)) as $row)
+			{
+				$t = json_decode($row['TestJSON'], true);
+				if(is_array($t) && isset($t['admin']) && is_array($t['admin']))
+				{
+					$d['elevated_run'] = $d['elevated_run'] || !empty($t['admin']['elevated_run']);
+					$d['machine_install'] = $d['machine_install'] || !empty($t['admin']['machine_install']);
+				}
+			}
+			if(!$d['elevated_run'] && !$d['machine_install'])
+			{
+				$d['elevated_run'] = true;
+			}
+		}
+		return $d['elevated_run'] && $d['machine_install'] ? 'both' : ($d['machine_install'] ? 'machine_install' : 'elevated_run');
+	}
+	// The members as the final check shows them and the confirmation stores them: array of array(ref, version, options (the stored JSON), admin (admin_kind), signed (a member of the signed catalog), source ('catalog' or 'reported'))
+	public static function snapshot($account_id, $offer, $rows)
+	{
+		$out = array();
+		foreach($rows as $r)
+		{
+			$signed = isset($offer['catalog'][$r['Ref']]);
+			$out[] = array('ref' => $r['Ref'], 'version' => $r['Version'], 'options' => json_decode($r['OptionsJSON'], true) ?: new stdClass(), 'admin' => self::admin_kind($account_id, $r['Ref'], $r['Version']), 'signed' => $signed, 'source' => $signed ? 'catalog' : 'reported');
+		}
+		return $out;
+	}
+	// What the final check page needs for a draft ($members as posted_members gives them): null when no final check is due (nothing changed, nothing to confirm, the draft is refused anyway, or the person isn't
+	// a level-1 account administrator, whom save() refuses with its own text), else array(revision (what save() takes as $confirm), title, members (snapshot plus a title and the options as text), used (titles of schedules that hold it))
+	public static function final_check($account_id, $suite_id, $title, $description, $members)
+	{
+		if(!self::ready() || !phoromatic_catalog_sched::level_one())
+		{
+			return null;
+		}
+		$offer = self::offer($account_id);
+		list($why, $rows) = self::check($account_id, $suite_id, $title, $members, $offer);
+		$before = $suite_id === null ? null : self::get($account_id, (int)$suite_id);
+		if($why !== null || ($suite_id !== null && $before === null) || ($before !== null && self::unchanged($before, trim((string)$title), self::clean((string)$description, 500), $rows)) || !self::confirm_needed($account_id, $before, $rows))
+		{
+			return null;
+		}
+		$list = self::snapshot($account_id, $offer, $rows);
+		foreach($list as $i => $m)
+		{
+			$list[$i]['title'] = self::title_of($offer, $m['ref']);
+			$list[$i]['options_text'] = self::options_text($offer, $m['ref'], $m['version'], $rows[$i]['OptionsJSON']);
+		}
+		return array('revision' => $before === null ? 0 : (int)$before['Revision'], 'title' => trim((string)$title), 'members' => $list, 'used' => $before === null ? array() : array_map(function($t) { return self::clean($t, 60); }, array_values(self::used_by($account_id, (int)$suite_id))));
+	}
+	// The members of a list of rows (Ref, Version) that need administrator rights, as text for a label: "PassMark runs as administrator", "A needs administrator rights"; empty when none do
+	public static function admin_phrases($account_id, $offer, $rows)
+	{
+		$out = array();
+		foreach($rows as $r)
+		{
+			$kind = self::admin_kind($account_id, $r['Ref'], $r['Version']);
+			if($kind !== null)
+			{
+				$t = self::title_of($offer, $r['Ref']);
+				$out[$t] = $t . ($kind === 'machine_install' ? ' installs for all users' : ' runs as administrator');
+			}
+		}
+		return array_values($out);
+	}
+	// What a suite page says about the confirmation of a suite that holds a test needing administrator rights (plain text, the caller escapes it); null for any other suite
+	public static function confirmation_text($account_id, $suite)
+	{
+		if(!self::ready() || empty(self::admin_refs($account_id, $suite['members'])))
+		{
+			return null;
+		}
+		if(!self::confirm_needed($account_id, $suite, $suite['members']))
+		{
+			return 'Confirmed by ' . $suite['ConfirmedBy'] . ' on ' . $suite['ConfirmedOn'] . ' (revision ' . (int)$suite['ConfirmedRevision'] . ').';
+		}
+		return $suite['ConfirmedRevision'] === null ? 'Not confirmed yet; the next save asks for it.' : 'Not confirmed since revision ' . (int)$suite['ConfirmedRevision'] . '; the next save asks for it.';
+	}
+	// The gate on saving a suite that holds a test that needs administrator rights (K1, K3): null, or why not. $state says what the save does with the confirmation: 'none' (no administrator test),
+	// 'carry' (still covered by the confirmation, which moves to the new revision), 'confirm' (the person confirmed it now), 'needs' (refused only for want of the confirmation).
+	// Taking the last administrator test out of a suite is allowed at any level (it narrows what runs).
+	protected static function admin_gate($account_id, $rows, $before, $confirm, &$state)
+	{
+		$state = 'none';
 		if(empty(self::admin_refs($account_id, $rows)))
 		{
 			return null;
@@ -672,10 +842,17 @@ class phoromatic_native_suites
 		{
 			return 'An account administrator has to save this suite, because it has a test that needs administrator rights. Nothing was saved.';
 		}
+		if(!self::confirm_needed($account_id, $before, $rows))
+		{
+			$state = 'carry';
+			return null;
+		}
 		if($confirm === null || (int)$confirm !== ($before === null ? 0 : (int)$before['Revision']))
 		{
+			$state = 'needs';
 			return 'This suite has a test that runs as administrator, so saving it needs the final check first. Nothing was saved.';
 		}
+		$state = 'confirm';
 		return null;
 	}
 	// Deletes a suite no schedule uses: null on success, else why not
@@ -742,14 +919,15 @@ class phoromatic_native_suites
 		}
 		return array('state' => phoromatic_catalog_sched::compare($newest, $r['Version']) > 0 ? 'superseded' : 'ok', 'newest' => $newest, 'why' => null);
 	}
-	// Moves members of a saved suite to the newest version of their tests (section 6, CS3): $only is a position (one member) or null (every member that can move). array(error or null, moved, refused (list of text)).
+	// Moves members of a saved suite to the newest version of their tests (section 6, CS3): $only is a position (one member) or null (every member that can move). array(error or null, moved, refused (list of text), final check or null).
+	// $confirm is the revision confirmed on the final check, as save() takes it. A move of an administrator test (or of any test of a suite not confirmed at its current revision) comes back with the final check to show and changes nothing.
 	// A member whose options the new manifest doesn't offer, or that would leave the suite without a platform, stays where it is and is listed.
-	public static function update($account_id, $suite_id, $only, $actor)
+	public static function update($account_id, $suite_id, $only, $actor, $confirm = null)
 	{
 		$s = self::get($account_id, (int)$suite_id);
 		if($s === null)
 		{
-			return array('No such suite.', 0, array());
+			return array('No such suite.', 0, array(), null);
 		}
 		$offer = self::offer($account_id);
 		$members = array();
@@ -809,15 +987,17 @@ class phoromatic_native_suites
 		}
 		if($moved == 0)
 		{
-			return array(null, 0, $refused);
+			return array(null, 0, $refused, null);
 		}
 		$posted = array();
 		foreach($members as $m)
 		{
 			$posted[] = $m;
 		}
-		$e = self::save($account_id, (int)$suite_id, $s['Title'], (string)$s['Description'], $posted, $actor);
-		return array($e, $e === null ? $moved : 0, $refused);
+		$needs = false;
+		$e = self::save($account_id, (int)$suite_id, $s['Title'], (string)$s['Description'], $posted, $actor, $new_id, $confirm, $needs);
+		// the fourth value is the final check to show when only the confirmation was missing (see final_check)
+		return array($e, $e === null ? $moved : 0, $refused, $needs ? self::final_check($account_id, (int)$suite_id, $s['Title'], (string)$s['Description'], $posted) : null);
 	}
 }
 
