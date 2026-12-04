@@ -283,7 +283,7 @@ class CreateTestPage(Fixture):
             self.assertNotIn('<form action="?create_test', page)
             self.assertNotIn('Test Profile Editor', page)
             self.assertIn('private repository', page)
-        self.assertNotIn('create_test', self.b[1].get('/?main')[2])
+        self.assertNotIn('create_test', self.b[1].get('/?tests')[2])
         self.assertNotIn('Edit Test', self.b[1].get('/?tests')[2])
 
 

@@ -147,7 +147,7 @@ class TestAccess(WebBase):
                 b = self.as_user(level)
                 body = b.get(PAGE)[2]
                 self.assertIn('account administrators only', body)
-                self.assertNotIn('href="?private_repository"', b.get('/?main')[2], 'menu entry shown to level %d' % level)
+                self.assertNotIn('href="?private_repository"', b.get('/?tests')[2], 'menu entry shown to level %d' % level)
                 for tab in ('/audit', '/tokens', '/delete&kind=test&name=%s&version=1.0.0' % name):
                     self.assertNotIn('Yes, delete', b.get(PAGE + tab)[2])
                 self.assertEqual(b.get(PAGE + '/audit&export=csv')[0], 403)

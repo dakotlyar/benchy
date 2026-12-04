@@ -48,7 +48,7 @@ class Lifecycle(Console):
                     f['tenant_name'] = 'tn two t4'
                 s, loc, page = act(self.sa, 'tenant_create', token=console_token(self.sa), **dict(ok, **f))
                 self.assertEqual(loc, '/?server_tenants/new')
-                self.assertIn('<strong>', page)
+                self.assertIn('class="bx-msg bx-msg--error" role="alert"', page)
                 mid2 = (len(accounts_state()), audit_total(), tn.sql('SELECT COUNT(*) AS n FROM phoromatic_users')[0]['n'])
                 self.assertEqual(mid2, (len(mid[0]), mid[1], mid[2]), label)
         self.assertGreater(len(mid[0]), len(before[0]))

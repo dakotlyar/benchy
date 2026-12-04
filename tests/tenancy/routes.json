@@ -346,6 +346,26 @@
    "note": "Icon",
    "who": "public static file"
   },
+  "fonts/Inter-4.1-latin.woff2": {
+   "note": "Bundled Inter font",
+   "who": "public static file"
+  },
+  "fonts/JetBrainsMono-2.304-latin.woff2": {
+   "note": "Bundled JetBrains Mono font",
+   "who": "public static file"
+  },
+  "fonts/OFL-Inter.txt": {
+   "note": "Inter font license",
+   "who": "public static file"
+  },
+  "fonts/OFL-JetBrainsMono.txt": {
+   "note": "JetBrains Mono font license",
+   "who": "public static file"
+  },
+  "fonts/README": {
+   "note": "Where the bundled fonts come from",
+   "who": "public static file"
+  },
   "images/rss.svg": {
    "note": "Image",
    "who": "public static file"

@@ -135,21 +135,21 @@ class SessionsFollowTheDatabase(StateRestoring):
 
     def test_a_demoted_users_level_applies_on_the_next_request(self):
         b = tn.Browser().login('tn1lvl2')
-        page = b.get('/?main')[2]
-        self.assertIn('Create A Schedule', page)
-        self.assertIn('?users', page)
+        self.assertIn('href="?sched"', b.get('/?schedules')[2])
+        self.assertIn('href="?users"', b.get('/?settings')[2])
         tn.sql_exec(tn.level_sql('10', 'tn1lvl2'))
-        page = b.get('/?main')[2]
-        self.assertNotIn('Create A Schedule', page, 'now a viewer')
-        self.assertNotIn('?users', page)
-        self.assertIn('Logout', page, 'still logged in, as a viewer')
+        self.assertNotIn('href="?sched"', b.get('/?schedules')[2], 'now a viewer')
+        self.assertNotIn('href="?users"', b.get('/?settings')[2])
+        self.assertIn('Logout', b.get('/?main')[2], 'still logged in, as a viewer')
         self.assertEqual(b.get('/?sched')[2].count('name="schedule_title"'), 0)
 
     def test_a_level_raised_applies_too(self):
         b = tn.Browser().login('tn1lvl3')
+        # (level 3 is not an administrator, so the private repository entry only appears after the raise)
+        self.assertNotIn('href="?private_repository"', b.get('/?tests')[2])
         tn.sql_exec(tn.level_sql('2', 'tn1lvl3'))
         self.addCleanup(tn.sql_exec, tn.level_sql('3', 'tn1lvl3'))
-        self.assertIn('?users', b.get('/?main')[2])
+        self.assertIn('href="?private_repository"', b.get('/?tests')[2])
 
     def test_a_disabled_or_removed_user_is_logged_out_on_the_next_request(self):
         for how, sql, undo in (('disabled', tn.level_sql('0', 'tn1lvl2'), tn.level_sql('2', 'tn1lvl2')),):
@@ -174,9 +174,10 @@ class SessionsFollowTheDatabase(StateRestoring):
     def test_the_session_level_comes_from_the_database_not_from_the_cookie_alone(self):
         # a viewer whose row says 1 is a level-1 user from the next request (the same refresh, the other way)
         b = tn.Browser().login('tn1lvl3')
+        self.assertNotIn('href="?private_repository"', b.get('/?tests')[2])
         tn.sql_exec(tn.level_sql('1', 'tn1lvl3'))
         self.addCleanup(tn.sql_exec, tn.level_sql('3', 'tn1lvl3'))
-        self.assertIn('Create A Schedule', b.get('/?main')[2])
+        self.assertIn('href="?private_repository"', b.get('/?tests')[2])
 
 
 class SkippedWhileSuspended(StateRestoring):
