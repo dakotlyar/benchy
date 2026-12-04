@@ -758,7 +758,7 @@ def es_s2(l1, l2):
     check('  and the snapshot says so (admin, signed false, source reported)', snap5.get('benchy/rootish', {}).get('admin') == 'elevated_run' and snap5['benchy/rootish']['signed'] is False and snap5['benchy/rootish']['source'] == 'reported' and snap5['benchy/lz4']['signed'] is True, snap5)
     # the suite page and the schedule's suite row
     out = flat(l1.get('/?local_suites')[2])
-    check('labels: the Local Suites page says which members need administrator rights and who confirmed', 'Administrator rights: PassMark PerformanceTest runs as administrator' in out and 'Confirmed by csadmin on' in out and '(revision 3)' in out, out[out.find('ES &quot;Final&quot;') - 100:][:600])
+    check('labels: the Local Suites page says which members need administrator rights and who confirmed', 'Administrator rights:</strong> PassMark PerformanceTest runs as administrator' in out and 'Confirmed by csadmin on' in out and '(revision 3)' in out, out[out.find('ES &quot;Final&quot;') - 100:][:600])
     sched = schedule_for('ES label sched', [FLEET['win06']])
     add_suite_to(l1, sched, sid)
     out = flat(l1.get('/?schedules/%d' % sched)[2])
