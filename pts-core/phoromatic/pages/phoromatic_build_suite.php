@@ -434,10 +434,14 @@ class phoromatic_build_suite implements pts_webui_interface
 		$list = count($names) <= 1 ? implode('', $names) : implode(', ', array_slice($names, 0, -1)) . ' and ' . $names[count($names) - 1];
 		$pins = array_map(function($m) { return $m['title'] . ($m['version'] !== null ? ' ' . $m['version'] : ''); }, $admin);
 		$verb = count($names) == 1 ? 'runs' : 'run';
+		// install-only members don't run as administrator: they install for all users
+		$kinds = array_unique(array_map(function($m) { return $m['admin']; }, $admin));
+		$install_only = $kinds === array('machine_install');
+		$what = $install_only ? ($verb === 'runs' ? 'installs' : 'install') . ' for all users' : (in_array('machine_install', $kinds, true) && in_array('elevated_run', $kinds, true) ? 'need' . ($verb === 'runs' ? 's' : '') . ' administrator rights' : $verb . ' as administrator');
 		$html = self::style() . '<div id="bs"><div class="bs-fc">';
 		$html .= '<div class="bs-crumbs"><a href="/?testing">Testing</a> &rsaquo; <a href="/?local_suites">Local Suites</a> &rsaquo; Final check</div>';
 		$html .= '<h1>' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
-		$html .= '<p>' . $h($list) . ' ' . $verb . ' as administrator on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : '') . '</p>';
+		$html .= '<p>' . $h($list) . ' ' . $what . ' on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : '') . '</p>';
 		if(!empty($check['used']))
 		{
 			$html .= '<p>This suite is used by ' . $h(implode(', ', $check['used'])) . '; the change applies to all of them.</p>';
@@ -470,7 +474,7 @@ class phoromatic_build_suite implements pts_webui_interface
 				}
 			}
 		}
-		$html .= '<p><label><input type="checkbox" name="ns_confirm" value="' . (int)$check['revision'] . '" required="required" /> Run ' . $h($list) . ' as administrator inside this suite.</label></p>';
+		$html .= '<p><label><input type="checkbox" name="ns_confirm" value="' . (int)$check['revision'] . '" required="required" /> ' . ($install_only ? 'Install ' . $h($list) . ' for all users' : 'Run ' . $h($list) . ' with administrator rights') . ' inside this suite.</label></p>';
 		$html .= '<p>' . ($final['kind'] === 'save' ? '<input type="submit" name="ns_back" value="Cancel" class="bs-btn bs-ghost" formnovalidate="formnovalidate" /> ' : '<a href="' . $h($_SERVER['REQUEST_URI']) . '">Cancel</a> ') . '<input type="submit" value="' . ($final['kind'] === 'update' ? 'Update' : 'Save') . '" class="bs-btn bs-big" /></p>';
 		$html .= '</form></div></div>';
 		return $html;
