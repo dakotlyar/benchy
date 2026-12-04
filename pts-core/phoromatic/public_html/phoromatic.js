@@ -121,16 +121,27 @@ function phoromatic_checkbox_toggle_result_comparison(pprid)
 			document.getElementById("phoromatic_result_selected_info_box").style.display= 'block';
 			document.getElementById("phoromatic_result_compare_info_box").style.display = 'block';
 			document.getElementById("phoromatic_result_delete_box").style.display = 'block';
+			phoromatic_tray_show(true);
 		}
 		else
 		{
 			document.getElementById("phoromatic_result_selected_info_box").style.display = 'none';
 			document.getElementById("phoromatic_result_compare_info_box").style.display = 'none';
 			document.getElementById("phoromatic_result_delete_box").style.display = 'none';
+			phoromatic_tray_show(false);
 		}
 	}
 
 	return false;
+}
+function phoromatic_tray_show(on)
+{
+	var tray = document.getElementById("phoromatic_result_selected_info_box");
+	tray = tray ? tray.closest(".bx-tray") : null;
+	if(tray)
+	{
+		tray.classList.toggle("bx-tray--on", on);
+	}
 }
 function toggle_annotate_area(annotate_hash)
 {
