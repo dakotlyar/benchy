@@ -39,6 +39,7 @@ class phoromatic_admin implements pts_webui_interface
 		if($_SESSION['AdminLevel'] != -40)
 		{
 			header('Location: /?main');
+			return;
 		}
 		$main = null;
 		if(phoromatic_post_rejected())
