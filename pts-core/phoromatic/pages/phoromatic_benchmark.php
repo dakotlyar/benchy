@@ -374,22 +374,22 @@ class phoromatic_benchmark implements pts_webui_interface
 				$main .= '<form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="run_benchmark" id="run_benchmark" method="post" enctype="multipart/form-data" onsubmit="return validate_run_benchmark();">
 				<h3>Title:</h3>
 				<p>The title is the name of the result file for this test run.</p>
-				<p><input type="text" name="benchmark_title" value="' . (!$is_new ? $e_schedule['Title'] : null) . '" /></p>
+				<p><input type="text" name="benchmark_title" value="' . (!$is_new ? htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) : null) . '" /></p>
 				<h3>Test Run Identifier:</h3>
 				<p>The test run identifier is the per-system name for the system(s) being benchmarked. The following variables may be used: <strong>.SYSTEM</strong>, <strong>.GROUP</strong>. Any custom per-user system variables set via the individual system pages can also be used.</p>
-				<p><input type="text" name="benchmark_identifier" value="' . (!$is_new ? $e_schedule['Identifier'] : null) . '" /></p>
+				<p><input type="text" name="benchmark_identifier" value="' . (!$is_new ? htmlspecialchars((string)$e_schedule['Identifier'], ENT_QUOTES) : null) . '" /></p>
 				<h3>Test Suite To Run:</h3>
 				<p><a href="?build_suite">Build a suite</a> to add/select more tests to run or <a href="?local_suites">view local suites</a> for more information on a particular suite. A test suite is a set of test profiles to run in a pre-defined manner.</p>';
 				$main .= '<p><select name="suite_to_run" id="suite_to_run_identifier" onchange="phoromatic_show_basic_suite_details(\'\');">';
 				foreach(array_merge($local_suites, $official_suites) as $title => $id)
 				{
-					$main .= '<option value="' . $id . '">' . $title . '</option>';
+					$main .= '<option value="' . htmlspecialchars((string)$id, ENT_QUOTES) . '">' . htmlspecialchars((string)$title, ENT_QUOTES) . '</option>';
 				}
 				$main .= '</select></p>';
 				$main .= '<p><div id="suite_details" style="background: #efefef;"></div></p>';
 				$main .= '<h3>Description:</h3>
 				<p>The description is an optional way to add more details about the intent or objective of this test run.</p>
-				<p><textarea name="benchmark_description" id="benchmark_description" cols="50" rows="3">' . (!$is_new ? $e_schedule['Description'] : null) . '</textarea></p>
+				<p><textarea name="benchmark_description" id="benchmark_description" cols="50" rows="3">' . (!$is_new ? htmlspecialchars((string)$e_schedule['Description'], ENT_QUOTES) : null) . '</textarea></p>
 				<hr /><h3>System Targets:</h3>
 				<p>Select the systems that should be benchmarked at their next earliest convenience.</p>
 				<p style="white-space: nowrap;">';
@@ -424,7 +424,7 @@ class phoromatic_benchmark implements pts_webui_interface
 					$main .= '<h4>Groups: ';
 					do
 					{
-						$main .= '<input type="checkbox" name="run_on_groups[]" value="' . $row['GroupName'] . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . $row['GroupName'] . ' ';
+						$main .= '<input type="checkbox" name="run_on_groups[]" value="' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . ' ';
 					}
 					while($row = $result->fetchArray());
 					$main .= '</h4>';

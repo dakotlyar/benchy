@@ -144,7 +144,7 @@ class phoromatic_schedules implements pts_webui_interface
 							$stmt->bindValue(':trigger', $trigger);
 							$result = $stmt->execute();
 							if($result)
-								$main .= '<h2 style="color: red;">Trigger Removed: ' . $trigger . '</h2>';
+								$main .= '<h2 style="color: red;">Trigger Removed: ' . htmlspecialchars((string)$trigger, ENT_QUOTES) . '</h2>';
 						}
 					}
 					else if(isset($PATH[1]) && ($PATH[1] == 'remove' || $PATH[1] == 'delete-trigger') && !empty($PATH[2]))
@@ -229,8 +229,8 @@ class phoromatic_schedules implements pts_webui_interface
 					}
 				}
 
-				$main .= '<h1>' . $row['Title'] . '</h1>';
-				$main .= '<h3>' . $row['Description'] . '</h3>';
+				$main .= '<h1>' . htmlspecialchars((string)$row['Title'], ENT_QUOTES) . '</h1>';
+				$main .= '<h3>' . htmlspecialchars((string)$row['Description'], ENT_QUOTES) . '</h3>';
 				switch($row['RunPriority'])
 				{
 					case 1:
@@ -247,7 +247,7 @@ class phoromatic_schedules implements pts_webui_interface
 						break;
 				}
 
-				$main .= '<p>Priority: ' . $prio . '</p><p>This schedule was last modified on <strong>' . date('j F Y \a\t H:i', strtotime($row['LastModifiedOn'])) . '</strong> by <strong>' . $row['LastModifiedBy'] . '</strong>.';
+				$main .= '<p>Priority: ' . $prio . '</p><p>This schedule was last modified on <strong>' . date('j F Y \a\t H:i', strtotime($row['LastModifiedOn'])) . '</strong> by <strong>' . htmlspecialchars((string)$row['LastModifiedBy'], ENT_QUOTES) . '</strong>.';
 
 				if(!PHOROMATIC_USER_IS_VIEWER)
 				{
@@ -311,8 +311,8 @@ class phoromatic_schedules implements pts_webui_interface
 				}
 				if(!PHOROMATIC_USER_IS_VIEWER)
 				{
-					$trigger_url = (phoromatic_tls::is_on() ? phoromatic_tls::public_base() : 'http://' . phoromatic_web_socket_server_ip()) . '/event.php?type=trigger&user=' . $_SESSION['UserName'] . '&public_key=' . $row['PublicKey'] . '&trigger=XXX';
-					$main .= '<p>This test schedule can be manually triggered to run at any time by calling <strong>' . $trigger_url . '</strong> where <em>XXX</em> is the trigger value to be used (if relevant, such as a time-stamp, Git/SVN commit number or hash, etc). There\'s also the option of sub-targeting system(s) part of this schedule. One option is appending <em>&sub_target_this_ip</em> if this URL is being called from one of the client test systems to only sub-target the triggered testing on that client, among other options.</p>';
+					$trigger_url = (phoromatic_tls::is_on() ? phoromatic_tls::public_base() : 'http://' . phoromatic_web_socket_server_ip()) . '/event.php?type=trigger&user=' . rawurlencode($_SESSION['UserName']) . '&public_key=' . rawurlencode($row['PublicKey']) . '&trigger=XXX';
+					$main .= '<p>This test schedule can be manually triggered to run at any time by calling <strong>' . htmlspecialchars((string)$trigger_url, ENT_QUOTES) . '</strong> where <em>XXX</em> is the trigger value to be used (if relevant, such as a time-stamp, Git/SVN commit number or hash, etc). There\'s also the option of sub-targeting system(s) part of this schedule. One option is appending <em>&sub_target_this_ip</em> if this URL is being called from one of the client test systems to only sub-target the triggered testing on that client, among other options.</p>';
 					$main .= '<p>If you wish to run this test schedule now, click the following button and the schedule will be run on all intended systems at their next earliest possible convenience.</p>';
 					$main .= '<p><form action="?schedules/' . $PATH[0] . '" name="manual_run" method="post">';
 					$main .= write_token_in_form() . '<input type="hidden" name="do_manual_test_run" value="1" /><input type="submit" value="Run Test Schedule Now"' . (phoromatic_catalog_sched::gate($_SESSION['AccountID'], (int)$PATH[0])['allowed'] ? '' : ' disabled="disabled"') . ' onclick="return confirm(\'Run this test schedule now?\');" />';
@@ -342,7 +342,7 @@ class phoromatic_schedules implements pts_webui_interface
 
 					foreach(explode(';', $row['EnvironmentVariables']) as $env)
 					{
-						$main .= '<li><strong>' . $env . '</strong></li>';
+						$main .= '<li><strong>' . htmlspecialchars((string)$env, ENT_QUOTES) . '</strong></li>';
 					}
 					$main .= '</ol>';
 				}
@@ -362,7 +362,7 @@ class phoromatic_schedules implements pts_webui_interface
 				while($row = $result->fetchArray())
 				{
 					$test_count++;
-					$main .= $row['TestProfile'] . ($row['TestDescription'] != null ? ' - <em>' . $row['TestDescription'] . '</em>' : '') . (!PHOROMATIC_USER_IS_VIEWER ? ' <form action="?schedules/' . $PATH[0] . '/remove/' . base64_encode(implode(PHP_EOL, array($row['TestProfile'], $row['TestArguments']))) . '" method="post" style="display: inline;">' . write_token_in_form() . '<input type="submit" value="Remove Test" /></form>' : null) . '<br />';
+					$main .= htmlspecialchars((string)$row['TestProfile'], ENT_QUOTES) . ($row['TestDescription'] != null ? ' - <em>' . htmlspecialchars((string)$row['TestDescription'], ENT_QUOTES) . '</em>' : '') . (!PHOROMATIC_USER_IS_VIEWER ? ' <form action="?schedules/' . $PATH[0] . '/remove/' . base64_encode(implode(PHP_EOL, array($row['TestProfile'], $row['TestArguments']))) . '" method="post" style="display: inline;">' . write_token_in_form() . '<input type="submit" value="Remove Test" /></form>' : null) . '<br />';
 
 					/*
 					if(!PHOROMATIC_USER_IS_VIEWER && isset($_REQUEST['make_version_lock_tests']))
@@ -424,7 +424,7 @@ class phoromatic_schedules implements pts_webui_interface
 							}
 						}
 
-						$main .= '<option value="' . $test . '">' . $test . '</option>';
+						$main .= '<option value="' . htmlspecialchars((string)$test, ENT_QUOTES) . '">' . htmlspecialchars((string)$test, ENT_QUOTES) . '</option>';
 					}
 					$main .= '</select>';
 					$main .= pts_web_embed::cookie_checkbox_option_helper('list_show_all_test_versions', 'Show all available test profile versions.');
@@ -445,7 +445,7 @@ class phoromatic_schedules implements pts_webui_interface
 					$main .= write_token_in_form() . '<p><select name="suite_to_run" id="suite_to_run_identifier" onchange="phoromatic_show_basic_suite_details(\'\');">';
 					foreach(array_merge($local_suites, $official_suites) as $title => $id)
 					{
-						$main .= '<option value="' . $id . '">' . $title . '</option>';
+						$main .= '<option value="' . htmlspecialchars((string)$id, ENT_QUOTES) . '">' . htmlspecialchars((string)$title, ENT_QUOTES) . '</option>';
 					}
 					$main .= '</select></p>';
 					$main .= '<p><div id="suite_details"></div></p>';
@@ -487,7 +487,7 @@ class phoromatic_schedules implements pts_webui_interface
 
 					do
 					{
-						$main .= '<a onclick=""><li>' . $test_result_row['Trigger'] . '<br /><table><tr><td>' . phoromatic_server::user_friendly_timedate($test_result_row['TriggeredOn']) . '</td><td>' . (!PHOROMATIC_USER_IS_VIEWER ? '<form action="?schedules/' . $PATH[0] . '/delete-trigger/' . base64_encode($test_result_row['Trigger']) . '" method="post" style="display: inline;">' . write_token_in_form() . '<input type="submit" value="Remove Trigger"' . (phoromatic_catalog_sched::gate($_SESSION['AccountID'], (int)$PATH[0])['allowed'] ? '' : ' disabled="disabled"') . ' /></form>' : null) . '</td></tr></table></li></a>';
+						$main .= '<a onclick=""><li>' . htmlspecialchars((string)$test_result_row['Trigger'], ENT_QUOTES) . '<br /><table><tr><td>' . phoromatic_server::user_friendly_timedate($test_result_row['TriggeredOn']) . '</td><td>' . (!PHOROMATIC_USER_IS_VIEWER ? '<form action="?schedules/' . $PATH[0] . '/delete-trigger/' . base64_encode($test_result_row['Trigger']) . '" method="post" style="display: inline;">' . write_token_in_form() . '<input type="submit" value="Remove Trigger"' . (phoromatic_catalog_sched::gate($_SESSION['AccountID'], (int)$PATH[0])['allowed'] ? '' : ' disabled="disabled"') . ' /></form>' : null) . '</td></tr></table></li></a>';
 
 					}
 					while($test_result_row = $test_result_result->fetchArray());
@@ -514,7 +514,7 @@ class phoromatic_schedules implements pts_webui_interface
 						{
 							continue;
 						}
-						$main .= '<a href="?result/' . $test_result_row['PPRID'] . '"><li>' . $test_result_row['Title'] . '<br /><table><tr><td>' . htmlspecialchars(phoromatic_server::system_id_to_name($test_result_row['SystemID'])) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td></tr></table></li></a>';
+						$main .= '<a href="?result/' . $test_result_row['PPRID'] . '"><li>' . htmlspecialchars((string)$test_result_row['Title'], ENT_QUOTES) . '<br /><table><tr><td>' . htmlspecialchars(phoromatic_server::system_id_to_name($test_result_row['SystemID'])) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td></tr></table></li></a>';
 						$results++;
 
 					}
@@ -593,7 +593,7 @@ class phoromatic_schedules implements pts_webui_interface
 				$test_count = !empty($row_tests) ? $row_tests['TestCount'] : 0;
 
 				$group_count = empty($row['RunTargetGroups']) ? 0 : count(explode(',', $row['RunTargetGroups']));
-				$main .= '<a href="?schedules/' . $row['ScheduleID'] . '"><li>' . $row['Title'] . '<br /><table><tr><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($_SESSION['AccountID'], $row['ScheduleID'])), 'System') . '</td><td>' . pts_strings::plural_handler($group_count, 'Group') . '</td><td>' . pts_strings::plural_handler($test_count, 'Test') . '</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID']), 'Result') . ' Total</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID'], 'TODAY'), 'Result') . ' Today</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td></tr></table></li></a>';
+				$main .= '<a href="?schedules/' . $row['ScheduleID'] . '"><li>' . htmlspecialchars((string)$row['Title'], ENT_QUOTES) . '<br /><table><tr><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($_SESSION['AccountID'], $row['ScheduleID'])), 'System') . '</td><td>' . pts_strings::plural_handler($group_count, 'Group') . '</td><td>' . pts_strings::plural_handler($test_count, 'Test') . '</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID']), 'Result') . ' Total</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID'], 'TODAY'), 'Result') . ' Today</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td></tr></table></li></a>';
 			}
 			while($row = $result->fetchArray());
 		}
@@ -618,7 +618,7 @@ class phoromatic_schedules implements pts_webui_interface
 					$main .= '<h3>' . $day . '</h3>' . PHP_EOL . '<p>';
 					$has_matched = true;
 				}
-				$main .= '<em>' . $row['RunAt'] . '</em> <a href="?schedules/' . $row['ScheduleID'] . '">' . $row['Title'] . '</a>';
+				$main .= '<em>' . $row['RunAt'] . '</em> <a href="?schedules/' . $row['ScheduleID'] . '">' . htmlspecialchars((string)$row['Title'], ENT_QUOTES) . '</a>';
 				//$main .= $row['RunTargetSystems'] . ' ' . $row['RunTargetGroups'];
 				$main .= '<br />';
 			}
@@ -651,7 +651,7 @@ class phoromatic_schedules implements pts_webui_interface
 				$row_tests = $result_tests->fetchArray();
 				$test_count = !empty($row_tests) ? $row_tests['TestCount'] : 0;
 				$group_count = empty($row['RunTargetGroups']) ? 0 : count(explode(',', $row['RunTargetGroups']));
-				$main .= '<a href="?schedules/' . $row['ScheduleID'] . '"><li>' . $row['Title'] . '<br /><table><tr><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($_SESSION['AccountID'], $row['ScheduleID'])), 'System') . '</td><td>' . pts_strings::plural_handler($group_count, 'Group') . '</td><td>' . pts_strings::plural_handler($test_count, 'Test') . '</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID']), 'Result') . ' Total</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID'], 'TODAY'), 'Result') . ' Today</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td></tr></table></li></a>';
+				$main .= '<a href="?schedules/' . $row['ScheduleID'] . '"><li>' . htmlspecialchars((string)$row['Title'], ENT_QUOTES) . '<br /><table><tr><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($_SESSION['AccountID'], $row['ScheduleID'])), 'System') . '</td><td>' . pts_strings::plural_handler($group_count, 'Group') . '</td><td>' . pts_strings::plural_handler($test_count, 'Test') . '</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID']), 'Result') . ' Total</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID'], 'TODAY'), 'Result') . ' Today</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td></tr></table></li></a>';
 			}
 			while($row = $result->fetchArray());
 		}

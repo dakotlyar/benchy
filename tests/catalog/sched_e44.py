@@ -901,6 +901,46 @@ def page_checks(l1, l2, viewer):
     print('  (page checks done)')
 
 
+def title_escaping(fleet, l1, l2):
+    """ES-S1 fix round: a stored title is escaped wherever it is echoed, and an administrator schedule whose name holds a quote can be saved unchanged by level 2"""
+    import html as htmllib
+    import urllib.parse
+
+    def save(br, sid, fields):
+        data = urllib.parse.urlencode(fields, doseq=True) + '&token_submit=' + br.token('/?sched/%d' % sid)
+        return br.request('/?sched/%d' % sid, raw=data.encode(), headers={'Content-Type': 'application/x-www-form-urlencoded'})
+    base = {'schedule_description': 'qc', 'schedule_hour': '00', 'schedule_minute': '00', 'days_active[]': ['0', '1', '2', '3', '4', '5', '6'], 'run_priority': '100'}
+    quoted = 'x" autofocus data-x="y'
+    ordinary = new_schedule('esc plain', [], [])
+    status, hdrs, body = save(l2, ordinary, dict(base, schedule_title=quoted))
+    check('level 2 saves a title with a double quote on an ordinary schedule, and it is stored as typed', sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, ordinary))[0]['Title'] == quoted, flat(body)[:200])
+    for what, path in (('the edit form', '/?sched/%d' % ordinary), ('the schedule page', '/?schedules/%d' % ordinary), ('the schedule list', '/?schedules')):
+        page = l2.get(path)[2]
+        check('  %s shows it escaped, with no new attribute' % what, 'x&quot; autofocus data-x=&quot;y' in page and 'autofocus data-x="y' not in page, page.count('autofocus'))
+    status, hdrs, body = save(l2, ordinary, dict(base, schedule_title='a <b>t'))
+    check('  a "<" typed into the title is refused at the door and the stored title stays', 'invalid input' in body and sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, ordinary))[0]['Title'] == quoted, flat(body)[:200])
+    # a "<" that is already stored (imported, or from an older release) is escaped the same way, in the schedule pages and the benchmark page
+    execsql("UPDATE phoromatic_schedules SET Title='t <zq>one</zq> \"q\"', Description='d <zq>two</zq> \"q\"' WHERE AccountID='%s' AND ScheduleID=%d" % (A, ordinary))
+    for what, path in (('the edit form', '/?sched/%d' % ordinary), ('the schedule page', '/?schedules/%d' % ordinary), ('the schedule list', '/?schedules')):
+        page = l2.get(path)[2]
+        check('  a stored "<" is escaped on %s' % what, '<zq>' not in page and '&lt;zq&gt;one' in page, page.count('zq'))
+    drop_schedule(ordinary)
+    # an administrator schedule named with a quote: level 2 saves the form unchanged. It is no rename, and no audit row.
+    name = 'Nightly "full" run'
+    adm_s = new_schedule(name, [], [('benchy/adm', None)])
+    page = l2.get('/?sched/%d' % adm_s)[2]
+    m = re.search(r'<input type="hidden" name="schedule_title" value="([^"]*)"', page)
+    check('level 2 sees the name disabled on an administrator schedule, the note names it, and the name is carried escaped in a hidden field',
+          re.search(r'<input type="text" disabled="disabled" name="schedule_title"', page) is not None and 'The name, systems, groups, days and time' in page and m is not None and htmllib.unescape(m.group(1)) == name and 'value="Nightly "full"' not in page, m and m.group(1))
+    n0 = len(audit('admin_schedule_changed', adm_s))
+    status, hdrs, body = save(l2, adm_s, dict(base, schedule_title=htmllib.unescape(m.group(1)) if m else ''))
+    row = sql("SELECT Title, LastModifiedBy FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, adm_s))[0]
+    check('  and the save through that form goes through: not a rename, no audit row, the name unchanged', status in (301, 302, 303) and row['Title'] == name and row['LastModifiedBy'] == 'schedl2' and len(audit('admin_schedule_changed', adm_s)) == n0, (status, flat(body)[:200], row))
+    status, hdrs, body = save(l2, adm_s, dict(base, schedule_title='Nightly full run'))
+    check('  while a real rename by level 2 is still refused and unaudited', 'An account administrator has to change this' in body and sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, adm_s))[0]['Title'] == name and len(audit('admin_schedule_changed', adm_s)) == n0, flat(body)[:200])
+    drop_schedule(adm_s)
+
+
 def main():
     setup()
     l1 = tn.Browser().login('schedadmin')
@@ -918,7 +958,7 @@ def main():
     }
     # the systems page and the picker read these as native systems
     execsql("UPDATE phoromatic_systems SET EnginePolicy='native' WHERE AccountID='%s'" % A)
-    for name, fn in (('pins', lambda: pins(fleet, l1)), ('labels', lambda: labels(fleet, l1)), ('admin', lambda: admin_rules(fleet, l1)), ('level', lambda: level_rules(fleet, l1, l2, viewer)), ('review', lambda: review_fixes(fleet, l1, l2)), ('page', lambda: page_checks(l1, l2, viewer))):
+    for name, fn in (('pins', lambda: pins(fleet, l1)), ('labels', lambda: labels(fleet, l1)), ('admin', lambda: admin_rules(fleet, l1)), ('level', lambda: level_rules(fleet, l1, l2, viewer)), ('review', lambda: review_fixes(fleet, l1, l2)), ('escape', lambda: title_escaping(fleet, l1, l2)), ('page', lambda: page_checks(l1, l2, viewer))):
         if len(sys.argv) < 2 or sys.argv[1] in ('all', name):
             print('-- ' + name)
             fn()

@@ -236,7 +236,7 @@ class phoromatic_sched implements pts_webui_interface
 
 		$main .= '<form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="add_test" id="add_test" method="post" enctype="multipart/form-data" onsubmit="return validate_schedule();">' . write_token_in_form() . '
 		<h3>Title:<span style="color:red;">*</span></h3>
-		<p><input type="text" name="schedule_title" value="' . (!$is_new ? $e_schedule['Title'] : null) . '" /></p>
+		<p><input type="text" ' . $dis . 'name="schedule_title" value="' . (!$is_new ? htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) : null) . '" /></p>
 		<h3>Pre-Install Set Context Script: <span style="font-size:12px;">(optional)</span></h3>
 		<p><input type="file" name="pre_install_set_context" />' . (!$is_new && !empty($e_schedule['SetContextPreInstall']) ? ' <label><input type="checkbox" name="clear_pre_install_set_context" value="yes" /> Remove the script now set (leave empty to keep it)</label>' : '') . '</p>
 		<h3>Post-Install Set Context Script: <span style="font-size:12px;">(optional)</span></h3>
@@ -279,7 +279,7 @@ class phoromatic_sched implements pts_webui_interface
 			$main .= '<h4>Groups: ';
 			do
 			{
-				$main .= '<input type="checkbox" ' . $dis . 'name="run_on_groups[]" value="' . $row['GroupName'] . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . $row['GroupName'] . ' ';
+				$main .= '<input type="checkbox" ' . $dis . 'name="run_on_groups[]" value="' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . ' ';
 			}
 			while($row = $result->fetchArray());
 			$main .= '</h4>';
@@ -287,7 +287,7 @@ class phoromatic_sched implements pts_webui_interface
 
 		$main .= '</p>
 		<h3>Description:<span style="color:red;">*</span></h3>
-		<p><textarea name="schedule_description" id="schedule_description" cols="50" rows="3">' . (!$is_new ? $e_schedule['Description'] : null) . '</textarea></p>
+		<p><textarea name="schedule_description" id="schedule_description" cols="50" rows="3">' . (!$is_new ? htmlspecialchars((string)$e_schedule['Description'], ENT_QUOTES) : null) . '</textarea></p>
 		<h3>Run Priority:</h3>
 		<p>The run priority is used for determining which tests to execute first should there be multiple test schedules set to run on a given system at the same time. Additionally, test schedules of low-priority will not attempt to power-on a system if needed for running the test, thus delaying it\'s execution until the next time the system is otherwise online.</p>
 		<p><select name="run_priority" id="run_priority">';
@@ -345,7 +345,8 @@ class phoromatic_sched implements pts_webui_interface
 
 		if($lock)
 		{
-			$main .= '<p><em>' . htmlspecialchars(phoromatic_native_admin::NEEDS_ADMIN) . ' The systems, groups, days and time are shown as they are and can\'t be changed here.</em></p>';
+			$main .= '<p><em>' . htmlspecialchars(phoromatic_native_admin::NEEDS_ADMIN) . ' The name, systems, groups, days and time are shown as they are and can\'t be changed here.</em></p>';
+			$main .= '<input type="hidden" name="schedule_title" value="' . htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) . '" />';
 			foreach(array('run_on_systems' => $e_schedule['RunTargetSystems'], 'run_on_groups' => $e_schedule['RunTargetGroups'], 'days_active' => $days_active) as $name => $values)
 			{
 				foreach($values as $v)
