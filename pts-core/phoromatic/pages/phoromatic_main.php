@@ -109,16 +109,16 @@ class phoromatic_main implements pts_webui_interface
 
 			if(!empty($row['CurrentProcessSchedule']))
 			{
-				$main .= '<a href="?schedules/' . $row['CurrentProcessSchedule'] . '">' . phoromatic_server::schedule_id_to_name($row['CurrentProcessSchedule']) . '</a><br />';
+				$main .= '<a href="?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a><br />';
 			}
 
 			if(!empty($row['CurrentProcessSchedule']))
 			{
-				$main .= ' - <a href="/?schedules/' . $row['CurrentProcessSchedule'] . '">' . phoromatic_server::schedule_id_to_name($row['CurrentProcessSchedule']) . '</a><br />';
+				$main .= ' - <a href="/?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a><br />';
 			}
 			else if(!empty($row['CurrentProcessTicket']))
 			{
-				$main .= '   <a href="/?benchmark/' . $row['CurrentProcessTicket'] . '/&view_log=' . $row['SystemID'] . '">' . phoromatic_server::ticket_id_to_name($row['CurrentProcessTicket']) . '</a><br />';
+				$main .= '   <a href="/?benchmark/' . (int)$row['CurrentProcessTicket'] . '/&view_log=' . $row['SystemID'] . '">' . phoromatic_task_html(phoromatic_server::ticket_id_to_name((int)$row['CurrentProcessTicket'])) . '</a><br />';
 			}
 
 			$time_remaining = phoromatic_server::estimated_time_remaining_diff($row['EstimatedTimeForTask'], $row['LastCommunication']);

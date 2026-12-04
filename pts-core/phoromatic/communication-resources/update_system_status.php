@@ -43,8 +43,9 @@ $stmt->bindValue(':system_id', SYSTEM_ID);
 $stmt->bindValue(':current_task', pts_strings::sanitize($ACTIVITY));
 $stmt->bindValue(':time_for_task', $ESTIMATED_TIME);
 $stmt->bindValue(':percent_complete', $PERCENT_COMPLETE);
-$stmt->bindValue(':schedule_id', $SCHEDULE_ID);
-$stmt->bindValue(':ticket_id', isset($BENCHMARK_TICKET_ID) && !empty($BENCHMARK_TICKET_ID) ? $BENCHMARK_TICKET_ID : 0);
+// the client sends these; an integer is all either column may hold (they are echoed into links on the dashboard, main and system pages)
+$stmt->bindValue(':schedule_id', $SCHEDULE_ID === null ? null : (int)$SCHEDULE_ID);
+$stmt->bindValue(':ticket_id', isset($BENCHMARK_TICKET_ID) && !empty($BENCHMARK_TICKET_ID) ? (int)$BENCHMARK_TICKET_ID : 0);
 $stmt->bindValue(':time_to_next_comm', $OTHER);
 $stmt->execute();
 

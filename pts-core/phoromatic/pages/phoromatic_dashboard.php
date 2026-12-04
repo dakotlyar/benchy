@@ -84,11 +84,11 @@ class phoromatic_dashboard implements pts_webui_interface
 			echo '<h2>' . phoromatic_task_html($row['CurrentTask']) . '</h2>';
 			if(!empty($row['CurrentProcessSchedule']))
 			{
-				echo '<h2><a href="/?schedules/' . $row['CurrentProcessSchedule'] . '">' . phoromatic_server::schedule_id_to_name($row['CurrentProcessSchedule']) . '</a></h2>';
+				echo '<h2><a href="/?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a></h2>';
 			}
 			else if(!empty($row['CurrentProcessTicket']))
 			{
-				echo '<h2><a href="/?benchmark/' . $row['CurrentProcessTicket'] . '/&view_log=' . $row['SystemID'] . '">' . phoromatic_server::ticket_id_to_name($row['CurrentProcessTicket']) . '</a></h2>';
+				echo '<h2><a href="/?benchmark/' . (int)$row['CurrentProcessTicket'] . '/&view_log=' . $row['SystemID'] . '">' . phoromatic_task_html(phoromatic_server::ticket_id_to_name((int)$row['CurrentProcessTicket'])) . '</a></h2>';
 			}
 			echo '</div>';
 

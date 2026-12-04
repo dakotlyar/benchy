@@ -414,11 +414,11 @@ class phoromatic_systems implements pts_webui_interface
 				$status_extra = null;
 				if(!empty($row['CurrentProcessSchedule']))
 				{
-					$status_extra = ' - <a href="/?schedules/' . $row['CurrentProcessSchedule'] . '">' . phoromatic_server::schedule_id_to_name($row['CurrentProcessSchedule']) . '</a>';
+					$status_extra = ' - <a href="/?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a>';
 				}
 				else if(!empty($row['CurrentProcessTicket']))
 				{
-					$status_extra = ' - <a href="/?benchmark/' . $row['CurrentProcessTicket'] . '">' . phoromatic_server::ticket_id_to_name($row['CurrentProcessTicket']) . '</a>';
+					$status_extra = ' - <a href="/?benchmark/' . (int)$row['CurrentProcessTicket'] . '">' . phoromatic_task_html(phoromatic_server::ticket_id_to_name((int)$row['CurrentProcessTicket'])) . '</a>';
 				}
 				$info_table = array('Status:' => phoromatic_task_html($row['CurrentTask']) . $status_extra, 'Last Communication:' => phoromatic_server::user_friendly_timedate($row['LastCommunication']), 'Estimated Time Left For Task: ' => phoromatic_server::estimated_time_remaining_string($row['EstimatedTimeForTask'], $row['LastCommunication']), 'State:' => $state, 'Benchy Client:' => htmlspecialchars((string)$row['ClientVersion']), 'Initial Creation:' => phoromatic_server::user_friendly_timedate($row['CreatedOn']), 'System ID:' => $row['SystemID'], 'Last IP:' => htmlspecialchars((string)$row['LastIP']), 'MAC Address:' => htmlspecialchars((string)$row['NetworkMAC']), 'Wake-On-LAN Information:' => (empty($row['NetworkWakeOnLAN']) ? 'N/A' : htmlspecialchars((string)$row['NetworkWakeOnLAN'])), 'Power-Off Sequence Permitted: ' => ($row['BlockPowerOffs'] == 1 ? 'Blocked' : 'Permitted'));
 				$main .= '<h2>System State</h2>' . pts_webui::r2d_array_to_table($info_table, 'auto');

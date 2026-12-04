@@ -1,6 +1,6 @@
 # Run by installer.sh inside a PowerShell container (Linux): pts-core/static/update/apply-update.ps1 against a fake install, fake
 # components and a fake process list. The Windows-only parts (a running exe holding a folder, the real php.exe, the UAC prompt, the
-# registry) are Zeb's Lothal run. Prints "ok <name>" or "FAIL <name>: why"; exits 1 on any FAIL.
+# registry) are checked on the Windows test VM. Prints "ok <name>" or "FAIL <name>: why"; exits 1 on any FAIL.
 param(
 	[Parameter(Mandatory)][string]$UpdateDir,
 	[string]$Child,

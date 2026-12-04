@@ -487,7 +487,7 @@ class phoromatic_schedules implements pts_webui_interface
 
 					do
 					{
-						$main .= '<a onclick=""><li>' . htmlspecialchars((string)$test_result_row['Trigger'], ENT_QUOTES) . '<br /><table><tr><td>' . phoromatic_server::user_friendly_timedate($test_result_row['TriggeredOn']) . '</td><td>' . (!PHOROMATIC_USER_IS_VIEWER ? '<form action="?schedules/' . $PATH[0] . '/delete-trigger/' . base64_encode($test_result_row['Trigger']) . '" method="post" style="display: inline;">' . write_token_in_form() . '<input type="submit" value="Remove Trigger"' . (phoromatic_catalog_sched::gate($_SESSION['AccountID'], (int)$PATH[0])['allowed'] ? '' : ' disabled="disabled"') . ' /></form>' : null) . '</td></tr></table></li></a>';
+						$main .= '<a onclick=""><li>' . phoromatic_task_html($test_result_row['Trigger']) . '<br /><table><tr><td>' . phoromatic_server::user_friendly_timedate($test_result_row['TriggeredOn']) . '</td><td>' . (!PHOROMATIC_USER_IS_VIEWER ? '<form action="?schedules/' . $PATH[0] . '/delete-trigger/' . base64_encode($test_result_row['Trigger']) . '" method="post" style="display: inline;">' . write_token_in_form() . '<input type="submit" value="Remove Trigger"' . (phoromatic_catalog_sched::gate($_SESSION['AccountID'], (int)$PATH[0])['allowed'] ? '' : ' disabled="disabled"') . ' /></form>' : null) . '</td></tr></table></li></a>';
 
 					}
 					while($test_result_row = $test_result_result->fetchArray());
@@ -514,7 +514,7 @@ class phoromatic_schedules implements pts_webui_interface
 						{
 							continue;
 						}
-						$main .= '<a href="?result/' . $test_result_row['PPRID'] . '"><li>' . htmlspecialchars((string)$test_result_row['Title'], ENT_QUOTES) . '<br /><table><tr><td>' . htmlspecialchars(phoromatic_server::system_id_to_name($test_result_row['SystemID'])) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td></tr></table></li></a>';
+						$main .= '<a href="?result/' . $test_result_row['PPRID'] . '"><li>' . phoromatic_task_html($test_result_row['Title']) . '<br /><table><tr><td>' . htmlspecialchars(phoromatic_server::system_id_to_name($test_result_row['SystemID'])) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td></tr></table></li></a>';
 						$results++;
 
 					}
