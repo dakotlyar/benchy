@@ -700,8 +700,17 @@ class phoromatic_native_suites
 	{
 		return $ref . "\0" . ($version === null ? '' : $version);
 	}
-	// Whether saving $rows (Ref, Version, OptionsJSON, ...) as the next state of $before (null for a new suite) needs the final check: an administrator member that the suite doesn't already hold as it is saved
-	// (a new member, another version, other options, or one more copy), or the suite isn't confirmed at its current revision. false when no member needs administrator rights.
+	// A member's identity for the final check: ref, version and options (decoded, key-sorted, so the stored JSON and the snapshot's array compare equal)
+	protected static function check_key($ref, $version, $options)
+	{
+		$o = is_string($options) ? json_decode($options, true) : $options;
+		$o = is_array($o) ? $o : array();
+		ksort($o);
+		return self::member_key($ref, $version) . "\0" . json_encode($o);
+	}
+	// Whether saving $rows (Ref, Version, OptionsJSON, ...) as the next state of $before (null for a new suite) needs the final check: the suite isn't confirmed at its current revision, or an administrator member
+	// isn't held both by the suite as it is now ($before['members']) and by the administrator members of the confirmed snapshot (ref, version, options; one match per copy). It covers a new member, another
+	// version, other options, one more copy, and a member that wasn't an administrator test when confirmed. A missing or unreadable snapshot needs it. false when no member needs administrator rights.
 	public static function confirm_needed($account_id, $before, $rows)
 	{
 		$admin = array();
@@ -709,7 +718,7 @@ class phoromatic_native_suites
 		{
 			if(phoromatic_catalog_sched::is_admin_ref($account_id, $r['Ref']))
 			{
-				$admin[] = self::member_key($r['Ref'], $r['Version']) . "\0" . (string)$r['OptionsJSON'];
+				$admin[] = self::check_key($r['Ref'], $r['Version'], $r['OptionsJSON']);
 			}
 		}
 		if(empty($admin))
@@ -720,20 +729,34 @@ class phoromatic_native_suites
 		{
 			return true;
 		}
-		// the members the suite holds now, each matched once
+		$snap = json_decode((string)$before['ConfirmedJSON'], true);
+		if(!is_array($snap))
+		{
+			return true;
+		}
 		$held = array();
 		foreach($before['members'] as $m)
 		{
-			$k = self::member_key($m['Ref'], $m['Version']) . "\0" . (string)$m['OptionsJSON'];
+			$k = self::check_key($m['Ref'], $m['Version'], $m['OptionsJSON']);
 			$held[$k] = isset($held[$k]) ? $held[$k] + 1 : 1;
+		}
+		$confirmed = array();
+		foreach($snap as $m)
+		{
+			if(is_array($m) && isset($m['ref']) && !empty($m['admin']))
+			{
+				$k = self::check_key($m['ref'], isset($m['version']) ? $m['version'] : null, isset($m['options']) ? $m['options'] : array());
+				$confirmed[$k] = isset($confirmed[$k]) ? $confirmed[$k] + 1 : 1;
+			}
 		}
 		foreach($admin as $k)
 		{
-			if(empty($held[$k]))
+			if(empty($held[$k]) || empty($confirmed[$k]))
 			{
 				return true;
 			}
 			$held[$k]--;
+			$confirmed[$k]--;
 		}
 		return false;
 	}
