@@ -169,11 +169,12 @@ class phoromatic_catalog_sched
 		return false;
 	}
 	// Whether a schedule holds a test that needs administrator rights (6.6, "administrator schedule"); the refs of those tests
-	public static function admin_tests($account_id, $schedule_id)
+	// $override is array(suite id => member rows) for a suite edit that isn't saved yet
+	public static function admin_tests($account_id, $schedule_id, $override = array())
 	{
 		$out = array();
 		// over the expanded rows (a suite's members count as the schedule's own tests), so a suite can't run an administrator test even if a later release changed what a member declares
-		foreach(phoromatic_native_suites::expanded_rows($account_id, (int)$schedule_id) as $r)
+		foreach(phoromatic_native_suites::expanded_rows($account_id, (int)$schedule_id, $override) as $r)
 		{
 			if(!in_array($r['Ref'], $out, true) && self::is_admin_ref($account_id, $r['Ref']))
 			{

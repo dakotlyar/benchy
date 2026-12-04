@@ -726,7 +726,7 @@ class phoromatic_native_admin
 		}
 		return $out;
 	}
-	// Adds a native suite to a schedule by reference (section 5): one row, Kind 'suite', Ref native:<SuiteID>. The level needed is the schedule's own (a suite holds no administrator test).
+	// Adds a native suite to a schedule by reference (section 5): one row, Kind 'suite', Ref native:<SuiteID>. The level needed is the schedule's own, and level 1 when the suite holds a test that needs administrator rights (K1).
 	protected static function suite_add($account_id, $schedule_id, $posted, $actor, $detail)
 	{
 		$db = phoromatic_server::$db;
@@ -740,10 +740,13 @@ class phoromatic_native_admin
 			return self::notice('No such suite; nothing was added.', true);
 		}
 		$gate = phoromatic_catalog_sched::gate($account_id, $schedule_id);
-		if(!$gate['allowed'])
+		// the suite's own members count too: adding an administrator suite makes an administrator schedule (the members aren't in the schedule's rows yet)
+		$suite_admin = phoromatic_native_suites::admin_refs($account_id, $suite['members']);
+		if(!$gate['allowed'] || (!empty($suite_admin) && !phoromatic_catalog_sched::level_one()))
 		{
 			return self::notice(self::NEEDS_ADMIN . ' Nothing was added.', true);
 		}
+		$gate['tests'] = array_values(array_unique(array_merge($gate['tests'], $suite_admin)));
 		$offer = phoromatic_native_suites::offer($account_id);
 		$rows = phoromatic_native_suites::expanded_rows($account_id, $schedule_id);
 		foreach($suite['members'] as $m)

@@ -157,7 +157,9 @@ class phoromatic_build_suite implements pts_webui_interface
 			return array(null, 'No such suite; nothing was saved.', $draft);
 		}
 		$new_id = null;
-		$e = phoromatic_native_suites::save($account_id, $suite_id, $title, $description, $members, phoromatic_native_admin::actor_of(), $new_id);
+		// the revision the person confirmed on the final check (ES-S2 posts it); the model refuses an administrator suite without it
+		$confirm = isset($_POST['ns_confirm']) && is_string($_POST['ns_confirm']) && ctype_digit($_POST['ns_confirm']) && strlen($_POST['ns_confirm']) <= 9 ? (int)$_POST['ns_confirm'] : null;
+		$e = phoromatic_native_suites::save($account_id, $suite_id, $title, $description, $members, phoromatic_native_admin::actor_of(), $new_id, $confirm);
 		if($e !== null)
 		{
 			return array(null, $e, $draft);
@@ -685,7 +687,7 @@ CSS;
     var act = '<div class="bs-row-act">' + (n ? '<span class="bs-insuite">In suite' + (n > 1 ? " &times;" + n : "") + "</span>" : "") +
       '<button type="button" class="bs-btn" id="' + id + '" data-add="' + esc(t.ref) + '"' + (t.block ? ' disabled="disabled" aria-describedby="' + id + '-why"' : "") + ">" + (n ? "Add again" : "Add") + "</button></div>";
     var extra = "";
-    if (t.block) extra += '<p class="bs-reason" id="' + id + '-why"><b>Can\'t go in a suite yet.</b> ' + esc(t.block) + "</p>";
+    if (t.block) extra += '<p class="bs-reason" id="' + id + '-why"><b>Needs an account administrator.</b> ' + esc(t.block) + "</p>";
     if (S.refusal && S.refusal.ref === t.ref) extra += '<p class="bs-refuse" role="alert">' + S.refusal.html + "</p>";
     return '<div class="bs-row"><div class="bs-row-main"><div class="bs-row-title">' + esc(t.title) + " <code>" + esc(t.ref) + '</code></div>' + (t.desc ? '<p class="bs-row-desc">' + esc(t.desc) + "</p>" : "") +
       '<div class="bs-tags">' + tags.join("") + "</div></div>" + act + extra + "</div>";

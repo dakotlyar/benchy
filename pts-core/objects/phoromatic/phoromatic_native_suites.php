@@ -118,22 +118,9 @@ class phoromatic_native_suites
 		return array_values(array_unique($out));
 	}
 	// A sentence for a test the builder can't take (section 8), or null. $install is the product a machine-wide install is for.
-	public static function block_text($title, $install, $elevated)
+	public static function block_text()
 	{
-		if($install === null && !$elevated)
-		{
-			return null;
-		}
-		$what = array();
-		if($install !== null)
-		{
-			$what[] = 'installs ' . $install . ' for all users';
-		}
-		if($elevated)
-		{
-			$what[] = 'runs as administrator';
-		}
-		return $title . ' ' . implode(' and ', $what) . ', and suites that need administrator rights come in a later release. Add it to a schedule on its own instead.';
+		return 'An account administrator has to add this, because it needs administrator rights.';
 	}
 
 	// ---- the offer ----
@@ -186,12 +173,8 @@ class phoromatic_native_suites
 				$c['cat'] = $newest['cat'];
 				$c['tags'] = $newest['tags'];
 				$c['len'] = $newest['len'];
-				$c['block'] = phoromatic_catalog_sched::is_admin_ref($account_id, $id) ? self::block_text($c['title'], $newest['install'], $newest['elevated']) : null;
-				if($c['block'] === null && phoromatic_catalog_sched::is_admin_ref($account_id, $id))
-				{
-					// an older version declared it, or a system reports it: the same gate (section 8)
-					$c['block'] = $c['title'] . ' needs administrator rights, and suites that need administrator rights come in a later release. Add it to a schedule on its own instead.';
-				}
+				// Add is offered to an account administrator (level 1) only; a level-2 user sees the test and why it can't go in. The save checks again.
+				$c['block'] = phoromatic_catalog_sched::is_admin_ref($account_id, $id) && !phoromatic_catalog_sched::level_one() ? self::block_text() : null;
 			}
 			unset($c);
 			uasort($out['catalog'], function($a, $b) { return strcasecmp($a['title'], $b['title']); });
@@ -238,7 +221,7 @@ class phoromatic_native_suites
 			$out['reported'][$ref] = array('ref' => $ref, 'title' => $title, 'description' => isset($t['description']) ? self::clean($t['description'], 400) : '', 'options' => $t['options'],
 				'systems' => array_map(function($x) { return self::clean($x, 60); }, array_values($t['systems'])), 'platforms' => $platforms,
 				'cat' => $facts['cat'], 'tags' => $facts['tags'], 'len' => $facts['len'],
-				'block' => $admin ? $title . ' needs administrator rights, and suites that need administrator rights come in a later release. Add it to a schedule on its own instead.' : null);
+				'block' => $admin && !phoromatic_catalog_sched::level_one() ? self::block_text() : null);
 		}
 		uasort($out['reported'], function($a, $b) { return strcasecmp($a['title'], $b['title']); });
 		return $out;
@@ -485,12 +468,7 @@ class phoromatic_native_suites
 			{
 				return array($label . ' is not a test this server\'s catalog or your systems offer.', array(), array());
 			}
-			$block = isset($offer['catalog'][$ref]) ? $offer['catalog'][$ref]['block'] : $offer['reported'][$ref]['block'];
-			// 2. no administrator test (section 8), by the same call the page used
-			if($block !== null || phoromatic_catalog_sched::is_admin_ref($account_id, $ref))
-			{
-				return array($block !== null ? $block : self::title_of($offer, $ref) . ' needs administrator rights, and suites that need administrator rights come in a later release.', array(), array());
-			}
+			// 2. (an administrator test is the save's to gate: level 1 and the final check, see admin_gate())
 			// 3. the pinned version is in the offer, and the options are valid for it
 			$version = $m['version'];
 			if(isset($offer['catalog'][$ref]))
@@ -551,7 +529,9 @@ class phoromatic_native_suites
 		return $r['Ref'] . ($r['Version'] !== null ? '@' . $r['Version'] : '') . ' ' . $r['OptionsJSON'];
 	}
 	// The save of a native suite: null and the suite id on success, else why nothing was changed. $suite_id null makes a new suite. $actor is array(name, detail).
-	public static function save($account_id, $suite_id, $title, $description, $members, $actor, &$new_id = null)
+	// $confirm is the revision of the suite the person confirmed on the final check (0 for a new suite), or null: a suite with a test that needs administrator rights is saved only at level 1 and
+	// only with it, whoever calls (the page, Update, Update all), so no path around the check.
+	public static function save($account_id, $suite_id, $title, $description, $members, $actor, &$new_id = null, $confirm = null)
 	{
 		if(!self::ready())
 		{
@@ -572,6 +552,20 @@ class phoromatic_native_suites
 		}
 		$now = phoromatic_server::current_time();
 		$before = null;
+		if($suite_id !== null)
+		{
+			$before = self::get($account_id, (int)$suite_id);
+			if($before === null)
+			{
+				@$db->exec('ROLLBACK');
+				return 'No such suite; nothing was saved.';
+			}
+		}
+		if(($why = self::admin_gate($account_id, $rows, $before, $confirm)) !== null)
+		{
+			@$db->exec('ROLLBACK');
+			return $why;
+		}
 		if($suite_id === null)
 		{
 			$n = self::rows('SELECT COALESCE(MAX(SuiteID), 0) + 1 AS n FROM phoromatic_native_suites WHERE AccountID = :a', array(':a' => $account_id));
@@ -581,12 +575,6 @@ class phoromatic_native_suites
 		}
 		else
 		{
-			$before = self::get($account_id, (int)$suite_id);
-			if($before === null)
-			{
-				@$db->exec('ROLLBACK');
-				return 'No such suite; nothing was saved.';
-			}
 			$same = $before['Title'] === $title && (string)$before['Description'] === $description && count($before['members']) == count($rows);
 			foreach($before['members'] as $i => $m)
 			{
@@ -638,6 +626,14 @@ class phoromatic_native_suites
 			array('native_suite_created', array('suite' => (int)$suite_id, 'title' => $title, 'revision' => 1, 'members' => $after)) :
 			array('native_suite_changed', array('suite' => (int)$suite_id, 'title' => $title, 'revision_from' => (int)$before['Revision'], 'revision_to' => $revision,
 				'members_before' => array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), 'members_after' => $after));
+		// every administrator schedule that holds the suite changes with it (K2): one audit row each, for an edit that adds, changes or removes an administrator member
+		foreach($before === null ? array() : self::used_by($account_id, (int)$suite_id) as $sid => $stitle)
+		{
+			$from = phoromatic_catalog_sched::admin_tests($account_id, $sid);
+			$to = phoromatic_catalog_sched::admin_tests($account_id, $sid, array((int)$suite_id => $rows));
+			$tests = array_values(array_unique(array_merge($from, $to)));
+			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
+		}
 		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1]));
 		if(!$ok || @$db->exec('COMMIT') === false)
 		{
@@ -645,6 +641,36 @@ class phoromatic_native_suites
 			return 'The suite could not be saved (a suite with that title may exist, or the audit record could not be written); nothing was changed.';
 		}
 		$new_id = (int)$suite_id;
+		return null;
+	}
+	// Whether a list of member rows (Ref, ...) holds a test that needs administrator rights: the refs of those tests
+	public static function admin_refs($account_id, $rows)
+	{
+		$out = array();
+		foreach($rows as $r)
+		{
+			if(!in_array($r['Ref'], $out, true) && phoromatic_catalog_sched::is_admin_ref($account_id, $r['Ref']))
+			{
+				$out[] = $r['Ref'];
+			}
+		}
+		return $out;
+	}
+	// The gate on saving a suite that holds a test that needs administrator rights (K1, K3): null, or why not. Taking the last one out of a suite is allowed at any level (it narrows what runs).
+	protected static function admin_gate($account_id, $rows, $before, $confirm)
+	{
+		if(empty(self::admin_refs($account_id, $rows)))
+		{
+			return null;
+		}
+		if(!phoromatic_catalog_sched::level_one())
+		{
+			return 'An account administrator has to save this suite, because it has a test that needs administrator rights. Nothing was saved.';
+		}
+		if($confirm === null || (int)$confirm !== ($before === null ? 0 : (int)$before['Revision']))
+		{
+			return 'This suite has a test that runs as administrator, so saving it needs the final check first. Nothing was saved.';
+		}
 		return null;
 	}
 	// Deletes a suite no schedule uses: null on success, else why not
@@ -659,6 +685,10 @@ class phoromatic_native_suites
 		if(!empty($used))
 		{
 			return 'Used by ' . implode(', ', array_map(function($t) { return self::clean($t, 60); }, array_values($used))) . '. Remove it there first.';
+		}
+		if(!empty(self::admin_refs($account_id, $s['members'])) && !phoromatic_catalog_sched::level_one())
+		{
+			return 'An account administrator has to delete this suite, because it has a test that needs administrator rights.';
 		}
 		$db = phoromatic_server::$db;
 		if(@$db->exec('BEGIN IMMEDIATE') === false)

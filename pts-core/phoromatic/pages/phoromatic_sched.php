@@ -169,6 +169,10 @@ class phoromatic_sched implements pts_webui_interface
 							$changes[$field] = array($set($pair[0]), $set($pair[1]));
 						}
 					}
+					if((string)$e_schedule['Title'] !== (string)$title)
+					{
+						$changes['title'] = array((string)$e_schedule['Title'], (string)$title);
+					}
 					if((string)$e_schedule['RunAt'] !== $schedule_hour . '.' . $schedule_minute)
 					{
 						$changes['time'] = array((string)$e_schedule['RunAt'], $schedule_hour . '.' . $schedule_minute);
@@ -179,7 +183,7 @@ class phoromatic_sched implements pts_webui_interface
 					}
 					if(!empty($changes) && !$gate['allowed'])
 					{
-						phoromatic_error_page('Nothing Was Saved', htmlspecialchars(phoromatic_native_admin::NEEDS_ADMIN) . ' Changing the systems, the groups, the days or the time of this schedule, or switching it on again, is for an account administrator. Everything else on it can still be edited by saving it without those changes.');
+						phoromatic_error_page('Nothing Was Saved', htmlspecialchars(phoromatic_native_admin::NEEDS_ADMIN) . ' Changing the name, the systems, the groups, the days or the time of this schedule, or switching it on again, is for an account administrator. Everything else on it can still be edited by saving it without those changes.');
 						return false;
 					}
 					foreach($changes as $field => $pair)
