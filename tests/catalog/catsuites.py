@@ -658,7 +658,7 @@ def admin_suites(l1, l2):
     new = [json.loads(r['Detail']) for r in audit('admin_schedule_changed')][n0:]
     check('K2: a confirmed edit of the administrator suite writes one admin_schedule_changed row for the schedule that holds it, with the members before and after', int(sql("SELECT Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=%d" % (A, aid))[0]['Revision']) == 2
           and len(new) == 1 and new[0]['schedule'] == sched and new[0]['field'] == 'tests' and 'benchy/winbench@1.0.0' in str(new[0]['from']) and 'benchy/winbench@1.1.0' in str(new[0]['to']), new)
-    # K2, the case Kallus named: an ordinary suite on a schedule that is an administrator schedule only through a loose PassMark row. A level-2 user edits the suite.
+    # K2, the case the reviewer named: an ordinary suite on a schedule that is an administrator schedule only through a loose PassMark row. A level-2 user edits the suite.
     html = save_post(l1, 'Ordinary run', [('benchy/lz4', '1.0.0', {})])
     ord_id = int(sql("SELECT SuiteID FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Ordinary run'" % A)[0]['SuiteID'])
     loose = schedule_for('Loose admin sched', [FLEET['lin06']])
@@ -703,7 +703,7 @@ def es_s2(l1, l2):
     check('labels: the builder\'s offer flags every administrator test, the catalog\'s and the one a system reports (rootish), and no ordinary one',
           nat['benchy/passm']['admin'] and nat['benchy/novab']['admin'] and nat['benchy/rootish']['admin'] and not nat['benchy/rootish']['elevated'] and not nat['benchy/zstd']['admin'] and not nat['benchy/winbench']['admin'], {k: nat[k].get('admin') for k in nat})
     d2 = bs_data(l2)
-    check('  and level 2 gets the flag with Add disabled', items(d2)['benchy/rootish']['admin'] and items(d2)['benchy/rootish']['block'] is None or items(d2)['benchy/rootish']['block'], items(d2)['benchy/rootish'])
+    check('  and level 2 gets the flag with Add disabled', items(d2)['benchy/rootish']['admin'] and items(d2)['benchy/rootish']['block'] is not None, items(d2)['benchy/rootish'])
     page = l1.get('/?build_suite')[2]
     check('  the page script labels it "Needs administrator" and the filter chip counts it', 'Needs administrator' in page and 't.admin' in page)
     # a new administrator suite: the final check first, nothing written
@@ -788,6 +788,24 @@ def es_s2(l1, l2):
     row = suite_row(ut)
     check('  with the confirmation it moves PassMark: revision 3, confirmed at 3, a new audit row, 1.1.0 in the snapshot', 'Moved 1 test' in out and int(row['Revision']) == 3 and int(row['ConfirmedRevision']) == 3 and len(audit('native_suite_elevation_confirmed')) == n_conf + 1
           and '"version": "1.1.0"' in row['ConfirmedJSON'].replace('":"', '": "') and any(m['Ref'] == 'benchy/passm' and m['Version'] == '1.1.0' for m in members_of(uid)), (out[-300:], row))
+
+    # an administrator member that the suite doesn't already hold as saved needs the final check, whatever the confirmed snapshot still says
+    rt = 'ES readd'
+    save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {})], confirm=0)
+    rid = int(suite_row(rt)['SuiteID'])
+    rpage = '/?build_suite/native/%d' % rid
+    html = save_post(l1, rt, [('benchy/passm', '1.0.0', {})], suite_id=rid, page=rpage)
+    check('re-add: dropping an administrator member carries the confirmation (revision 2, confirmed at 2)', saved(html) and int(suite_row(rt)['ConfirmedRevision']) == 2 and int(suite_row(rt)['Revision']) == 2, (refusal(html), suite_row(rt)))
+    html = flat(save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {})], suite_id=rid, page=rpage))
+    check('  adding it back shows the final check (to confirm: 2) and changes nothing, though the old snapshot still lists it', 'name="ns_confirm" value="2"' in html and int(suite_row(rt)['Revision']) == 2 and len(members_of(rid)) == 1, html[:300])
+    html = save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {})], suite_id=rid, page=rpage, confirm=2)
+    check('  confirmed, it saves as revision 3, confirmed at 3', saved(html) and int(suite_row(rt)['Revision']) == 3 and int(suite_row(rt)['ConfirmedRevision']) == 3 and 'benchy/novab' in suite_row(rt)['ConfirmedJSON'], (refusal(html), suite_row(rt)))
+    html = flat(save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {}), ('benchy/novab', '1.0.0', {})], suite_id=rid, page=rpage))
+    check('re-add: a second copy of an administrator member at the same version needs the final check', 'name="ns_confirm" value="3"' in html and int(suite_row(rt)['Revision']) == 3 and len(members_of(rid)) == 2, html[:300])
+    html = flat(save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {'mode': 'b'})], suite_id=rid, page=rpage))
+    check('re-add: changed options on an administrator member need the final check', 'name="ns_confirm" value="3"' in html and int(suite_row(rt)['Revision']) == 3 and json.loads(members_of(rid)[1]['OptionsJSON']) == {}, html[:300])
+    html = save_post(l1, rt, [('benchy/novab', '1.0.0', {}), ('benchy/passm', '1.0.0', {})], suite_id=rid, page=rpage)
+    check('  and a reorder with the same members carries with no check', saved(html) and int(suite_row(rt)['Revision']) == 4 and int(suite_row(rt)['ConfirmedRevision']) == 4, (refusal(html), suite_row(rt)))
 
 
 def tenancy(l1, lb):

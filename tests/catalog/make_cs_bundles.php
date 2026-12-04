@@ -56,12 +56,12 @@ $lz4 = entry_of('public', 'benchy/lz4', '1.0.0', 'LZ4 Compression', $L, array(),
 bundle($ring, 'pub1', 'public', 1, array($zstd10, $redis, $lz4));
 bundle($ring, 'priv1', 'private', 1, array(
 	entry_of('private', 'benchy/winbench', '1.0.0', 'Win Bench', $W, array(choice('test', 'CPU Test', 'nT', array('nT', '1T'))), array('category' => 'graphics', 'tags' => array('gaming'), 'estimated_run_s' => 1500)),
-	entry_of('private', 'benchy/novab', '1.0.0', 'Novabench', $W, array(), array('machine_install' => array('product' => 'Novabench'))),
+	entry_of('private', 'benchy/novab', '1.0.0', 'Novabench', $W, array(choice('mode', 'Mode', 'a', array('a', 'b'))), array('machine_install' => array('product' => 'Novabench'))),
 	entry_of('private', 'benchy/passm', '1.0.0', 'PassMark PerformanceTest', $W, array(), array('elevated_run' => array('reason' => 'x'), 'machine_install' => array('product' => 'PassMark PerformanceTest')))));
 $priv1 = array(
 	entry_of('private', 'benchy/winbench', '1.0.0', 'Win Bench', $W, array(choice('test', 'CPU Test', 'nT', array('nT', '1T'))), array('category' => 'graphics', 'tags' => array('gaming'), 'estimated_run_s' => 1500)),
 	entry_of('private', 'benchy/winbench', '1.1.0', 'Win Bench', $W, array(choice('test', 'CPU Test', 'nT', array('nT', '1T'))), array('category' => 'graphics', 'tags' => array('gaming'), 'estimated_run_s' => 1500)),
-	entry_of('private', 'benchy/novab', '1.0.0', 'Novabench', $W, array(), array('machine_install' => array('product' => 'Novabench'))),
+	entry_of('private', 'benchy/novab', '1.0.0', 'Novabench', $W, array(choice('mode', 'Mode', 'a', array('a', 'b'))), array('machine_install' => array('product' => 'Novabench'))),
 	entry_of('private', 'benchy/passm', '1.0.0', 'PassMark PerformanceTest', $W, array(), array('elevated_run' => array('reason' => 'x'), 'machine_install' => array('product' => 'PassMark PerformanceTest'))));
 bundle($ring, 'priv2', 'private', 2, $priv1);
 // priv3: priv2 plus benchy/passm 1.1.0, so a suite pinned to 1.0.0 has a newer administrator test to move to (ES-S2)

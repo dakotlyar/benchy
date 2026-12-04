@@ -700,8 +700,8 @@ class phoromatic_native_suites
 	{
 		return $ref . "\0" . ($version === null ? '' : $version);
 	}
-	// Whether saving $rows (Ref, Version, ...) as the next state of $before (null for a new suite) needs the final check: a test that needs administrator rights was added or moved to another version
-	// (it isn't an administrator member of the confirmed snapshot), or the suite isn't confirmed at its current revision. false when no member needs administrator rights.
+	// Whether saving $rows (Ref, Version, OptionsJSON, ...) as the next state of $before (null for a new suite) needs the final check: an administrator member that the suite doesn't already hold as it is saved
+	// (a new member, another version, other options, or one more copy), or the suite isn't confirmed at its current revision. false when no member needs administrator rights.
 	public static function confirm_needed($account_id, $before, $rows)
 	{
 		$admin = array();
@@ -709,7 +709,7 @@ class phoromatic_native_suites
 		{
 			if(phoromatic_catalog_sched::is_admin_ref($account_id, $r['Ref']))
 			{
-				$admin[] = self::member_key($r['Ref'], $r['Version']);
+				$admin[] = self::member_key($r['Ref'], $r['Version']) . "\0" . (string)$r['OptionsJSON'];
 			}
 		}
 		if(empty($admin))
@@ -720,21 +720,20 @@ class phoromatic_native_suites
 		{
 			return true;
 		}
-		$known = array();
-		$snap = json_decode((string)$before['ConfirmedJSON'], true);
-		foreach(is_array($snap) ? $snap : array() as $m)
+		// the members the suite holds now, each matched once
+		$held = array();
+		foreach($before['members'] as $m)
 		{
-			if(is_array($m) && isset($m['ref']) && !empty($m['admin']))
-			{
-				$known[self::member_key($m['ref'], isset($m['version']) ? $m['version'] : null)] = true;
-			}
+			$k = self::member_key($m['Ref'], $m['Version']) . "\0" . (string)$m['OptionsJSON'];
+			$held[$k] = isset($held[$k]) ? $held[$k] + 1 : 1;
 		}
 		foreach($admin as $k)
 		{
-			if(!isset($known[$k]))
+			if(empty($held[$k]))
 			{
 				return true;
 			}
+			$held[$k]--;
 		}
 		return false;
 	}
@@ -826,7 +825,7 @@ class phoromatic_native_suites
 		{
 			return 'Confirmed by ' . $suite['ConfirmedBy'] . ' on ' . $suite['ConfirmedOn'] . ' (revision ' . (int)$suite['ConfirmedRevision'] . ').';
 		}
-		return $suite['ConfirmedRevision'] === null ? 'Not confirmed yet; the next save asks for it.' : 'Not confirmed since revision ' . (int)$suite['ConfirmedRevision'] . '; the next save asks for it.';
+		return $suite['ConfirmedRevision'] === null ? 'Not confirmed yet. Edit and save the suite to confirm it.' : 'Not confirmed since revision ' . (int)$suite['ConfirmedRevision'] . '. Edit and save the suite to confirm it.';
 	}
 	// The gate on saving a suite that holds a test that needs administrator rights (K1, K3): null, or why not. $state says what the save does with the confirmation: 'none' (no administrator test),
 	// 'carry' (still covered by the confirmation, which moves to the new revision), 'confirm' (the person confirmed it now), 'needs' (refused only for want of the confirmation).
@@ -850,7 +849,7 @@ class phoromatic_native_suites
 		if($confirm === null || (int)$confirm !== ($before === null ? 0 : (int)$before['Revision']))
 		{
 			$state = 'needs';
-			return 'This suite has a test that runs as administrator, so saving it needs the final check first. Nothing was saved.';
+			return 'This suite has a test that needs administrator rights, so saving it needs the final check first. Nothing was saved.';
 		}
 		$state = 'confirm';
 		return null;
