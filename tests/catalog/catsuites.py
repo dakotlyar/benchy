@@ -800,10 +800,10 @@ def es_s2(l1, l2):
     check('  adding it back shows the final check (to confirm: 2) and changes nothing, though the old snapshot still lists it', 'name="ns_confirm" value="2"' in html and int(suite_row(rt)['Revision']) == 2 and len(members_of(rid)) == 1, html[:300])
     html = save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {})], suite_id=rid, page=rpage, confirm=2)
     check('  confirmed, it saves as revision 3, confirmed at 3', saved(html) and int(suite_row(rt)['Revision']) == 3 and int(suite_row(rt)['ConfirmedRevision']) == 3 and 'benchy/novab' in suite_row(rt)['ConfirmedJSON'], (refusal(html), suite_row(rt)))
-    html = flat(save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {}), ('benchy/novab', '1.0.0', {})], suite_id=rid, page=rpage))
-    check('re-add: a second copy of an administrator member at the same version needs the final check', 'name="ns_confirm" value="3"' in html and int(suite_row(rt)['Revision']) == 3 and len(members_of(rid)) == 2, html[:300])
+    html = flat(save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {}), ('benchy/novab', '1.0.0', {'mode': 'b'})], suite_id=rid, page=rpage))
+    check('re-add: a second copy of an administrator member with other options needs the final check', 'name="ns_confirm" value="3"' in html and int(suite_row(rt)['Revision']) == 3 and len(members_of(rid)) == 2, (refusal(html), html[:300]))
     html = flat(save_post(l1, rt, [('benchy/passm', '1.0.0', {}), ('benchy/novab', '1.0.0', {'mode': 'b'})], suite_id=rid, page=rpage))
-    check('re-add: changed options on an administrator member need the final check', 'name="ns_confirm" value="3"' in html and int(suite_row(rt)['Revision']) == 3 and json.loads(members_of(rid)[1]['OptionsJSON']) == {}, html[:300])
+    check('re-add: changed options on an administrator member need the final check', 'name="ns_confirm" value="3"' in html and int(suite_row(rt)['Revision']) == 3 and json.loads(members_of(rid)[1]['OptionsJSON']) == {'mode': 'a'}, (refusal(html), html[:300]))
     html = save_post(l1, rt, [('benchy/novab', '1.0.0', {}), ('benchy/passm', '1.0.0', {})], suite_id=rid, page=rpage)
     check('  and a reorder with the same members carries with no check', saved(html) and int(suite_row(rt)['Revision']) == 4 and int(suite_row(rt)['ConfirmedRevision']) == 4, (refusal(html), suite_row(rt)))
 
