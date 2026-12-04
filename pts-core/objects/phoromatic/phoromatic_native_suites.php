@@ -629,7 +629,8 @@ class phoromatic_native_suites
 		// every administrator schedule that holds the suite changes with it (K2): one audit row each, for an edit that adds, changes or removes an administrator member
 		foreach($before === null ? array() : self::used_by($account_id, (int)$suite_id) as $sid => $stitle)
 		{
-			$from = phoromatic_catalog_sched::admin_tests($account_id, $sid);
+			// the members are already replaced in this transaction, so the old ones are given back as the override
+			$from = phoromatic_catalog_sched::admin_tests($account_id, $sid, array((int)$suite_id => $before['members']));
 			$to = phoromatic_catalog_sched::admin_tests($account_id, $sid, array((int)$suite_id => $rows));
 			$tests = array_values(array_unique(array_merge($from, $to)));
 			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
