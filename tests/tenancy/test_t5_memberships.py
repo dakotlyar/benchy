@@ -17,7 +17,7 @@ from test_crawl import crawl_paths, filled
 
 def current(b):
     """The account name the header shows (the switcher's summary, or the plain name)."""
-    m = re.search(r'<summary[^>]*>(.*?) &#9662;</summary>', b.get('/?main')[2], re.S)
+    m = re.search(r'<details class="bx-menu bx-acct"><summary[^>]*>(.*?) &#9662;</summary>', b.get('/?main')[2], re.S)
     return m.group(1) if m else None
 
 

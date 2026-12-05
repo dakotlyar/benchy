@@ -6,7 +6,7 @@ import unittest
 
 import tn
 
-BANNER = '<strong>HTTPS:</strong>'
+BANNER = 'HTTPS:</strong>'
 
 
 class ExpiryBannerFollowsTheServerRole(unittest.TestCase):
