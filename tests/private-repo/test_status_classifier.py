@@ -143,6 +143,7 @@ class TestAccountQueries(unittest.TestCase):
         msi, sid = new_system(title='qcstat mine')
         sched = schedule(sid, 'qcstat sched')
         other = 'QCOTHER' + uuid.uuid4().hex[:6].upper()
+        note_aid = None
         try:
             req(msi, 'update_system_status', a='Running Benchmarks For: qc', sched=str(sched), o='5')
             self.assertEqual(sql_exec("INSERT INTO phoromatic_systems (AccountID, SystemID, Title, State, CurrentTask, LastCommunication) VALUES ('%s', '%s', 'qcstat theirs', 1, 'Running x', datetime('now'))" % (OTHER_AID, other)), 'ok')
@@ -161,13 +162,24 @@ class TestAccountQueries(unittest.TestCase):
             self.assertEqual(sum(main['band']['counts'][k] for k in ('running', 'idle', 'attention', 'offline')), main['band']['counts']['total'])
             tile = [t for t in tiles if t['title'] == 'qcstat mine'][0]
             self.assertEqual((tile['status']['state'], tile['schedule']), ('running', {'id': sched, 'name': 'qcstat sched'}))
-            self.assertEqual(main['notes']['running'], 'qcstat sched', 'all running systems share one schedule')
+            # the one-schedule note is checked on an account of its own: AID is shared with every other test, and their running systems make it "3 schedules"
+            user = 'qcnote' + uuid.uuid4().hex[:6]
+            new_account(user)
+            note_aid = sql("SELECT AccountID FROM phoromatic_users WHERE UserName='%s'" % user)[0]['AccountID']
+            note_sid, note_sched = 'QCN' + uuid.uuid4().hex[:8].upper(), 940000 + uuid.uuid4().int % 50000
+            self.assertEqual(sql_exec("INSERT INTO phoromatic_schedules (AccountID, ScheduleID, Title, Description, State, ActiveOn, RunAt, RunTargetSystems, RunTargetGroups, RunPriority, LastModifiedBy) VALUES ('%s', %d, 'qcstat sched', 'qc', 1, '0,1,2,3,4,5,6', '00.00', '%s', '', 100, 'qc')" % (note_aid, note_sched, note_sid)), 'ok')
+            self.assertEqual(sql_exec("INSERT INTO phoromatic_systems (AccountID, SystemID, Title, State, CurrentTask, CurrentProcessSchedule, LastCommunication) VALUES ('%s', '%s', 'qcstat note', 1, 'Running Benchmarks For: qc', %d, datetime('now'))" % (note_aid, note_sid, note_sched)), 'ok')
+            noted = srv_php('echo json_encode(phoromatic_status::main($in[0]));', [note_aid])
+            self.assertEqual(noted['notes']['running'], 'qcstat sched', 'all running systems share one schedule')
             row = [s for s in main['schedules'] if s['id'] == sched][0]
             self.assertEqual((row['state'], row['label']), ('running', 'Running'))
         finally:
             drop_schedule(sched)
             sql_exec("DELETE FROM phoromatic_systems WHERE SystemID IN ('%s', '%s')" % (sid, other))
             sql_exec("DELETE FROM phoromatic_results WHERE AccountID='%s'" % OTHER_AID)
+            if note_aid:
+                sql_exec("DELETE FROM phoromatic_systems WHERE AccountID='%s'" % note_aid)
+                sql_exec("DELETE FROM phoromatic_schedules WHERE AccountID='%s'" % note_aid)
 
     def test_results_today_is_a_count_and_the_latest_five_are_newest_first(self):
         base = "INSERT INTO phoromatic_results (AccountID, UploadID, ScheduleID, Trigger, UploadTime, Title, SystemID, PPRID) VALUES ('%s', %d, 0, 't', %s, 'qcstat r%d', 'X', 'QCPPR%d')"
