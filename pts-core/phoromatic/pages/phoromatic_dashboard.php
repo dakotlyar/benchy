@@ -48,14 +48,6 @@ class phoromatic_dashboard implements pts_webui_interface
 		$now = time();
 		$tiles = phoromatic_status::dashboard($_SESSION['AccountID'], $now);
 		$out = '<div class="bx-pagehead"><div><h1 class="bx-title">Dashboard</h1><p class="bx-lede">One tile per system. <time datetime="' . date('Y-m-d\TH:i:s', $now) . '">As of ' . date('H:i', $now) . '</time>.</p></div></div>';
-		$ips = array();
-		$q = phoromatic_server::$db->prepare('SELECT SystemID, LastIP FROM phoromatic_systems WHERE AccountID = :a AND State >= 0 AND DeletedOn IS NULL');
-		$q->bindValue(':a', $_SESSION['AccountID']);
-		$r = $q->execute();
-		while($r && $x = $r->fetchArray(SQLITE3_ASSOC))
-		{
-			$ips[$x['SystemID']] = (string)$x['LastIP'];
-		}
 		$out .= '<p class="bx-refresh" id="bx-refresh-opt" hidden="hidden"><label class="bx-check"><input type="checkbox" id="bx-refresh" data-page="dashboard" data-default="on" /> Auto-refresh every 60 s</label></p>';
 		if(empty($tiles))
 		{
@@ -68,9 +60,9 @@ class phoromatic_dashboard implements pts_webui_interface
 			{
 				$st = $t['status'];
 				$id = phoromatic_ui::h($t['system_id']);
-				$ip = isset($ips[$t['system_id']]) ? $ips[$t['system_id']] : '';
+				$ip = $t['ip'];
 				$label = $st['state'] === 'other' ? phoromatic_task_html($st['label']) : phoromatic_ui::h($st['label']);
-				$pills = phoromatic_ui::pill($st['tone'], $label);
+				$pills = phoromatic_ui::pill($st['tone'], $label, false, $st['state'] === 'other');
 				foreach($st['flags'] as $f)
 				{
 					$pills .= ' ' . phoromatic_ui::pill($f['tone'], phoromatic_ui::h($f['label']), true);
@@ -87,7 +79,7 @@ class phoromatic_dashboard implements pts_webui_interface
 				{
 					$out .= '<p class="bx-tile__link"><a href="/?benchmark/' . (int)$t['ticket']['id'] . '/&amp;view_log=' . $id . '">' . phoromatic_task_html($t['ticket']['name']) . '</a></p>';
 				}
-				if($working || $t['percent'] > 0 || $t['remaining_minutes'] > 0)
+				if($working)
 				{
 					$out .= '<div class="bx-progress" role="progressbar" aria-label="Task progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . (int)$t['percent'] . '"><span style="width: ' . (int)$t['percent'] . '%"></span></div>';
 					$out .= '<p class="bx-tile__note">' . (int)$t['percent'] . '% done' . ($t['remaining_minutes'] > 0 ? ' &middot; about ' . (int)$t['remaining_minutes'] . ' min left' : '') . '</p>';

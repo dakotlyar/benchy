@@ -41,7 +41,7 @@ class phoromatic_main implements pts_webui_interface
 	}
 	protected static function status_cell($st)
 	{
-		$html = phoromatic_ui::pill($st['tone'], self::status_html($st));
+		$html = phoromatic_ui::pill($st['tone'], self::status_html($st), false, $st['state'] === 'other');
 		foreach($st['flags'] as $f)
 		{
 			$html .= ' ' . phoromatic_ui::pill($f['tone'], phoromatic_ui::h($f['label']), true);
@@ -61,10 +61,9 @@ class phoromatic_main implements pts_webui_interface
 		$html .= '<td>' . self::status_cell($st) . '</td><td>';
 		if($pending)
 		{
-			$html .= phoromatic_ui::h($st['label']);
 			if(isset($row['AdoptionCandidate']) && $row['AdoptionCandidate'] !== null && $row['AdoptionCandidate'] !== '')
 			{
-				$html .= '<br />' . phoromatic_system_admin::adoption_buttons($row['SystemID'], $row['NetworkMAC'], $row['CandidateTitle'], isset($row['CandidateLastCommunication']) ? $row['CandidateLastCommunication'] : null);
+				$html .= phoromatic_ui::h($st['label']) . '<br />' . phoromatic_system_admin::adoption_buttons($row['SystemID'], $row['NetworkMAC'], $row['CandidateTitle'], isset($row['CandidateLastCommunication']) ? $row['CandidateLastCommunication'] : null);
 			}
 		}
 		else

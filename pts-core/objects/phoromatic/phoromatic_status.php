@@ -397,7 +397,7 @@ class phoromatic_status
 			$name = phoromatic_server::schedule_id_to_name(reset($sched_ids), $account_id);
 			$running_note = $name === false ? null : $name;
 		}
-		else if(count($sched_ids) > 0)
+		else if(count($sched_ids) > 1)
 		{
 			$running_note = count($sched_ids) . ' schedules';
 		}
@@ -411,7 +411,7 @@ class phoromatic_status
 		}
 		$notes = array(
 			'running' => $running_note,
-			'idle' => $idle_max === null ? null : 'all checked in within ' . self::age_text($idle_max) . ($c['idle_other'] > 0 ? ' (incl. ' . $c['idle_other'] . ' other)' : ''),
+			'idle' => $idle_max === null ? null : ucfirst('all checked in within ' . self::age_text($idle_max) . ($c['idle_other'] > 0 ? ' (incl. ' . $c['idle_other'] . ' other)' : '')),
 			'attention' => empty($parts) ? null : implode(' · ', $parts),
 			'offline' => $offline_max === null ? null : 'longest ' . self::age_text($offline_max),
 			'results' => $upload_age === null ? null : 'last one ' . self::age_text($upload_age) . ' ago'
@@ -422,7 +422,7 @@ class phoromatic_status
 	// One tile per system for the Dashboard (attention first, as classify_all()): a list of
 	//   system_id, title, status (system()'s result), age_seconds, late, doing (plain text of the stored task; use phoromatic_task_html() to print it),
 	//   schedule: {id, name} or null, ticket: {id, name} or null, percent (0-100), remaining_minutes (0 when unknown), next_job_minutes (int or null: shown only for systems that are not working),
-	//   engine (ClientVersion)
+	//   engine (ClientVersion), ip (LastIP, plain text)
 	public static function dashboard($account_id, $now = null)
 	{
 		$now = $now === null ? time() : (int)$now;
@@ -453,7 +453,7 @@ class phoromatic_status
 			}
 			$remaining = phoromatic_server::estimated_time_remaining_diff($row['EstimatedTimeForTask'], $row['LastCommunication']);
 			$tiles[] = array('system_id' => $row['SystemID'], 'title' => (string)$row['Title'], 'status' => $st, 'age_seconds' => $st['age_seconds'], 'late' => $st['late'], 'doing' => (string)$row['CurrentTask'],
-				'schedule' => $schedule, 'ticket' => $ticket, 'percent' => self::clamp_percent($row['TaskPercentComplete']), 'remaining_minutes' => (int)$remaining, 'next_job_minutes' => $next, 'engine' => (string)$row['ClientVersion']);
+				'schedule' => $schedule, 'ticket' => $ticket, 'percent' => self::clamp_percent($row['TaskPercentComplete']), 'remaining_minutes' => (int)$remaining, 'next_job_minutes' => $next, 'engine' => (string)$row['ClientVersion'], 'ip' => isset($row['LastIP']) ? (string)$row['LastIP'] : '');
 		}
 		return $tiles;
 	}
