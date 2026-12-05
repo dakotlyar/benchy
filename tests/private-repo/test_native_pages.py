@@ -285,14 +285,14 @@ class TestNativeTestsBox(Pages):
         # with both as targets each test says which systems can run it
         self.target(a, b)
         page = self.admin.get(self.path)[2]
-        self.assertRegex(page, r'Linux Only Test <code>benchy/linux-only</code> <em>\([^)]*qc-linux-box')
-        self.assertNotRegex(page, r'Linux Only Test <code>benchy/linux-only</code> <em>\([^)]*qc-windows-box')
-        self.assertRegex(page, r'Windows Only Test <code>benchy/win-only</code> <em>\([^)]*qc-windows-box')
+        self.assertRegex(page, r'Linux Only Test <code>benchy/linux-only</code> <em>\([^)]*\)</em> <em>\([^)]*qc-linux-box')
+        self.assertNotRegex(page, r'Linux Only Test <code>benchy/linux-only</code> <em>\([^)]*\)</em> <em>\([^)]*qc-windows-box')
+        self.assertRegex(page, r'Windows Only Test <code>benchy/win-only</code> <em>\([^)]*\)</em> <em>\([^)]*qc-windows-box')
         self.assertIn('Added', post(self.admin, self.path, {'native_test_add': 'benchy/win-only', 'opt[threads]': '4'}))
         # a test both report says "all 2 systems"
         self.catalogue(tok_a, title='Shared', ref='benchy/shared')
         self.catalogue(tok_b, title='Shared', ref='benchy/shared', seed='b')
-        self.assertIn('benchy/shared</code> <em>(all 2 systems)</em>', self.admin.get(self.path)[2])
+        self.assertRegex(self.admin.get(self.path)[2], r'benchy/shared</code> <em>\([^)]*\)</em> <em>\(all 2 systems\)</em>')
         # a schedule whose systems reported nothing says so, rather than offering the account's tests
         self.target(self.sid)
         page = self.admin.get(self.path)[2]
