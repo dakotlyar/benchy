@@ -366,7 +366,7 @@ class phoromatic_benches implements pts_webui_interface
 		{
 			$st = phoromatic_status::system(self::$aid, $m, $now);
 			$family = phoromatic_bench::os_family($m);
-			$chips[] = '<a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a>' . ($family !== null ? ' <span class="bx-muted">(' . self::h($family) . ')</span>' : '') . ' ' . phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other');
+			$chips[] = '<a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a>' . ($family !== null ? ' (' . self::h($family) . ')' : '') . ' ' . phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other');
 		}
 		return implode('<br />', $chips);
 	}
