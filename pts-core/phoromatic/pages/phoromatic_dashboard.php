@@ -34,145 +34,79 @@ class phoromatic_dashboard implements pts_webui_interface
 	{
 		return true;
 	}
+	protected static function next_job_text($minutes)
+	{
+		if($minutes === null)
+		{
+			return '&mdash;';
+		}
+		return 'in ' . ($minutes > 240 ? round($minutes / 60) . ' h' : $minutes . ' min');
+	}
 	public static function render_page_process($PATH)
 	{
 		echo phoromatic_webui_header_logged_in();
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_systems WHERE AccountID = :account_id AND State >= 0 ORDER BY LastCommunication DESC');
-		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-		$result = $stmt->execute();
-		echo '<script type="text/javascript"> setInterval(function() { window.location.reload(); }, 79000); </script>';
-		echo '<div style="margin: 10px 0 30px; clear: both; padding-bottom: 40px;">';
-		while($row = $result->fetchArray())
+		$now = time();
+		$tiles = phoromatic_status::dashboard($_SESSION['AccountID'], $now);
+		$out = '<div class="bx-pagehead"><div><h1 class="bx-title">Dashboard</h1><p class="bx-lede">One tile per system. <time datetime="' . date('Y-m-d\TH:i:s', $now) . '">As of ' . date('H:i', $now) . '</time>.</p></div></div>';
+		$ips = array();
+		$q = phoromatic_server::$db->prepare('SELECT SystemID, LastIP FROM phoromatic_systems WHERE AccountID = :a AND State >= 0 AND DeletedOn IS NULL');
+		$q->bindValue(':a', $_SESSION['AccountID']);
+		$r = $q->execute();
+		while($r && $x = $r->fetchArray(SQLITE3_ASSOC))
 		{
-			$opacity = null;
-			// stripos($row['CurrentTask'], 'idling') !== false ||
-			if(phoromatic_server::system_check_if_down($_SESSION['AccountID'], $row['SystemID'], $row['LastCommunication'], $row['CurrentTask']) || stripos($row['CurrentTask'], 'Unknown') !== false)
-			{
-				$not_testing = false;
-				$opacity = ' style="background: #f44336; color: #FFF;"';
-			}
-			else if(stripos($row['CurrentTask'], 'idling') !== false)
-			{
-				$not_testing = true;
-			//	continue;
-			}
-			else if(stripos($row['CurrentTask'], 'waiting') !== false || stripos($row['CurrentTask'], 'shutdown') !== false)
-			{
-				$not_testing = true;
-				$opacity = ' style="opacity: 0.3;"';
-			}
-			else
-			{
-				$not_testing = false;
-			}
-
-			echo '<a href="?systems/' . $row['SystemID'] . '"><div class="phoromatic_dashboard_block"' . $opacity . '>';
-			echo '<div style="float: left; width: 30%;">';
-			echo '<h1>' . htmlspecialchars($row['Title']) . '</h1>';
-
-			$components = array_merge(pts_result_file_analyzer::system_component_string_to_array($row['Hardware'], array('Processor', 'Motherboard')), pts_result_file_analyzer::system_component_string_to_array($row['Software'], array('OS', 'Kernel')));
-			foreach($components as &$c)
-			{
-				if(($x = stripos($c, ' @')) !== false)
-					$c = substr($c, 0, $x);
-				if(($x = stripos($c, ' (')) !== false)
-					$c = substr($c, 0, $x);
-			}
-			echo '<p><em>' . htmlspecialchars(implode(' - ', $components)) . '</em></p>';
-			// CurrentTask is stored already HTML-escaped (pts_strings::sanitize on write), so keep existing entities instead of escaping them twice;
-			// anything stored raw (e.g. a system title in an authorization message) still gets escaped
-			echo '<h2>' . phoromatic_task_html($row['CurrentTask']) . '</h2>';
-			if(!empty($row['CurrentProcessSchedule']))
-			{
-				echo '<h2><a href="/?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a></h2>';
-			}
-			else if(!empty($row['CurrentProcessTicket']))
-			{
-				echo '<h2><a href="/?benchmark/' . (int)$row['CurrentProcessTicket'] . '/&view_log=' . $row['SystemID'] . '">' . phoromatic_task_html(phoromatic_server::ticket_id_to_name((int)$row['CurrentProcessTicket'])) . '</a></h2>';
-			}
-			echo '</div>';
-
-			echo '<div style="float: left;">';
-			echo '<h2>' . htmlspecialchars((string)$row['LastIP']) . '</h2>';
-			echo '</div>';
-
-			$time_remaining = phoromatic_server::estimated_time_remaining_diff($row['EstimatedTimeForTask'], $row['LastCommunication']);
-			if($time_remaining > 0)
-			{
-				echo '<div style="float: left; text-align: center; margin: 0 6px;">';
-				echo '<h2>~ ' . $time_remaining . ' <sub>mins</sub></h2>';
-				echo '<p style="font-size: 90%; color: #FFF;"><em>Estimated Time Remaining</em></p>';
-				if(!empty($row['TimeToNextCommunication']))
-				{
-					echo '<pstyle="color: #FFF;"><em>' . phoromatic_server::estimated_time_remaining_string($row['TimeToNextCommunication'], $row['LastCommunication'], 'To Next Communication') . '</em></p>';
-				}
-				echo '</div>';
-			}
-
-			if($not_testing)
-			{
-				$next_job_in = phoromatic_server::time_to_next_scheduled_job($_SESSION['AccountID'], $row['SystemID']);
-				if($next_job_in > 0)
-				{
-					if($next_job_in > 240)
-					{
-						$next_job_in = round($next_job_in / 60);
-						$next_unit = 'hours';
-					}
-					else
-					{
-						$next_unit = 'mins';
-					}
-
-					echo '<div style="float: left; margin: 0 0 0 10px; text-align: center;">';
-					echo '<h2>' . $next_job_in . ' <sub>' . $next_unit . '</sub></h2>';
-					echo '<p style="font-size: 90%; color: #FFF;"><em>Time To Next Scheduled Task</em></p>';
-					echo '</div>';
-				}
-			}
-
-			$system_path = phoromatic_server::phoromatic_account_system_path($_SESSION['AccountID'], $row['SystemID']);
-			if(is_file($system_path . 'sensors-pool.json'))
-			{
-				$sensors = file_get_contents($system_path . 'sensors-pool.json');
-				$sensors = json_decode($sensors, true);
-
-				echo '<div style="float: right; margin: 0 10px 0 10px;">';
-				$g_count = 0;
-				foreach(array('CPU Usage', 'Memory Usage', 'CPU Temperature', 'System Temperature', 'GPU Temperature', 'Swap Usage', 'System Iowait', 'CPU Frequency') as $s)
-				{
-					if(!isset($sensors[$s]) || !isset($sensors[$s]['values']) || count($sensors[$s]['values']) < 5)
-					{
-						continue;
-					}
-					$g_count++;
-
-					if($g_count <= 3)
-					{
-						$graph = new pts_sys_graph(array('title' => $s, 'x_scale' => 'm', 'y_scale' => $sensors[$s]['unit'], 'text_size' => 10, 'reverse_x_direction' => false, 'width' => 300, 'height' => 120, 'text_color' => '#000000', 'paint_color' => '#D95D04', 'background_color' => '#ffffff', 'shade_color' => '#ffffff'));
-						$graph->render_base();
-						$svg_dom = $graph->render_graph_data($sensors[$s]['values']);
-						if($svg_dom === false)
-						{
-							continue;
-						}
-						$output_type = 'SVG';
-						$graph = $svg_dom->output(null, $output_type);
-						echo substr($graph, strpos($graph, '<svg'));
-					}
-					else
-					{
-						break;
-					}
-				}
-				echo '</div>';
-			}
-
-			echo '<hr style="width: ' . $row['TaskPercentComplete'] . '%;" />';
-			echo '</div></a>';
-
+			$ips[$x['SystemID']] = (string)$x['LastIP'];
 		}
-		echo '</div>';
+		$out .= '<p class="bx-refresh" id="bx-refresh-opt" hidden="hidden"><label class="bx-check"><input type="checkbox" id="bx-refresh" data-page="dashboard" data-default="on" /> Auto-refresh every 60 s</label></p>';
+		if(empty($tiles))
+		{
+			$out .= '<div class="bx-empty"><h2 class="bx-empty__title">No systems yet</h2><p>Each system that joins this account gets a tile here.</p>' . (PHOROMATIC_USER_IS_VIEWER ? '' : '<p><a class="bx-btn bx-btn--primary" href="?systems">Show the join code</a></p>') . '</div>';
+		}
+		else
+		{
+			$out .= '<div class="bx-tiles">';
+			foreach($tiles as $t)
+			{
+				$st = $t['status'];
+				$id = phoromatic_ui::h($t['system_id']);
+				$ip = isset($ips[$t['system_id']]) ? $ips[$t['system_id']] : '';
+				$label = $st['state'] === 'other' ? phoromatic_task_html($st['label']) : phoromatic_ui::h($st['label']);
+				$pills = phoromatic_ui::pill($st['tone'], $label);
+				foreach($st['flags'] as $f)
+				{
+					$pills .= ' ' . phoromatic_ui::pill($f['tone'], phoromatic_ui::h($f['label']), true);
+				}
+				$working = $st['state'] === 'running';
+				$out .= '<article class="bx-tile bx-tile--' . $st['tone'] . '"><div class="bx-tile__head"><h2 class="bx-tile__title"><a href="?systems/' . $id . '">' . phoromatic_ui::h($t['title']) . '</a></h2>' . phoromatic_ui::age($t['age_seconds'], $t['late'], $now) . '</div>';
+				$out .= '<div class="bx-tile__pills">' . $pills . '</div>';
+				// the task and the address are headings on purpose-built markup the escaping tests read: styled as plain tile text
+				$out .= '<h2>' . phoromatic_task_html($t['doing']) . '</h2>';
+				if($t['schedule'] !== null)
+				{
+					$out .= '<p class="bx-tile__link"><a href="/?schedules/' . (int)$t['schedule']['id'] . '">' . phoromatic_task_html($t['schedule']['name']) . '</a></p>';
+				}
+				else if($t['ticket'] !== null)
+				{
+					$out .= '<p class="bx-tile__link"><a href="/?benchmark/' . (int)$t['ticket']['id'] . '/&amp;view_log=' . $id . '">' . phoromatic_task_html($t['ticket']['name']) . '</a></p>';
+				}
+				if($working || $t['percent'] > 0 || $t['remaining_minutes'] > 0)
+				{
+					$out .= '<div class="bx-progress" role="progressbar" aria-label="Task progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . (int)$t['percent'] . '"><span style="width: ' . (int)$t['percent'] . '%"></span></div>';
+					$out .= '<p class="bx-tile__note">' . (int)$t['percent'] . '% done' . ($t['remaining_minutes'] > 0 ? ' &middot; about ' . (int)$t['remaining_minutes'] . ' min left' : '') . '</p>';
+				}
+				if(in_array($st['state'], array('idle', 'other'), true))
+				{
+					$out .= '<p class="bx-tile__note">Next job: ' . self::next_job_text($t['next_job_minutes']) . '</p>';
+				}
+				$out .= '<p class="bx-tile__foot"><span class="bx-mono">' . phoromatic_ui::h($t['engine']) . '</span></p>';
+				if($ip !== '')
+				{
+					$out .= '<h2>' . phoromatic_ui::h($ip) . '</h2>';
+				}
+				$out .= '</article>';
+			}
+			$out .= '</div>';
+		}
+		echo '<div id="pts_phoromatic_main_area">' . $out . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

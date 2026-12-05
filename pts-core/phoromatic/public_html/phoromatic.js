@@ -598,3 +598,20 @@ phoromatic_apply_theme(phoromatic_get_preferred_theme());
 document.addEventListener("DOMContentLoaded", function() {
 	phoromatic_apply_theme(document.documentElement.getAttribute("data-theme") || "light");
 });
+
+// Auto-refresh (Main: opt-in, Dashboard: on by default). The checkbox ships hidden, so without script the page is static.
+document.addEventListener("DOMContentLoaded", function() {
+	var box = document.getElementById("bx-refresh"), wrap = document.getElementById("bx-refresh-opt");
+	if(!box || !wrap) return;
+	var key = "phoromatic_refresh_" + box.getAttribute("data-page"), on = box.getAttribute("data-default") == "on";
+	try { var s = localStorage.getItem(key); if(s == "1" || s == "0") on = s == "1"; } catch(e) { }
+	box.checked = on;
+	wrap.hidden = false;
+	box.addEventListener("change", function() { try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch(e) { } });
+	setInterval(function() {
+		var a = document.activeElement;
+		if(!box.checked || document.visibilityState !== "visible") return;
+		if(a && a !== box && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+		window.location.reload();
+	}, 60000);
+});

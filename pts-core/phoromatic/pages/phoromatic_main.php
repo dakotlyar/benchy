@@ -34,178 +34,169 @@ class phoromatic_main implements pts_webui_interface
 	{
 		return true;
 	}
-	protected static function result_match($schedule_id, $system_id, $date)
+	// The pill text of a system: the task text itself for "other" (stored already escaped), the fixed or computed label otherwise (plain text)
+	protected static function status_html($st)
 	{
-		$stmt = phoromatic_server::$db->prepare('SELECT PPRID FROM phoromatic_results WHERE AccountID = :account_id AND ScheduleID = :schedule_id AND SystemID = :system_id AND Trigger = :trigger LIMIT 1');
-		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-		$stmt->bindValue(':schedule_id', $schedule_id);
-		$stmt->bindValue(':system_id', $system_id);
-		$stmt->bindValue(':trigger', $date);
-		$result = $stmt->execute();
-		return $result && ($row = $result->fetchArray()) ? $row['PPRID'] : false;
+		return $st['state'] === 'other' ? phoromatic_task_html($st['label']) : phoromatic_ui::h($st['label']);
 	}
-	protected static function system_info($system_id, $info = '*')
+	protected static function status_cell($st)
 	{
-		$stmt = phoromatic_server::$db->prepare('SELECT ' . $info . ' FROM phoromatic_systems WHERE AccountID = :account_id AND SystemID = :system_id LIMIT 1');
-		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-		$stmt->bindValue(':system_id', $system_id);
-		$result = $stmt->execute();
-		return $result && ($row = $result->fetchArray()) ? $row : false;
+		$html = phoromatic_ui::pill($st['tone'], self::status_html($st));
+		foreach($st['flags'] as $f)
+		{
+			$html .= ' ' . phoromatic_ui::pill($f['tone'], phoromatic_ui::h($f['label']), true);
+		}
+		return $html;
+	}
+	protected static function systems_row($row, $st)
+	{
+		$id = phoromatic_ui::h($row['SystemID']);
+		$pending = (int)$row['State'] === 0;
+		$os = '';
+		foreach(pts_result_file_analyzer::system_component_string_to_array((string)$row['Software'], array('OS')) as $c)
+		{
+			$os = ($x = stripos($c, ' (')) !== false ? substr($c, 0, $x) : $c;
+		}
+		$html = '<tr><td class="bx-trunc"><a href="?systems/' . $id . ($pending ? '/edit' : '') . '"><strong>' . phoromatic_ui::h($row['Title']) . '</strong></a>' . ($os !== '' ? '<br /><span class="bx-muted">' . phoromatic_ui::h($os) . '</span>' : '') . '</td>';
+		$html .= '<td>' . self::status_cell($st) . '</td><td>';
+		if($pending)
+		{
+			$html .= phoromatic_ui::h($st['label']);
+			if(isset($row['AdoptionCandidate']) && $row['AdoptionCandidate'] !== null && $row['AdoptionCandidate'] !== '')
+			{
+				$html .= '<br />' . phoromatic_system_admin::adoption_buttons($row['SystemID'], $row['NetworkMAC'], $row['CandidateTitle'], isset($row['CandidateLastCommunication']) ? $row['CandidateLastCommunication'] : null);
+			}
+		}
+		else
+		{
+			$html .= $st['state'] === 'other' ? '' : phoromatic_task_html($row['CurrentTask']);
+			if(!empty($row['CurrentProcessSchedule']) && (int)$row['CurrentProcessSchedule'] > 0)
+			{
+				$html .= '<br /><a href="?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a><br />';
+			}
+			else if(!empty($row['CurrentProcessTicket']) && (int)$row['CurrentProcessTicket'] > 0)
+			{
+				$html .= '<br /><a href="/?benchmark/' . (int)$row['CurrentProcessTicket'] . '/&amp;view_log=' . $id . '">' . phoromatic_task_html(phoromatic_server::ticket_id_to_name((int)$row['CurrentProcessTicket'])) . '</a><br />';
+			}
+		}
+		$html .= '</td><td>' . phoromatic_ui::age($st['age_seconds'], $st['late']) . '</td>';
+		$html .= '<td class="bx-mono">' . phoromatic_ui::h(isset($row['ClientVersion']) ? $row['ClientVersion'] : '') . '</td></tr>';
+		return $html;
+	}
+	protected static function steps_html()
+	{
+		return '<ol class="bx-steps">
+			<li>Connect/sync Benchy client systems (the systems to be benchmarked) to this account. In the simplest form, you just need to run the following command on the test systems: <strong>benchy phoromatic.connect ' . phoromatic_ui::h(phoromatic_web_socket_server_addr()) . '</strong>. For more information view the instructions on the <a href="?systems">systems page</a>.</li>
+			<li>Configure your <a href="?settings">account settings</a>.</li>
+			<li><a href="?schedules">Create a test schedule</a>. A schedule is for running test(s) on selected system(s) on a routine, timed basis or whenever a custom trigger is passed to the Phoromatic server. A test schedule could be for running benchmarks on a daily basis, whenever a new Git commit is applied to a code-base, or other events occurred. You can also enrich the potential by adding pre/post-test hooks for ensuring the system is set to a proper state for benchmarking. Alternatively, you can <a href="?benchmark">create a benchmark ticket</a> for one-time testing on one or more systems.</li>
+			<li>View the automatically generated <a href="?results">test results</a>.</li></ol>';
 	}
 	public static function render_page_process($PATH)
 	{
 		echo phoromatic_webui_header_logged_in();
-		$main = null;
-	$main .= '<h1>Phoromatic</h1>';
+		$account = $_SESSION['AccountID'];
+		$now = time();
+		$data = phoromatic_status::main($account, $now);
+		$c = $data['band']['counts'];
+		$notes = $data['notes'];
+		$empty = $data['systems_total'] === 0;
+		$group_name = phoromatic_server::account_id_to_group_name($account);
 
-		$main .= phoromatic_server_notice::render();
-		$main .= phoromatic_systems_needing_attention();
-		$main .= phoromatic_native_admin::acceptance_notice($_SESSION['AccountID']);
+		$out = phoromatic_server_notice::render();
+		$acceptance = phoromatic_native_admin::acceptance_notice($account);
+		if($acceptance !== '')
+		{
+			$out .= phoromatic_ui::message('warn', '<strong>' . phoromatic_ui::h(strip_tags(substr($acceptance, 0, strpos($acceptance, '</strong>')))) . '</strong> <a href="?systems">See the systems list</a>.', '', null, false);
+		}
 
-		$main_page_message = phoromatic_server::read_setting('main_page_message');
+		$actions = '';
 		if(!PHOROMATIC_USER_IS_VIEWER)
 		{
-			$main .= '<p>To get started with your new account, the basic steps to get started include:</p>
-				<ol>
-					<li>Connect/sync Benchy client systems (the systems to be benchmarked) to this account. In the simplest form, you just need to run the following command on the test systems: <strong style="font-weight: 800;">benchy phoromatic.connect ' . phoromatic_web_socket_server_addr() . '</strong>. For more information view the instructions on the <a href="?systems">systems page</a>.</li>
-					<li>Configure your <a href="?settings">account settings</a>.</li>
-					<li><a href="?schedules">Create a test schedule</a>. A schedule is for running test(s) on selected system(s) on a routine, timed basis or whenever a custom trigger is passed to the Phoromatic server. A test schedule could be for running benchmarks on a daily basis, whenever a new Git commit is applied to a code-base, or other events occurred. You can also enrich the potential by adding pre/post-test hooks for ensuring the system is set to a proper state for benchmarking. Alternatively, you can <a href="?benchmark">create a benchmark ticket</a> for one-time testing on one or more systems.</li>
-					<li>View the automatically generated <a href="?results">test results</a>.</li>';
-
-			if(!empty($main_page_message))
-				$main .= '<li><strong>' . $main_page_message . '</strong></li>';
-
-			$main .= '</ol>';
-
+			$actions = '<div class="bx-actions">' . ($empty ? '' : '<a class="bx-btn" href="?benchmark">Run a benchmark</a>') . '<a class="bx-btn bx-btn--primary" href="?schedules">New schedule</a></div>';
 		}
-		else if(!empty($main_page_message))
+		$lede = $empty ? 'Welcome to ' . phoromatic_ui::h($group_name) . '. Nothing has checked in yet.' : 'What your systems are doing right now. <time datetime="' . date('Y-m-d\TH:i:s', $now) . '">As of ' . date('H:i', $now) . '</time>.';
+		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">Main</h1><p class="bx-lede" id="bx-lede">' . $lede . '</p></div>' . $actions . '</div>';
+		$out .= '<p class="bx-refresh" id="bx-refresh-opt" hidden="hidden"><label class="bx-check"><input type="checkbox" id="bx-refresh" data-page="main" data-default="off" /> Auto-refresh every 60 s</label></p>';
+
+		$hold = $data['band']['benches_on_hold'];
+		$att_note = $notes['attention'];
+		if($hold > 0)
 		{
-			$main .= '<p><strong>' . $main_page_message . '</strong></p>';
+			$att_note = ($att_note === null ? '' : $att_note . ' · ') . '+ ' . $hold . ($hold === 1 ? ' bench' : ' benches') . ' on hold';
 		}
+		$out .= '<section class="bx-band" aria-label="Main summary">';
+		$out .= phoromatic_ui::stat('info', 'Running', $c['running'], $empty ? 'Nothing running' : ($notes['running'] === null ? ($c['running'] > 0 ? null : 'Nothing running') : $notes['running']), '?systems#st-running');
+		$out .= phoromatic_ui::stat('good', 'Idle', $c['idle'], $empty ? 'No systems yet' : $notes['idle'], '?systems#st-idle');
+		$out .= phoromatic_ui::stat($c['attention'] > 0 || $hold > 0 ? 'attention' : 'plain', 'Needs attention', $c['attention'], $c['attention'] > 0 || $hold > 0 ? $att_note : 'Nothing waiting', '?systems#st-attention');
+		$out .= phoromatic_ui::stat('na', 'Offline', $c['offline'], $notes['offline'] === null ? null : ucfirst($notes['offline']), '?systems#st-offline');
+		$out .= phoromatic_ui::stat('plain', 'Results today', $data['band']['results_today'], $notes['results'] === null ? 'None yet' : ucfirst($notes['results']), '?results#rs-today');
+		$out .= '</section>';
 
-		$main .= '<hr /><div id="phoromatic_fixed_main_table">';
-
-		$systems_needing_attention = phoromatic_server::systems_appearing_down($_SESSION['AccountID']);
-		$systems_idling = phoromatic_server::systems_idling($_SESSION['AccountID']);
-		$systems_shutdown = phoromatic_server::systems_shutdown($_SESSION['AccountID']);
-		$systems_running_tests = phoromatic_server::systems_running_tests($_SESSION['AccountID']);
-
-		$main .= '<div id="phoromatic_main_table_cell">
-			<h2>' . pts_strings::plural_handler(count($systems_running_tests), 'System') . ' Running Tests</h2>
-			<h2>' . pts_strings::plural_handler(count($systems_idling), 'System') . ' Idling</h2>
-			<h2>' . pts_strings::plural_handler(count($systems_shutdown), 'System') . ' Shutdown</h2>
-			<h2>' . pts_strings::plural_handler(count($systems_needing_attention), 'System') . ' Needing Attention</h2>';
-		$main .= '<hr /><h2>Systems Running Tests</h2>';
-
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_systems WHERE AccountID = :account_id AND State >= 0 AND CurrentTask NOT LIKE \'%Idling%\' AND CurrentTask NOT LIKE \'%Shutdown%\' ORDER BY LastCommunication DESC');
-		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-		$result = $stmt->execute();
-
-		while($result && $row = $result->fetchArray())
+		$out .= '<div class="bx-cols2"><div class="bx-cols2__main">';
+		if($empty)
 		{
-			$main .= '<div class="phoromatic_overview_box">';
-			$main .= '<h1><a href="?systems/' . htmlspecialchars($row['SystemID']) . '">' . htmlspecialchars($row['Title']) . '</a></h1>';
-			$main .= phoromatic_task_html($row['CurrentTask']) . '<br />';
-
-			if(!empty($row['CurrentProcessSchedule']))
+			$out .= '<section class="bx-card" aria-labelledby="sys-h"><div class="bx-empty"><h2 class="bx-empty__title" id="sys-h">No systems yet</h2>';
+			if(PHOROMATIC_USER_IS_VIEWER)
 			{
-				$main .= '<a href="?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a><br />';
+				$out .= '<p>Benchy shows what every machine is doing once the first one joins. An administrator of this account can connect one.</p>';
 			}
-
-			if(!empty($row['CurrentProcessSchedule']))
+			else
 			{
-				$main .= ' - <a href="/?schedules/' . (int)$row['CurrentProcessSchedule'] . '">' . phoromatic_task_html(phoromatic_server::schedule_id_to_name((int)$row['CurrentProcessSchedule'])) . '</a><br />';
+				$out .= '<p>Benchy shows what every machine is doing once the first one joins. These steps get you there.</p>' . self::steps_html() . '<p><a class="bx-btn bx-btn--primary" href="?systems">Show the join code</a></p>';
 			}
-			else if(!empty($row['CurrentProcessTicket']))
-			{
-				$main .= '   <a href="/?benchmark/' . (int)$row['CurrentProcessTicket'] . '/&view_log=' . $row['SystemID'] . '">' . phoromatic_task_html(phoromatic_server::ticket_id_to_name((int)$row['CurrentProcessTicket'])) . '</a><br />';
-			}
-
-			$time_remaining = phoromatic_server::estimated_time_remaining_diff($row['EstimatedTimeForTask'], $row['LastCommunication']);
-			if($time_remaining > 0)
-			{
-				$main .= '<em>~ ' . pts_strings::plural_handler($time_remaining, 'Minute') . ' Remaining</em>';
-			}
-			$main .= '</div>';
+			$out .= '</div></section>';
 		}
-		$main .= '</div>';
-
-		$results_today = phoromatic_server::test_results($_SESSION['AccountID'], strtotime('today'));
-		$results_total = phoromatic_server::test_results_benchmark_count($_SESSION['AccountID']);
-		$schedules_today = phoromatic_server::schedules_today($_SESSION['AccountID']);
-		$schedules_total = phoromatic_server::schedules_total($_SESSION['AccountID']);
-		$benchmark_tickets_today = phoromatic_server::benchmark_tickets_today($_SESSION['AccountID']);
-		$main .= '<div id="phoromatic_main_table_cell">
-		<h2>' . pts_strings::plural_handler(count($schedules_today), 'Schedule') . ' Active Today</h2>
-		<h2>' . pts_strings::plural_handler(count($schedules_total), 'Schedule') . ' In Total</h2>
-		<h2>' . pts_strings::plural_handler(count($benchmark_tickets_today), 'Active Benchmark Ticket') . '</h2>
-		<h2>' . pts_strings::plural_handler(count($results_today), 'Test Result') . ' Today / ' . pts_strings::plural_handler($results_total, 'Benchmark Result') . ' Total</h2>';
-		$main .= '<hr /><h2>Today\'s Scheduled Tests</h2>';
-
-		foreach($schedules_today as &$row)
+		else
 		{
-			$systems_for_schedule = phoromatic_server::systems_associated_with_schedule($_SESSION['AccountID'], $row['ScheduleID']);
-			$extra_css = null;
-			if(empty($systems_for_schedule))
+			$out .= '<section class="bx-card" aria-labelledby="sys-h"><div class="bx-card__head"><h2 class="bx-h2" id="sys-h">Systems</h2><a href="?systems">All ' . (int)$data['systems_total'] . ' systems</a></div>';
+			$out .= '<div class="bx-table-wrap" role="region" aria-labelledby="sys-h" tabindex="0"><table class="bx-table"><thead><tr><th>System</th><th>Status</th><th>Doing</th><th>Last seen</th><th>Engine</th></tr></thead><tbody>';
+			foreach($data['systems'] as $item)
 			{
-				$extra_css = ' opacity: 0.4;';
+				$out .= self::systems_row($item['row'], $item['status']);
 			}
-			list($h, $m) = explode('.', $row['RunAt']);
-
-			$main .= '<div style="' . $extra_css . '" class="phoromatic_overview_box">';
-			$main .= '<h1><a href="?schedules/' . $row['ScheduleID'] . '">' . $row['Title'] . '</a></h1>';
-
-			if(!empty($systems_for_schedule))
-			{
-				if($row['RunAt'] > date('H.i'))
-				{
-					$run_in_future = true;
-					$main .= '<h3>Runs In ' . pts_strings::format_time((($h * 60) + $m) - ((date('H') * 60) + date('i')), 'MINUTES') . '</h3>';
-				}
-				else
-				{
-					$run_in_future = false;
-					$main .= '<h3>Triggered ' . pts_strings::format_time(max(1, (date('H') * 60) + date('i') - (($h * 60) + $m)), 'MINUTES') . ' Ago</h3>';
-				}
-			}
-
-			foreach($systems_for_schedule as $system_id)
-			{
-				$pprid = self::result_match($row['ScheduleID'], $system_id, date('Y-m-d'));
-
-				if($pprid)
-					$main .= '<a href="?result/' . $pprid . '">';
-
-				$main .= htmlspecialchars(phoromatic_server::system_id_to_name($system_id));
-
-				if($pprid)
-					$main .= '</a>';
-				else if(!$run_in_future)
-				{
-					$sys_info = self::system_info($system_id);
-					$last_comm_diff = time() - strtotime($sys_info['LastCommunication']);
-
-					$main .= ' <sup><a href="?systems/' . $system_id . '">';
-					if($last_comm_diff > 3600)
-					{
-						$main .= '<strong>Last Communication: ' . pts_strings::format_time($last_comm_diff, 'SECONDS', true, 60) . ' Ago</strong>';
-					}
-					else
-					{
-						$main .= phoromatic_task_html($sys_info['CurrentTask']);
-					}
-					$main .= '</a></sup>';
-				}
-				$main .= '<br />';
-			}
-
-			$main .= '</div>';
+			$out .= '</tbody></table></div></section>';
 		}
-		$main .= '</div>';
-		$main .= '</div>';
+		$main_page_message = phoromatic_server::read_setting('main_page_message');
+		if(!empty($main_page_message))
+		{
+			$out .= '<p class="bx-msgline"><strong>' . phoromatic_ui::h($main_page_message) . '</strong></p>';
+		}
+		$out .= '</div><div class="bx-cols2__side">';
 
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
-		//echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in());
+		$out .= '<section class="bx-card" aria-labelledby="sch-h"><div class="bx-card__head"><h2 class="bx-h2" id="sch-h">Today\'s schedules</h2><a href="?schedules">All schedules</a></div>';
+		if(empty($data['schedules']))
+		{
+			$out .= '<p class="bx-muted">No schedules today.</p>' . (PHOROMATIC_USER_IS_VIEWER ? '' : '<p><a href="?schedules">Create a schedule</a></p>');
+		}
+		else
+		{
+			$out .= '<ul class="bx-list">';
+			foreach($data['schedules'] as $s)
+			{
+				$out .= '<li><a href="?schedules/' . (int)$s['id'] . '"><strong>' . phoromatic_task_html($s['schedule']['Title']) . '</strong></a> <span class="bx-muted">&middot; ' . phoromatic_ui::h($s['run_at']) . '</span><span class="bx-list__end">' . phoromatic_ui::pill($s['tone'], phoromatic_ui::h($s['label']), true) . ($s['acceptance'] ? ' ' . phoromatic_ui::pill('warn', 'Needs acceptance', true) : '') . '</span></li>';
+			}
+			$out .= '</ul>';
+		}
+		$out .= '</section>';
+
+		$out .= '<section class="bx-card" aria-labelledby="lat-h"><div class="bx-card__head"><h2 class="bx-h2" id="lat-h">Latest results</h2><a href="?results">All results</a></div>';
+		if(empty($data['latest']))
+		{
+			$out .= '<p class="bx-muted">No results yet. They appear here as soon as a system uploads one.</p>';
+		}
+		else
+		{
+			$out .= '<ul class="bx-list">';
+			foreach($data['latest'] as $r)
+			{
+				$t = strtotime((string)$r['UploadTime']);
+				$out .= '<li><a href="?result/' . phoromatic_ui::h($r['PPRID']) . '"><strong>' . phoromatic_task_html($r['Title']) . '</strong></a> <span class="bx-muted">&middot; ' . phoromatic_ui::h($r['SystemName']) . '</span><span class="bx-list__end">' . phoromatic_ui::age($t === false ? null : max(0, $now - $t)) . '</span></li>';
+			}
+			$out .= '</ul>';
+		}
+		$out .= '</section></div></div>';
+
+		echo '<div id="pts_phoromatic_main_area">' . $out . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

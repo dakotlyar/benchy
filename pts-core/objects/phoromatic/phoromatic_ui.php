@@ -43,6 +43,30 @@ class phoromatic_ui
 		}
 		return '<svg class="bx-ico bx-ico--' . $name . '" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[$name] . '</svg>';
 	}
+	public static function pill($tone, $html, $small = false)
+	{
+		// The status pill: the text always names the state. $html must already be escaped; $tone is one of good, warn, bad, info, na, neutral
+		$tone = in_array($tone, array('good', 'warn', 'bad', 'info', 'na', 'neutral'), true) ? $tone : 'neutral';
+		return '<span class="bx-pill bx-pill--' . $tone . ($small ? ' bx-pill--sm' : '') . '"><span class="bx-pill__dot" aria-hidden="true"></span>' . $html . '</span>';
+	}
+	public static function age($age_seconds, $late = false, $now = null)
+	{
+		// An age from "seconds since" (null = never): the one helper for every age on a page. A late system also says so in words.
+		if($age_seconds === null)
+		{
+			return '<span class="bx-age bx-muted">never</span>';
+		}
+		$now = $now === null ? time() : (int)$now;
+		$age_seconds = max(0, (int)$age_seconds);
+		$when = date('Y-m-d H:i:s', $now - $age_seconds);
+		$text = $age_seconds < 60 ? 'just now' : phoromatic_status::age_text($age_seconds) . ' ago';
+		return '<time class="bx-age' . ($late ? ' bx-age--late' : '') . '" datetime="' . date('Y-m-d\TH:i:s', $now - $age_seconds) . '" title="' . $when . '">' . $text . ($late ? ' <span class="bx-age__late">&middot; late</span>' : '') . '</time>';
+	}
+	public static function stat($tone, $label, $value, $note = null, $href = '#')
+	{
+		// One summary card, always a link. $label and $note are plain text, escaped here; $value is a number
+		return '<a class="bx-stat bx-stat--' . $tone . '" href="' . self::h($href) . '"><span class="bx-stat__label">' . self::h($label) . '</span><span class="bx-stat__value">' . (int)$value . '</span><span class="bx-stat__note">' . ($note === null ? '' : self::h($note)) . '</span></a>';
+	}
 	public static function message($tone, $html, $title = '', $action = null, $live = true)
 	{
 		// The one message component (flash, notice, banner). $html must already be escaped; $title is plain text, escaped here. $action is
