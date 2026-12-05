@@ -224,25 +224,25 @@ class TestUsersPage(WebBase):
         fields = {k: 'yes' for k in re.findall(r'<input type="checkbox" name="(\w+)" checked="checked" value="yes"', form)}
         fields.update({'account_settings_update': '1', 'AutoApproveNewSystems': 'yes'})
         self.check_fail_closed('account_setting_set', lambda: self.admin.post(SETTINGS, dict(fields, token_submit=tok(self.admin, SETTINGS)))[2],
-                               lambda: sql("SELECT AutoApproveNewSystems AS v FROM phoromatic_account_settings WHERE AccountID='%s'" % AID)[0]['v'], *self.trigger('UPDATE', 'phoromatic_account_settings'), 'color: red')
+                               lambda: sql("SELECT AutoApproveNewSystems AS v FROM phoromatic_account_settings WHERE AccountID='%s'" % AID)[0]['v'], *self.trigger('UPDATE', 'phoromatic_account_settings'), 'bx-msg--error')
 
     def test_the_test_options_fail_closed(self):
         var = re.search(r'<input type="number"[^>]*name="(\w+)"', self.admin.get(SETTINGS)[2]).group(1)
         sql_exec("UPDATE phoromatic_account_settings SET GlobalEnvironmentVariables=NULL WHERE AccountID='%s'" % AID)
         self.check_fail_closed('account_env_set', lambda: self.admin.post(SETTINGS, {'env_var_update': '1', var: '7', 'token_submit': tok(self.admin, SETTINGS)})[2],
-                               lambda: sql("SELECT GlobalEnvironmentVariables AS v FROM phoromatic_account_settings WHERE AccountID='%s'" % AID)[0]['v'], *self.trigger('UPDATE', 'phoromatic_account_settings'), 'color: red')
+                               lambda: sql("SELECT GlobalEnvironmentVariables AS v FROM phoromatic_account_settings WHERE AccountID='%s'" % AID)[0]['v'], *self.trigger('UPDATE', 'phoromatic_account_settings'), 'bx-msg--error')
 
     def test_the_update_script_fails_closed(self):
         # the "change fails" case is a file that cannot be written: a directory sits where the script goes
         state = lambda: srv_sh('[ -f %s ] && cat %s' % (SCRIPT, SCRIPT))
         self.check_fail_closed('client_script_set', lambda: self.admin.post(SETTINGS, {'client_update_script': 'echo qc-failclosed\n', 'token_submit': tok(self.admin, SETTINGS)})[2], state,
-                               lambda: srv_sh('mkdir %s' % SCRIPT), lambda: srv_sh('rmdir %s' % SCRIPT), 'color: red')
+                               lambda: srv_sh('mkdir %s' % SCRIPT), lambda: srv_sh('rmdir %s' % SCRIPT), 'bx-msg--error')
 
     def test_a_level_change_fails_closed(self):
         name = self.make(3)
         uid = sql("SELECT UserID FROM phoromatic_users WHERE UserName='%s'" % name)[0]['UserID']
         self.check_fail_closed('member_level_changed', lambda: self.admin.post(USERS, {'update_user_levels': uid, 'admin_level_' + uid: '10', 'token_submit': tok(self.admin, USERS)})[2],
-                               lambda: level_of(name), *self.trigger('UPDATE', 'phoromatic_users'), 'color: red')
+                               lambda: level_of(name), *self.trigger('UPDATE', 'phoromatic_users'), 'bx-msg--error')
 
     def test_a_new_user_fails_closed(self):
         name = 'cp3n%s' % uuid.uuid4().hex[:5]
