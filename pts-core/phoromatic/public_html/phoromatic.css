@@ -1824,7 +1824,7 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 .bx-refresh { margin: -8px 0 12px; color: var(--ph-text-muted); font-size: 13px; }
 .bx-check { display: inline-flex; align-items: center; gap: 6px; }
 
-.bx-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 10px; border-radius: var(--ph-radius-pill); font-size: 12px; font-weight: 600; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; background: var(--ph-na-soft); color: var(--ph-na-ink); }
+.bx-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 10px; border-radius: var(--ph-radius-pill); font-size: 12px; font-weight: 600; line-height: 1.5; white-space: normal; overflow-wrap: break-word; max-width: 18em; background: var(--ph-na-soft); color: var(--ph-na-ink); }
 .bx-pill__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ph-na); }
 .bx-pill--good { background: var(--ph-good-soft); color: var(--ph-good-ink); }
 .bx-pill--good .bx-pill__dot { background: var(--ph-good); }
@@ -1893,3 +1893,4 @@ a.bx-btn--primary, a.bx-btn--primary:visited, a.bx-btn--primary:hover { color: v
 a.bx-btn--danger, a.bx-btn--danger:visited, a.bx-btn--danger:hover { color: var(--ph-danger-ink); }
 .bx-tile__title a, .bx-tile__title a:visited { color: var(--ph-text); }
 .bx-list a strong, .bx-table td > a strong { font-weight: 600; }
+.bx-table--sys { min-width: 56em; }

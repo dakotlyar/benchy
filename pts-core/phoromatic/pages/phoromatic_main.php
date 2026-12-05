@@ -149,7 +149,7 @@ class phoromatic_main implements pts_webui_interface
 		else
 		{
 			$out .= '<section class="bx-card" aria-labelledby="sys-h"><div class="bx-card__head"><h2 class="bx-h2" id="sys-h">Systems</h2><a href="?systems">All ' . (int)$data['systems_total'] . ' systems</a></div>';
-			$out .= '<div class="bx-table-wrap" role="region" aria-labelledby="sys-h" tabindex="0"><table class="bx-table"><thead><tr><th>System</th><th>Status</th><th>Doing</th><th>Last seen</th><th>Engine</th></tr></thead><tbody>';
+			$out .= '<div class="bx-table-wrap" role="region" aria-labelledby="sys-h" tabindex="0"><table class="bx-table bx-table--sys"><thead><tr><th>System</th><th>Status</th><th>Doing</th><th>Last seen</th><th>Engine</th></tr></thead><tbody>';
 			foreach($data['systems'] as $item)
 			{
 				$out .= self::systems_row($item['row'], $item['status']);
