@@ -326,9 +326,9 @@ class TestTheOrderOfTheChecks(Two):
         self.assertEqual(up(token, doc('c4'))[0], 429)
 
     def test_size_and_shape(self):
-        # over the PHP limit of the harness (16M): 413 and nothing stored
+        # over WEB_POST_MAX (24M, since 0.16.3) and the PHP limit of the harness (16M): 413 and nothing stored
         before = len(results_of(self.a1_id))
-        big = b'{"x":"' + b'a' * (17 * 1024 * 1024) + b'"}'
+        big = b'{"x":"' + b'a' * (25 * 1024 * 1024) + b'"}'
         body_, ctype = multipart([('result', 'result.json', 'application/json', big)])
         status, body = post_on_the_quiet_server(PATH, body_, self.a1, ctype)
         self.assertEqual((status, body['error']['code']), (413, 'too_large'), str(body)[:200])
