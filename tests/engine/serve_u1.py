@@ -141,7 +141,7 @@ def main():
         check('a lower sequence is refused: rollback', refused(imp('a'), 'rollback') and state() == st2)
         status, body, _ = s.jcall('/api/v2/agent/hello', s.hello_body(mid, extra_engine={'version': '0.10.0'}), token)
         page = br.get('/?systems')[2]
-        check('the Systems page marks a withdrawn engine', '0.10.0 (0.11.1 available) <span style="color: #b00020;">withdrawn</span>' in page, re.sub(r'\s+', ' ', page)[:100])
+        check('the Systems page marks a withdrawn engine', re.search(r'<span class="bx-mono">0\.10\.0</span><br /><span class="bx-muted">0\.11\.1 available</span> <span class="bx-pill bx-pill--bad[^"]*">.*?withdrawn</span>', page) is not None, re.sub(r'\s+', ' ', page)[:100])
 
     # ---- keys: the standby takes over, the old key is retired, the table's tail is refused
     out = imp('gen2')
