@@ -33,6 +33,8 @@ class phoromatic_admin_audit
 	// Server-wide settings: each change is also written to phoromatic_server_audit in the same transaction (the row here stays, so the
 	// account whose administrator made it still sees it)
 	const SERVER_WIDE = array('client_phone_home_set', 'https_cert_upload', 'https_mode_change', 'discovery_announce_change', 'v2_allow_http_set', 'v2_mirrors_set', 'tenant_auto_approve_set');
+	// Actions an operator (root or a server admin) causes in a tenant's audit from the server console; the account page never shows their source IP
+	const OPERATOR_ACTIONS = array('member_added', 'member_level_changed', 'member_removed', 'server_admin_joined_tenant', 'server_admin_left_tenant', 'user_disabled', 'user_enabled', 'user_password_reset');
 	const MAX_FIELD = phoromatic_audit_core::MAX_FIELD;
 
 	protected static $last_error = null;
@@ -168,6 +170,80 @@ class phoromatic_admin_audit
 			$rows[] = $row;
 		}
 		return $rows;
+	}
+	public static function count_for_account($account_id)
+	{
+		// Read-only. $account_id must be $_SESSION['AccountID'], never a request value. An empty or non-string id counts 0 (rows with AccountID = '' never match).
+		if(!is_string($account_id) || $account_id === '' || !self::database_ready())
+		{
+			return 0;
+		}
+		$stmt = phoromatic_server::$db->prepare('SELECT COUNT(*) AS n FROM phoromatic_admin_audit WHERE AccountID = :a');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		$row = $result ? $result->fetchArray(SQLITE3_ASSOC) : false;
+		return $row ? (int)$row['n'] : 0;
+	}
+	public static function page_for_account($account_id, $offset, $limit)
+	{
+		// Read-only, newest first (EventTime, then AuditID). $account_id must be $_SESSION['AccountID'], never a request value.
+		// $limit is clamped to 1-200 and $offset to 0 or more. Returns raw rows (unescaped; the caller escapes), or array() for an empty/non-string id.
+		if(!is_string($account_id) || $account_id === '' || !self::database_ready())
+		{
+			return array();
+		}
+		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_admin_audit WHERE AccountID = :a ORDER BY EventTime DESC, AuditID DESC LIMIT :limit OFFSET :offset');
+		$stmt->bindValue(':a', $account_id);
+		$stmt->bindValue(':limit', min(200, max(1, (int)$limit)), SQLITE3_INTEGER);
+		$stmt->bindValue(':offset', max(0, (int)$offset), SQLITE3_INTEGER);
+		$result = $stmt->execute();
+		$rows = array();
+		while($result && $row = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+	public static function ip_visible_on_account_page($row)
+	{
+		// The render-time rule (Kallus K1): an operator's address must not reach a tenant admin. False for root rows, the operator member actions
+		// and server-wide setting changes (those IPs stay on the server audit); true for everything else.
+		$row = is_array($row) ? $row : array();
+		$actor_type = isset($row['ActorType']) ? $row['ActorType'] : '';
+		$action = isset($row['Action']) ? $row['Action'] : '';
+		return $actor_type !== 'root' && !in_array($action, self::OPERATOR_ACTIONS, true) && !in_array($action, self::SERVER_WIDE, true);
+	}
+	public static function detail_lines($detail_json, $max = 300)
+	{
+		// Plain text, NOT escaped: the caller must h() every part. Returns a list of array(key, full, short, was_cut): short is full cut at $max
+		// characters (multibyte-safe, before escaping) and was_cut says whether it differs. Nested values become JSON. Invalid JSON is one line with key ''.
+		if(!is_string($detail_json) || $detail_json === '')
+		{
+			return array();
+		}
+		$max = max(1, (int)$max);
+		$decoded = json_decode($detail_json, true);
+		$pairs = (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) ? $decoded : array('' => $detail_json);
+		$lines = array();
+		foreach($pairs as $k => $v)
+		{
+			if(is_array($v) || is_object($v))
+			{
+				$v = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			}
+			else if($v === true || $v === false)
+			{
+				$v = $v ? 'true' : 'false';
+			}
+			else if($v === null)
+			{
+				$v = '';
+			}
+			$full = (string)$v;
+			$cut = mb_strlen($full, 'UTF-8') > $max;
+			$lines[] = array((string)$k, $full, $cut ? mb_substr($full, 0, $max, 'UTF-8') : $full, $cut);
+		}
+		return $lines;
 	}
 }
 
