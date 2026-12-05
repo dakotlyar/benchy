@@ -14,6 +14,7 @@ foreach(array('phoromatic_catalog_refusal', 'phoromatic_catalog_keys', 'phoromat
 {
 	require_once __DIR__ . '/../../pts-core/objects/phoromatic/' . $c . '.php';
 }
+require_once __DIR__ . '/../../pts-core/objects/phoromatic/phoromatic_ui.php';
 require_once __DIR__ . '/../catalog/lib.php';
 require_once __DIR__ . '/../../deploy/deb-package/benchy-server/benchy-server-update';   // (its main() only runs when it is the script)
 
@@ -549,8 +550,8 @@ t('the schema constant is the highest migration step of the server code', functi
 t('the Check GitHub result lines render as a list, a line starting with "! " in red and without the marker', function() {
 	phoromatic_server_update_web::flash(true, "Engine: ok\n! Components: <b>refused</b>");
 	$h = phoromatic_server_update_web::take_flash();
-	ok(strpos($h, '<ul>') === 0 && substr_count($h, '<li') === 2, $h);
-	ok(strpos($h, '<li>Engine: ok</li>') !== false && strpos($h, 'color: #b00020;">Components: &lt;b&gt;refused') !== false, $h);
+	ok(strpos($h, '<div class="bx-msg ') === 0 && strpos($h, '<div class="bx-msg__body"><ul>') !== false && substr_count($h, '<li') === 2, $h);
+	ok(strpos($h, '<li>Engine: ok</li>') !== false && strpos($h, '<li class="bx-bad">Components: &lt;b&gt;refused') !== false, $h);
 	eq('', phoromatic_server_update_web::take_flash());
 });
 
