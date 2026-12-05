@@ -291,7 +291,7 @@ class phoromatic_results implements pts_webui_interface
 				$main .= '<details class="bx-card bx-details"' . ($filtered ? ' open="open"' : '') . '><summary>Filter and search</summary>' . $filter_html . '</details>';
 				if($results > 3)
 				{
-					$main .= '<p class="bx-selectall"><label class="bx-check"><input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;" /> Select every result on this page</label> <span class="bx-muted">' . $results . ' shown. Tick results to compare them or, as an administrator or user, delete them.</span></p>';
+					$main .= '<p class="bx-selectall"><label class="bx-check"><input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;" /> Select every result on this page</label> <span class="bx-muted">' . $results . ' shown. Tick results to compare or delete them.</span></p>';
 				}
 				if($results == 0)
 				{

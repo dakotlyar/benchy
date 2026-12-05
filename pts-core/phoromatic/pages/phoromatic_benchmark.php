@@ -473,7 +473,7 @@ class phoromatic_benchmark implements pts_webui_interface
 		$right .= '</ul>';
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', phoromatic_webui_right_panel_logged_in($right));
+		echo phoromatic_webui_bare($main, phoromatic_webui_right_panel_logged_in($right));
 		echo phoromatic_webui_footer();
 	}
 }

@@ -428,7 +428,7 @@ class phoromatic_build_suite implements pts_webui_interface
 				$notes[] = 'Reported by your systems, not in the signed catalog: no signature is checked' . ($m['admin'] === null ? '; it runs as the signed-in user.' : '.');
 			}
 			$rows .= '<tr><td>' . $h($m['title']) . '</td><td class="bx-trunc"><code>' . $h($m['ref'] . ($m['version'] !== null ? ' ' . $m['version'] : '')) . '</code>' . ($m['options_text'] !== '' ? '<br /><span class="bx-muted">' . $h($m['options_text']) . '</span>' : '') . '</td>' .
-				'<td>' . ($m['admin'] !== null ? phoromatic_ui::pill('warn', $h($rights[$m['admin']])) : phoromatic_ui::pill('neutral', 'runs as the signed-in user')) . ($notes ? '<br /><span class="bx-note-warn">' . $h(implode(' ', $notes)) . '</span>' : '') . '</td></tr>';
+				'<td>' . ($m['admin'] !== null ? phoromatic_ui::pill('warn', $h($rights[$m['admin']]), false, true) : phoromatic_ui::pill('neutral', 'runs as the signed-in user', false, true)) . ($notes ? '<br /><span class="bx-note-warn">' . $h(implode(' ', $notes)) . '</span>' : '') . '</td></tr>';
 		}
 		$names = array_map(function($m) { return $m['title']; }, $admin);
 		$list = count($names) <= 1 ? implode('', $names) : implode(', ', array_slice($names, 0, -1)) . ' and ' . $names[count($names) - 1];
@@ -439,7 +439,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		$install_only = $kinds === array('machine_install');
 		$what = $install_only ? ($verb === 'runs' ? 'installs' : 'install') . ' for all users' : (in_array('machine_install', $kinds, true) && in_array('elevated_run', $kinds, true) ? 'need' . ($verb === 'runs' ? 's' : '') . ' administrator rights' : $verb . ' as administrator');
 		$html = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="/?tests">Tests</a><a href="/?build_suite">Build a suite</a><span aria-current="page">Final check</span></nav>';
-		$html .= '<section class="bx-confirm" aria-labelledby="fc-h"><h1 class="bx-title" id="fc-h">' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
+		$html .= '<section class="bx-confirm bx-confirm--wide" aria-labelledby="fc-h"><h1 class="bx-title" id="fc-h">' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
 		$html .= phoromatic_ui::message('warn', $h($list) . ' ' . $what . ' on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : ''), 'Administrator test.', null, false);
 		if(!empty($check['used']))
 		{

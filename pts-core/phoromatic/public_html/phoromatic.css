@@ -1984,3 +1984,11 @@ details.bx-card[open] > summary { margin-bottom: 12px; }
 .bx-page pre.bx-prop { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bx-confirm .bx-table-wrap { margin: 12px 0; }
 .bx-confirm .bx-actions { align-items: center; }
+.bx-confirm--wide { max-width: 56em; }
+.bx-table--results { table-layout: fixed; }
+.bx-table--results th:nth-child(1) { width: 44px; }
+.bx-table--results th:nth-child(2) { width: 34%; }
+.bx-table--results th:nth-child(3), .bx-table--results th:nth-child(4) { width: 18%; }
+.bx-table--results th:nth-child(5) { width: 13%; }
+.bx-cols > .bx-colmain { flex: 1 1 0; min-width: 0; }
+.bx-aside .bx-linklist li { padding: 6px 0; }

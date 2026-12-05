@@ -181,7 +181,7 @@ class phoromatic_tracker implements pts_webui_interface
 			$right = null;
 		}
 
-		echo phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', $right);
+		echo $right === null ? phoromatic_webui_bare($main) : phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', $right);
 		echo phoromatic_webui_footer();
 	}
 }

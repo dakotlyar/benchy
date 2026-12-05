@@ -188,6 +188,16 @@ function phoromatic_webui_main($main, $right = null)
 	}
 	return $html;
 }
+function phoromatic_webui_bare($main, $aside = null)
+{
+	// A redesigned page that stands on the page itself (no legacy panel around it); $aside is its own side panel, as for phoromatic_webui_main()
+	$html = '<div class="bx-page">' . $main . '</div>';
+	if(trim((string)$aside) !== '')
+	{
+		$html = '<div class="bx-cols"><div class="bx-colmain">' . $html . '</div><aside class="bx-aside">' . $aside . '</aside></div>';
+	}
+	return $html;
+}
 function phoromatic_webui_box(&$box)
 {
 	return '<div id="pts_phoromatic_main_box"><div id="pts_phoromatic_main_box_inside">' . $box . '</div></div>';
