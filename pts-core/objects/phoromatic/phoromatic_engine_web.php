@@ -31,7 +31,7 @@ class phoromatic_engine_web
 	}
 	protected static function note($text, $bad = false)
 	{
-		return '<p' . ($bad ? ' style="color: #b00020;"' : '') . '><strong>' . self::h($text) . '</strong></p>';
+		return '<p' . ($bad ? ' class="bx-bad"' : '') . '><strong>' . self::h($text) . '</strong></p>';
 	}
 
 	// The text of an engine upload POST (and kept for render_section), or ''

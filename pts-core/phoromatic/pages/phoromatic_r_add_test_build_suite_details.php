@@ -44,11 +44,11 @@ class phoromatic_r_add_test_build_suite_details implements pts_webui_interface
 		$tid = 't_' . rand(1, 20000);
 		echo '<div id="' . $tid . '">';
 		echo '<p align="right"><a onclick="javascript:phoromatic_remove_from_suite_list(\'' . $tid  . '\');">Remove Test</a></p>';
-		echo '<h2>' . $name . ' [' . htmlspecialchars($test_profile->get_identifier()) . '] </h2>';
-		echo '<p><em>' . $description . '</em></p>';
+		echo '<h2>' . phoromatic_ui::h($name) . ' [' . htmlspecialchars($test_profile->get_identifier()) . '] </h2>';
+		echo '<p><em>' . phoromatic_ui::h($description) . '</em></p>';
 		if(!empty($supported_os = $test_profile->get_supported_platforms()))
 		{
-			echo '<p>This test is supported on <strong>' . implode(', ', $supported_os) . '</strong>.</p>';
+			echo '<p>This test is supported on <strong>' . implode(', ', array_map('phoromatic_ui::h', $supported_os)) . '</strong>.</p>';
 		}
 		echo '<p>More information on this test can be found via <a href="?tests/' . htmlspecialchars($test_profile->get_identifier()) . '">the test profile page</a> or <a target="_blank" href="http://openbenchmarking.org/test/' . htmlspecialchars($test_profile->get_identifier()) . '">OpenBenchmarking.org</a>.</p>';
 
@@ -69,7 +69,7 @@ class phoromatic_r_add_test_build_suite_details implements pts_webui_interface
 				$o = $test_options[$i];
 				$option_count = $o->option_count();
 
-				echo '<p id="' . $test_prefix . $o->get_identifier() . '_name">' . $o->get_name() . '</p>';
+				echo '<p id="' . $test_prefix . $o->get_identifier() . '_name">' . phoromatic_ui::h($o->get_name()) . '</p>';
 
 				if($option_count == 0)
 				{
@@ -83,14 +83,14 @@ class phoromatic_r_add_test_build_suite_details implements pts_webui_interface
 					$selected_index = 0;
 					for($j = 0; $j < $option_count; $j++)
 					{
-						$v = $o->format_option_value_from_input($o->get_option_value($j));
+						$v = phoromatic_ui::h($o->format_option_value_from_input($o->get_option_value($j)));
 						$selected = isset($_GET['tpa']) && strpos($_GET['tpa'], $o->get_option_name($j)) !== false;
 						if($selected)
 						{
 							$selected_index = $j;
 						}
-						echo '<option value="' . $v . '" ' . ($selected ? 'selected="selected"' : null) . '>' . $o->get_option_name($j) . '</option>';
-						$opts[] = $o->get_name() . ': ' . $o->get_option_name($j) . '::' . $v;
+						echo '<option value="' . $v . '" ' . ($selected ? 'selected="selected"' : null) . '>' . phoromatic_ui::h($o->get_option_name($j)) . '</option>';
+						$opts[] = phoromatic_ui::h($o->get_name() . ': ' . $o->get_option_name($j)) . '::' . $v;
 					}
 					if($j > 1)
 					{
@@ -98,7 +98,7 @@ class phoromatic_r_add_test_build_suite_details implements pts_webui_interface
 					}
 
 					echo '</select></p>';
-					echo '<input name="' . $test_prefix . $o->get_identifier() . '_selected" id="' . $test_prefix . $o->get_identifier() . '_selected" type="hidden" value="' . $o->get_name() . ': ' . $o->get_option_name($selected_index) . '" />';
+					echo '<input name="' . $test_prefix . $o->get_identifier() . '_selected" id="' . $test_prefix . $o->get_identifier() . '_selected" type="hidden" value="' . phoromatic_ui::h($o->get_name() . ': ' . $o->get_option_name($selected_index)) . '" />';
 				}
 			}
 		}

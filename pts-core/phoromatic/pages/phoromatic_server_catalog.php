@@ -43,9 +43,9 @@ class phoromatic_server_catalog implements pts_webui_interface
 		}
 		// An import is applied before the page is drawn, so the tables below already show it
 		$message = phoromatic_catalog_web::process_post();
-		$main = phoromatic_server_console::nav('catalog') . '<h1>Test catalog</h1>' . phoromatic_catalog_web::render_section('server_catalog', $message);
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Test catalog</h1></div></div>' . phoromatic_catalog_web::render_section('server_catalog', $message, false);
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

@@ -31,7 +31,7 @@ class phoromatic_component_web
 	}
 	protected static function note($text, $bad = false)
 	{
-		return '<p' . ($bad ? ' style="color: #b00020;"' : '') . '><strong>' . self::h($text) . '</strong></p>';
+		return '<p' . ($bad ? ' class="bx-bad"' : '') . '><strong>' . self::h($text) . '</strong></p>';
 	}
 
 	public static function process_post()

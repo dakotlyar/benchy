@@ -43,17 +43,17 @@ class phoromatic_r_basic_suite_details implements pts_webui_interface
 		$name = $test_suite->get_title();
 		$description = $test_suite->get_description();
 
-		echo '<h2>' . $name . '</h2>';
-		echo '<p><em>' . $description . '</em></p>';
+		echo '<h2>' . phoromatic_ui::h($name) . '</h2>';
+		echo '<p><em>' . phoromatic_ui::h($description) . '</em></p>';
 		$test_suite->sort_contained_tests();
 		foreach($test_suite->get_contained_test_result_objects() as $tro)
 		{
-			echo '<p><strong>' . $tro->test_profile->get_title() . ' [' . $tro->test_profile->get_identifier() . ']</strong><br />';
-			echo $tro->get_arguments_description() . '</p>' . PHP_EOL;
+			echo '<p><strong>' . phoromatic_ui::h($tro->test_profile->get_title()) . ' [' . phoromatic_ui::h($tro->test_profile->get_identifier()) . ']</strong><br />';
+			echo phoromatic_ui::h($tro->get_arguments_description()) . '</p>' . PHP_EOL;
 		}
-		if(stripos($_SERVER['HTTP_REFERER'], '?schedules') !== false)
+		if(isset($_SERVER['HTTP_REFERER']) && stripos($_SERVER['HTTP_REFERER'], '?schedules') !== false)
 		{
-			echo '<input type="hidden" name="suite_add" value="' . $ts . '" />';
+			echo '<input type="hidden" name="suite_add" value="' . phoromatic_ui::h($ts) . '" />';
 			echo '<br /><br /><p><input name="submit" value="Add" type="submit" onclick="" /></p>';
 		}
 	}

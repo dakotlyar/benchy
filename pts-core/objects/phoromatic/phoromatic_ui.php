@@ -67,6 +67,17 @@ class phoromatic_ui
 		// One summary card, always a link. $label and $note are plain text, escaped here; $value is a number, or $text (plain text, escaped here, e.g. a time) shown in its place
 		return '<a class="bx-stat bx-stat--' . $tone . '" href="' . self::h($href) . '"><span class="bx-stat__label">' . self::h($label) . '</span><span class="bx-stat__value">' . ($text === null ? (int)$value : self::h($text)) . '</span><span class="bx-stat__note">' . ($note === null ? '' : self::h($note)) . '</span></a>';
 	}
+	public static function cookie_toggle($cookie_name, $label)
+	{
+		// A filter kept in a cookie that the page reads on the next load (the Test profiles list): a checkbox that sets it and reloads. $cookie_name is one of the page's fixed names; $label is plain text.
+		$on = isset($_COOKIE[$cookie_name]) && $_COOKIE[$cookie_name];
+		return '<label class="bx-check"><input type="checkbox"' . ($on ? ' checked="checked"' : '') . ' onchange="javascript:document.cookie=\'' . $cookie_name . '=' . ($on ? '0' : '1') . '\'; location.reload();" /> ' . self::h($label) . '</label>';
+	}
+	public static function cookie_search($cookie_name, $id, $label, $placeholder)
+	{
+		$value = isset($_COOKIE[$cookie_name]) && is_string($_COOKIE[$cookie_name]) ? $_COOKIE[$cookie_name] : '';
+		return '<div class="bx-field"><label class="bx-label" for="' . $id . '">' . self::h($label) . '</label><input type="text" id="' . $id . '" onchange="javascript:document.cookie=\'' . $cookie_name . '=\' + this.value + \'\'; location.reload();" value="' . self::h($value) . '" placeholder="' . self::h($placeholder) . '" /></div>';
+	}
 	public static function message($tone, $html, $title = '', $action = null, $live = true)
 	{
 		// The one message component (flash, notice, banner). $html must already be escaped; $title is plain text, escaped here. $action is

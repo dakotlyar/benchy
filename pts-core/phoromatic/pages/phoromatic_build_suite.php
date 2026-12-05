@@ -180,6 +180,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		$native_error = null;
 		$draft = null;
 		$final = null;
+		$pts_notes = '';
 		if(isset($_POST['native_suite_save']))
 		{
 			list($native_message, $native_error, $draft, $final) = self::native_save($account_id);
@@ -216,7 +217,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		}
 		else if(isset($_POST['suite_title']) && (PHOROMATIC_USER_IS_VIEWER || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token()))
 		{
-			echo '<h2>Nothing was saved: the form could not be verified (it may have been open too long, or came from another site). Build the suite again from this page.</h2>';
+			$pts_notes .= phoromatic_ui::message('error', 'Nothing was saved: the form could not be verified (it may have been open too long, or came from another site). Build the suite again from this page.', '', null, true);
 		}
 		else if(isset($_POST['suite_title']))
 		{
@@ -225,12 +226,12 @@ class phoromatic_build_suite implements pts_webui_interface
 
 			if(strlen($_POST['suite_title']) < 3 || pts_strings::keep_in_string($_POST['suite_title'], pts_strings::CHAR_LETTER | pts_strings::CHAR_NUMERIC | pts_strings::CHAR_DASH) != $_POST['suite_title'])
 			{
-				echo '<h2>Suite title must be at least three characters and contain just alpha-numeric characters and dashes allowed.</h2>';
+				$pts_notes .= phoromatic_ui::message('error', 'Suite title must be at least three characters and contain just alpha-numeric characters and dashes allowed.', '', null, true);
 				$proceed = false;
 			}
 			if(!isset($_POST['suite_version']) || empty($_POST['suite_version']) || !pts_strings::is_version($_POST['suite_version']))
 			{
-				echo '<h2>Suite version must be valid numeric version format X.Y.Z.</h2>';
+				$pts_notes .= phoromatic_ui::message('error', 'Suite version must be valid numeric version format X.Y.Z.', '', null, true);
 				$proceed = false;
 			}
 
@@ -282,7 +283,7 @@ class phoromatic_build_suite implements pts_webui_interface
 
 			if(count($tests) < 1)
 			{
-				echo '<h2>You must add at least one test to the suite.</h2>';
+				$pts_notes .= phoromatic_ui::message('error', 'You must add at least one test to the suite.', '', null, true);
 				$proceed = false;
 			}
 
@@ -296,32 +297,36 @@ class phoromatic_build_suite implements pts_webui_interface
 					//$suite_version = '1.' . $version_bump . '.0';
 					$suite_version = $_POST['suite_version'];
 					$suite_id = $new_suite->clean_save_name_string($_POST['suite_title']) . '-' . $suite_version;
-					if(($suite_folder = phoromatic_tenant_path::segment($suite_id, 255)) === false)
+					$suite_folder = phoromatic_tenant_path::segment($suite_id, 255);
+					if($suite_folder === false)
 					{
-						echo '<h2>The suite title and version cannot be used as a folder name.</h2>';
-						return false;
+						$pts_notes .= phoromatic_ui::message('error', 'The suite title and version cannot be used as a folder name.', '', null, true);
+						$proceed = false;
 					}
-					$suite_dir = phoromatic_server::phoromatic_account_suite_path($_SESSION['AccountID'], $suite_folder);
-			//		$version_bump++;
-			//	}
-			//	while(is_dir($suite_dir));
-				pts_file_io::mkdir($suite_dir);
-				$save_to = $suite_dir . '/suite-definition.xml';
+					else
+					{
+						$suite_dir = phoromatic_server::phoromatic_account_suite_path($_SESSION['AccountID'], $suite_folder);
+				//		$version_bump++;
+				//	}
+				//	while(is_dir($suite_dir));
+					pts_file_io::mkdir($suite_dir);
+					$save_to = $suite_dir . '/suite-definition.xml';
 
-				$new_suite->set_title($_POST['suite_title']);
-				$new_suite->set_version($suite_version); // $suite_version
-				$new_suite->set_maintainer($_SESSION['UserName']);
-				$new_suite->set_suite_type('System');
-				$new_suite->set_description($_POST['suite_description']);
+					$new_suite->set_title($_POST['suite_title']);
+					$new_suite->set_version($suite_version); // $suite_version
+					$new_suite->set_maintainer($_SESSION['UserName']);
+					$new_suite->set_suite_type('System');
+					$new_suite->set_description($_POST['suite_description']);
 
-				foreach($tests as $m)
-				{
-					$new_suite->add_to_suite($m['test'], $m['args'], $m['description']);
-				}
+					foreach($tests as $m)
+					{
+						$new_suite->add_to_suite($m['test'], $m['args'], $m['description']);
+					}
 
-				$new_suite->save_xml(null, $save_to);
-				echo '<h2>Saved As ' . $suite_id . '</h2>';
-				phoromatic_add_activity_stream_event('suite', $suite_id, 'added');
+					$new_suite->save_xml(null, $save_to);
+					$pts_notes .= phoromatic_ui::message('ok', 'Saved As ' . phoromatic_ui::h($suite_id), '', null, true);
+					phoromatic_add_activity_stream_event('suite', $suite_id, 'added');
+					}
 			}
 		}
 		echo phoromatic_webui_header_logged_in();
@@ -334,7 +339,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		}
 		if(PHOROMATIC_USER_IS_VIEWER)
 		{
-			echo '<div id="pts_phoromatic_main_area"><h1>Local Suites</h1><p>Find already created local test suites by your account/group via the <a href="/?local_suites">local suites</a> page.</p></div>';
+			echo phoromatic_webui_bare($pts_notes . '<div class="bx-pagehead"><div><h1 class="bx-title">Local suites</h1><p class="bx-lede">Find already created local test suites by your account/group via the <a href="/?local_suites">local suites</a> page.</p></div></div>');
 			echo phoromatic_webui_footer();
 			return;
 		}
@@ -392,16 +397,16 @@ class phoromatic_build_suite implements pts_webui_interface
 		$data['updateToken'] = isset($_SESSION['Token']) && is_string($_SESSION['Token']) ? $_SESSION['Token'] : '';
 		$data['action'] = $_SERVER['REQUEST_URI'];
 
-		$main = '<div class="bs-crumbs"><a href="/?testing">Testing</a> &rsaquo; <a href="/?local_suites">Local Suites</a> &rsaquo; Build Suite</div>';
-		$main .= '<h1>Build Suite</h1><p class="bs-intro">A suite is a set of tests with their settings, saved under one name so a schedule can run them together. Find tests below, add them, then set each one\'s version and options under <strong>This suite</strong>.</p>';
+		$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="/?tests">Tests</a><a href="/?local_suites">Local suites</a><span aria-current="page">Build a suite</span></nav>';
+		$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Build a suite</h1><p class="bx-lede">A suite is a set of tests with their settings, saved under one name so a schedule can run them together. Find tests below, add them, then set each one\'s version and options under <strong>This suite</strong>.</p></div></div>' . $pts_notes;
 		if($native_message !== null && $draft === null)
 		{
-			$main .= '<p class="bs-callout bs-ok" role="status">' . $native_message . '</p>';
+			$main .= phoromatic_ui::message('ok', $native_message, '', null, true);
 		}
 		$main .= self::markup($suite, $native_ready);
 		$main .= '<script type="application/json" id="bs-data">' . self::json($data) . '</script>';
 		$main .= '<script type="text/javascript">' . self::script() . '</script>';
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 	// The final check (ES-S2): shown before a suite with a test that needs administrator rights is saved, or before Update moves one. Nothing is written until the box is ticked and this form comes back.
@@ -487,7 +492,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		{
 			$pts_script .= 'phoromatic_ajax_append_element("r_add_test_build_suite_details/&tp=' . rawurlencode($obj->test_profile->get_identifier()) . '&tpa=' . rawurlencode($obj->get_arguments_description()) . '", "test_details");' . PHP_EOL;
 		}
-		$html = self::style() . '<div id="bs">';
+		$html = '<div id="bs">';
 		$html .= '<div class="bs-kind" role="group" aria-labelledby="bs-kind-label"><h3 id="bs-kind-label" class="bs-sr">Engine</h3><div class="bs-seg">' .
 			'<input type="radio" name="bs_kind" id="bs-kind-native" value="native"' . ($native_ready ? '' : ' disabled="disabled"') . ' /><label for="bs-kind-native">Native engine</label>' .
 			'<input type="radio" name="bs_kind" id="bs-kind-pts" value="pts" /><label for="bs-kind-pts">Phoronix engine</label></div>' .
@@ -498,114 +503,22 @@ class phoromatic_build_suite implements pts_webui_interface
 		$html .= '<aside class="bs-suite" aria-labelledby="bs-suite-h"><div class="bs-suite-head"><h2 id="bs-suite-h">This suite</h2><span class="bs-tag" id="bs-suite-kind"></span></div>';
 		// the native half: a form of its own, filled by the script when it is sent
 		$html .= '<div id="bs-pane-native"><form action="' . $h($_SERVER['REQUEST_URI']) . '" method="post" id="bs-native-form">' . write_token_in_form() . '<input type="hidden" name="native_suite_save" value="1" /><div id="bs-native-fields"></div>' .
-			'<div class="bs-fieldset"><div><label for="bs-title">Title</label><input type="text" id="bs-title" maxlength="100" /></div><div><label for="bs-desc">Description (optional)</label><textarea id="bs-desc" rows="2" maxlength="500"></textarea></div></div>' .
-			'<p class="bs-runs-on" id="bs-runs-on"></p><div id="bs-callouts"></div><div class="bs-members" id="bs-members"></div><div class="bs-suite-empty" id="bs-suite-empty" hidden="hidden">No tests yet. Use <strong>Add</strong> beside a test to put it here.</div>' .
+			'<fieldset class="bx-fieldset bs-fieldset"><legend>Suite details</legend><div class="bx-field"><label class="bx-label" for="bs-title">Title</label><input type="text" id="bs-title" maxlength="100" /></div><div class="bx-field"><label class="bx-label" for="bs-desc">Description <span class="bx-req">(optional)</span></label><textarea id="bs-desc" rows="2" maxlength="500"></textarea></div></fieldset>' .
+			'<fieldset class="bx-fieldset bs-tests"><legend>Tests in this suite</legend><p class="bs-runs-on" id="bs-runs-on"></p><div id="bs-callouts"></div><div class="bs-members" id="bs-members"></div><div class="bs-suite-empty" id="bs-suite-empty" hidden="hidden">No tests yet. Use <strong>Add</strong> beside a test to put it here.</div></fieldset>' .
 			'<div id="bs-save-msg"></div><div class="bs-save-row"><span class="bs-why" id="bs-why"></span><input type="submit" class="bs-btn bs-big" id="bs-save" value="Save suite" /></div></form><div id="bs-updates"></div></div>';
 		// the Phoronix half: today's form and fields, unchanged
 		$html .= '<div id="bs-pane-pts"><form action="' . $h($_SERVER['REQUEST_URI']) . '" name="build_suite" id="build_suite" method="post">' . write_token_in_form() . '
-			<div class="bs-fieldset"><div><label for="suite_title">Title</label><input type="text" name="suite_title" id="suite_title" value="' . $h($suite->get_title()) . '" /></div>
-			<div><label for="suite_version">Suite version</label><input type="text" name="suite_version" id="suite_version" value="' . $h($suite->get_version() == null ? '1.0.0' : $suite->get_version()) . '" /></div>
-			<div><label for="suite_description">Description</label><textarea name="suite_description" id="suite_description" cols="60" rows="2">' . $h($suite->get_description()) . '</textarea></div></div>
-			<p class="bs-runs-on" id="bs-runs-on-pts"></p>
+			<fieldset class="bx-fieldset bs-fieldset"><legend>Suite details</legend><div class="bx-field"><label class="bx-label" for="suite_title">Title</label><input type="text" name="suite_title" id="suite_title" value="' . $h($suite->get_title()) . '" /></div>
+			<div class="bx-field"><label class="bx-label" for="suite_version">Suite version</label><input type="text" name="suite_version" id="suite_version" value="' . $h($suite->get_version() == null ? '1.0.0' : $suite->get_version()) . '" /></div>
+			<div class="bx-field"><label class="bx-label" for="suite_description">Description</label><textarea name="suite_description" id="suite_description" cols="60" rows="2">' . $h($suite->get_description()) . '</textarea></div></fieldset>
+			<fieldset class="bx-fieldset bs-tests"><legend>Tests in this suite</legend><p class="bs-runs-on" id="bs-runs-on-pts"></p>
 			<div id="test_details"></div>
-			<div class="bs-suite-empty" id="bs-pts-empty">No tests yet. Use <strong>Add</strong> beside a test to put it here.</div>
-			<p class="bs-small">' . pts_web_embed::cookie_checkbox_option_helper('list_show_all_test_versions', 'Show all available test profile versions.') . '</p>
+			<div class="bs-suite-empty" id="bs-pts-empty">No tests yet. Use <strong>Add</strong> beside a test to put it here.</div></fieldset>
+			<div class="bs-small">' . phoromatic_ui::cookie_toggle('list_show_all_test_versions', 'Show all available test profile versions.') . '</div>
 			<div class="bs-save-row"><input name="submit" value="' . ($suite->get_title() != null ? 'Edit' : 'Create') . ' Suite" type="submit" class="bs-btn bs-big" /></div></form>
 			<script type="text/javascript">' . $pts_script . '</script></div>';
 		$html .= '</aside></div></div>';
 		return $html;
-	}
-	protected static function style()
-	{
-		return <<<'CSS'
-<style>
-#bs { --bs-warn-bg: #fef2f2; --bs-warn-border: #fca5a5; --bs-note-bg: #fff7ed; --bs-note-border: #fdba74; --bs-info-bg: #eff6ff; --bs-info-border: #bfdbfe; --bs-ok-bg: #f0fdf4; --bs-ok-border: #86efac; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #bs { --bs-warn-bg: #2a1618; --bs-warn-border: #7f1d1d; --bs-note-bg: #2a1d12; --bs-note-border: #9a3412; --bs-info-bg: #142033; --bs-info-border: #1e3a8a; --bs-ok-bg: #102117; --bs-ok-border: #166534; } }
-:root[data-theme="dark"] #bs { --bs-warn-bg: #2a1618; --bs-warn-border: #7f1d1d; --bs-note-bg: #2a1d12; --bs-note-border: #9a3412; --bs-info-bg: #142033; --bs-info-border: #1e3a8a; --bs-ok-bg: #102117; --bs-ok-border: #166534; }
-.bs-fc-table { border-collapse: collapse; margin: 0 0 14px; max-width: 100%; }
-.bs-fc-table th, .bs-fc-table td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--ph-border); }
-.bs-fc-warn { color: var(--ph-warn); font-size: .86em; }
-.bs-crumbs { font-size: .84em; color: var(--ph-text-muted); margin-bottom: 6px; }
-.bs-intro { max-width: 78ch; color: var(--ph-text-muted); margin: 0 0 16px; }
-.bs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.bs-callout { font-size: .9em; padding: 8px 10px; border-radius: 6px; margin: 0 0 10px; border: 1px solid #fdba74; background: #fff7ed; color: #1f2430; }
-.bs-ok { border-color: #86efac; background: #f0fdf4; }
-#bs .bs-callout { border-color: var(--bs-note-border); background: var(--bs-note-bg); color: var(--ph-text); }
-#bs .bs-callout.bs-ok { border-color: var(--bs-ok-border); background: var(--bs-ok-bg); }
-#bs .bs-callout.bs-err { border-color: var(--bs-warn-border); background: var(--bs-warn-bg); }
-#bs .bs-kind { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; background: var(--ph-bg-subtle); border: 1px solid var(--ph-border); border-radius: 6px; margin-bottom: 18px; }
-#bs .bs-seg { display: inline-flex; border: 1px solid var(--ph-border-strong); border-radius: 999px; padding: 3px; background: var(--ph-bg-elevated); flex-wrap: wrap; }
-#bs .bs-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-#bs .bs-seg label { padding: 6px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .9em; user-select: none; }
-#bs .bs-seg input:checked + label { background: var(--ph-accent); color: var(--ph-accent-contrast); }
-#bs .bs-seg input:disabled + label { cursor: not-allowed; color: var(--ph-text-muted); opacity: .6; }
-#bs .bs-seg input:focus-visible + label { outline: 3px solid var(--ph-input-focus-ring); outline-offset: 1px; }
-#bs .bs-kind-text { flex: 1 1 280px; font-size: .9em; color: var(--ph-text-muted); margin: 0; }
-#bs .bs-kind-lock { flex-basis: 100%; font-size: .86em; color: var(--ph-heading-soft); margin: 0; }
-#bs .bs-jump { display: none; margin: 0 0 10px; font-size: .9em; font-weight: 600; }
-@media (max-width: 980px) { #bs .bs-jump { display: inline-block; } }
-#bs .bs-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 22px; align-items: start; }
-@media (max-width: 980px) { #bs .bs-layout { grid-template-columns: minmax(0, 1fr); } }
-#bs .bs-searchbar { margin-bottom: 10px; }
-#bs input[type=search] { width: 100%; box-sizing: border-box; }
-#bs .bs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-#bs .bs-chip { font: inherit; font-size: .85em; font-weight: 600; padding: 4px 11px; border-radius: 999px; cursor: pointer; border: 1px solid var(--ph-border-strong); background: var(--ph-bg-elevated); color: var(--ph-text-muted); }
-#bs .bs-chip[aria-pressed="true"] { background: var(--ph-bg-subtle); color: var(--ph-text); border-color: var(--ph-link); }
-#bs .bs-chip .bs-n { font-weight: 400; margin-left: 4px; }
-#bs .bs-facets { margin-bottom: 14px; }
-#bs .bs-facet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
-#bs .bs-facet-name { font-size: .8em; font-weight: 600; color: var(--ph-text-muted); min-width: 6.5em; }
-#bs .bs-btn { font: inherit; font-size: .88em; font-weight: 600; padding: 6px 14px; border-radius: 6px; border: 0; cursor: pointer; background: var(--ph-accent); color: var(--ph-accent-contrast); }
-#bs .bs-btn:disabled { cursor: not-allowed; opacity: .45; }
-#bs .bs-btn.bs-ghost { background: transparent; color: var(--ph-text); border: 1px solid var(--ph-border-strong); font-weight: 500; }
-#bs .bs-btn.bs-link { background: transparent; color: var(--ph-link); padding: 0; font-weight: 600; }
-#bs .bs-big { font-size: .95em; padding: 8px 20px; }
-#bs .bs-group { margin-bottom: 18px; }
-#bs .bs-group-head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding-bottom: 6px; border-bottom: 1px solid var(--ph-border); }
-#bs .bs-group-head h2 { font-size: 1.02em; margin: 0; clear: none; }
-#bs .bs-muted { color: var(--ph-text-muted); font-size: .86em; }
-#bs .bs-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-start; padding: 10px 6px; border-bottom: 1px solid var(--ph-border); }
-#bs .bs-row-main { flex: 1 1 300px; min-width: 0; }
-#bs .bs-row-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
-#bs .bs-row-desc { font-size: .86em; color: var(--ph-text-muted); margin: 2px 0 0; }
-#bs .bs-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-#bs .bs-tag { font-size: .76em; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ph-border-strong); color: var(--ph-text-muted); white-space: nowrap; }
-#bs .bs-tag.bs-install { border-color: var(--bs-note-border); color: var(--ph-heading-soft); background: var(--bs-note-bg); }
-#bs .bs-tag.bs-admin { border-color: var(--bs-warn-border); color: var(--ph-warn); background: var(--bs-warn-bg); }
-#bs .bs-row-act { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; margin-left: auto; }
-#bs .bs-insuite { font-size: .8em; color: var(--ph-accent); font-weight: 600; white-space: nowrap; }
-#bs .bs-reason, #bs .bs-refuse { flex-basis: 100%; font-size: .86em; padding: 8px 10px; border-radius: 6px; margin: 0; border: 1px solid var(--bs-note-border); background: var(--bs-note-bg); }
-#bs .bs-refuse { border-color: var(--bs-warn-border); background: var(--bs-warn-bg); }
-#bs .bs-empty { padding: 24px 14px; text-align: center; border: 1px dashed var(--ph-border-strong); border-radius: 6px; color: var(--ph-text-muted); }
-#bs .bs-empty p { margin: 0 0 8px; }
-#bs .bs-cross { font-size: .88em; padding: 8px 12px; border-radius: 6px; background: var(--bs-info-bg); border: 1px solid var(--bs-info-border); margin-bottom: 14px; }
-#bs .bs-suite { border: 1px solid var(--ph-border-strong); border-radius: 10px; background: var(--ph-bg-elevated); padding: 16px; }
-#bs .bs-suite-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; margin-bottom: 10px; }
-#bs .bs-suite-head h2 { margin: 0; }
-#bs .bs-fieldset { display: grid; gap: 10px; margin-bottom: 14px; }
-#bs .bs-fieldset label { display: block; font-size: .78em; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--ph-text-muted); margin-bottom: 3px; }
-#bs .bs-fieldset input, #bs .bs-fieldset textarea { width: 100%; box-sizing: border-box; }
-#bs .bs-runs-on { font-size: .88em; margin: 0 0 8px; }
-#bs .bs-members { margin: 0 0 12px; border-top: 1px solid var(--ph-border); }
-#bs .bs-member { padding: 10px 0; border-bottom: 1px solid var(--ph-border); }
-#bs .bs-m-top { display: flex; gap: 8px; align-items: flex-start; }
-#bs .bs-m-num { font-size: .78em; font-weight: 700; color: var(--ph-text-muted); min-width: 1.4em; padding-top: 2px; }
-#bs .bs-m-name { flex: 1 1 auto; min-width: 0; }
-#bs .bs-m-name strong { display: block; }
-#bs .bs-m-btns { display: flex; gap: 4px; flex: 0 0 auto; }
-#bs .bs-m-btns button { font: inherit; font-size: .8em; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--ph-border-strong); background: transparent; color: var(--ph-text); cursor: pointer; }
-#bs .bs-m-btns button:disabled { opacity: .35; cursor: not-allowed; }
-#bs .bs-m-cfg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 10px; margin: 8px 0 0 calc(1.4em + 8px); }
-#bs .bs-m-cfg label { display: block; font-size: .76em; font-weight: 600; color: var(--ph-text-muted); margin-bottom: 2px; }
-#bs .bs-m-cfg select, #bs .bs-m-cfg input { width: 100%; box-sizing: border-box; }
-#bs .bs-m-note, #bs .bs-m-err { margin: 6px 0 0 calc(1.4em + 8px); font-size: .82em; color: var(--ph-text-muted); }
-#bs .bs-m-err { color: var(--ph-warn); font-weight: 600; }
-#bs .bs-suite-empty { padding: 18px 8px; text-align: center; color: var(--ph-text-muted); font-size: .9em; border-top: 1px solid var(--ph-border); margin-bottom: 12px; }
-#bs .bs-save-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: flex-end; }
-#bs .bs-why { flex: 1 1 160px; font-size: .84em; color: var(--ph-text-muted); }
-#bs .bs-small { font-size: .86em; }
-</style>
-CSS;
 	}
 	protected static function script()
 	{

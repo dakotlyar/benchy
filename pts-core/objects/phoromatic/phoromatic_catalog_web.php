@@ -31,7 +31,7 @@ class phoromatic_catalog_web
 	}
 	protected static function note($text, $bad = false)
 	{
-		return '<p' . ($bad ? ' style="color: #b00020;"' : '') . '><strong>' . self::h($text) . '</strong></p>';
+		return '<p' . ($bad ? ' class="bx-bad"' : '') . '><strong>' . self::h($text) . '</strong></p>';
 	}
 
 	// ---- the upload ----
@@ -149,24 +149,24 @@ class phoromatic_catalog_web
 	{
 		if(!phoromatic_catalog::grants_ready())
 		{
-			return '<h3>Who gets which catalog</h3>' . self::note('Update the database first: restart the server once on this version, then this grid appears.', true);
+			return '<h3 class="bx-h3">Who gets which catalog</h3>' . self::note('Update the database first: restart the server once on this version, then this grid appears.', true);
 		}
 		$have = phoromatic_catalog_grants::all();
 		if($have === false)
 		{
 			// (never draw boxes from a failed read: a save would turn every empty one into a revocation)
-			return '<h3>Who gets which catalog</h3>' . self::note('The grants could not be read, so the grid is not shown. Nothing was changed. Reload the page; if this stays, check the server log.', true);
+			return '<h3 class="bx-h3">Who gets which catalog</h3>' . self::note('The grants could not be read, so the grid is not shown. Nothing was changed. Reload the page; if this stays, check the server log.', true);
 		}
 		$catalogs = phoromatic_catalog_grants::catalogs();
 		$accounts = phoromatic_catalog_grants::accounts();
-		$out = '<h3>Who gets which catalog</h3><p>Every account gets the Free catalog. Any other catalog is only seen by the accounts you turn it on for. A catalog you import later starts out off for every account. Turning one off stops that account from picking its tests for new schedules, and a schedule that already has one of its tests is held and shows why. Machines keep the tests they already have.</p>';
+		$out = '<h3 class="bx-h3">Who gets which catalog</h3><p>Every account gets the Free catalog. Any other catalog is only seen by the accounts you turn it on for. A catalog you import later starts out off for every account. Turning one off stops that account from picking its tests for new schedules, and a schedule that already has one of its tests is held and shows why. Machines keep the tests they already have.</p>';
 		if(empty($accounts))
 		{
 			return $out . '<p>There are no accounts yet.</p>';
 		}
 		$out .= '<form action="?' . self::h($page) . '" method="post">' . write_token_in_form() . '<input type="hidden" name="catalog_grants" value="1" />' .
 			'<input type="hidden" name="grid_accounts" value="' . self::h(implode(',', array_keys($accounts))) . '" /><input type="hidden" name="grid_catalogs" value="' . self::h(implode(',', $catalogs)) . '" />' .
-			'<div style="overflow-x: auto;"><table><tr><th>Account</th><th>' . self::h(phoromatic_catalog::label('public')) . '</th>';
+			'<div class="bx-table-wrap" role="region" aria-label="Who gets which catalog" tabindex="0"><table class="bx-table"><tr><th>Account</th><th>' . self::h(phoromatic_catalog::label('public')) . '</th>';
 		foreach($catalogs as $c)
 		{
 			$out .= '<th>' . self::h(phoromatic_catalog::label($c, $rows)) . (self::unlisted_name($c) ? '<br /><small>' . self::h($c) . '</small>' : '') . '</th>';
@@ -192,13 +192,14 @@ class phoromatic_catalog_web
 	// ---- the section ----
 
 	// $page is the ?page the form posts back to (server_catalog, or admin_config for the root login); $message is what process_post() returned
-	public static function render_section($page, $message = '')
+	public static function render_section($page, $message = '', $with_head = true)
 	{
 		if(!phoromatic_auth::is_server_admin())
 		{
 			return '';
 		}
-		$out = '<hr /><h2 id="test-catalog">Test catalog</h2>
+		// $with_head = false on the Test catalog page, whose own heading says it (the anchor stays for links)
+		$out = ($with_head ? '<hr /><h2 id="test-catalog">Test catalog</h2>' : '<span id="test-catalog"></span>') . '
 <p>These signed tests are kept on this server. Agents fetch them from here and check the publisher\'s signature themselves, so this server can\'t change them. Every account gets the Free catalog; the grid below turns the others on for the accounts you choose.</p>';
 		if(!phoromatic_catalog::ready())
 		{
@@ -215,7 +216,7 @@ class phoromatic_catalog_web
 		{
 			$trust = null;
 		}
-		$out .= '<div style="overflow-x: auto;"><table><tr><th>Catalog</th><th>Status</th><th>Release</th><th>Signed by</th><th>Issued</th><th>Tests</th><th>Suites</th><th>Withdrawn</th></tr>';
+		$out .= '<div class="bx-table-wrap" role="region" aria-label="Catalogs" tabindex="0"><table class="bx-table"><tr><th>Catalog</th><th>Status</th><th>Release</th><th>Signed by</th><th>Issued</th><th>Tests</th><th>Suites</th><th>Withdrawn</th></tr>';
 		foreach(self::listed($rows) as $tier)
 		{
 			$name = self::h(phoromatic_catalog::label($tier, $rows));
@@ -227,7 +228,7 @@ class phoromatic_catalog_web
 			$r = $rows[$tier];
 			$s = phoromatic_catalog::tier_status($tier, $trust, $rows, (int)$state['RetiredBelow']);
 			$why = array('denied_key' => 'Not served: its key is no longer trusted', 'retired_key' => 'Not served: its key is retired', 'file_missing' => 'Not served: its file is missing or damaged', 'key_table' => 'Not served: the key table is damaged');
-			$out .= '<tr><td>' . $name . '</td><td>' . ($s['served'] ? 'Served' : '<span style="color: #b00020;">' . self::h($why[$s['why']]) . '</span>') . '</td><td>generation ' . (int)$r['Generation'] . ', ' . (int)$r['Sequence'] .
+			$out .= '<tr><td>' . $name . '</td><td>' . ($s['served'] ? 'Served' : '<span class="bx-bad">' . self::h($why[$s['why']]) . '</span>') . '</td><td>generation ' . (int)$r['Generation'] . ', ' . (int)$r['Sequence'] .
 				'</td><td>' . self::signed_by((int)$r['Generation'], (int)$state['RetiredBelow']) . '</td><td>' . self::h(substr($r['Issued'], 0, 10)) . '</td><td>' . (int)$r['TestCount'] . '</td><td>' . (int)$r['SuiteCount'] . '</td><td>' . (int)$r['RevokedCount'] . '</td></tr>';
 		}
 		$out .= '</table></div><p>Retired keys: ' . ((int)$state['RetiredBelow'] > 1 ? 'generations below ' . (int)$state['RetiredBelow'] : 'none') . '</p>';
@@ -243,14 +244,14 @@ class phoromatic_catalog_web
 		foreach(self::listed($rows) as $tier)
 		{
 			$name = self::h(phoromatic_catalog::label($tier, $rows));
-			$out .= '<h3>' . $name . ' tests</h3>';
+			$out .= '<h3 class="bx-h3">' . $name . ' tests</h3>';
 			$entries = isset($rows[$tier]) ? phoromatic_catalog::entries($tier, 'test') : array();
 			if(empty($entries))
 			{
 				$out .= '<p>None.</p>';
 				continue;
 			}
-			$out .= '<div style="overflow-x: auto;"><table><tr><th>Test</th><th>Version</th><th>Platforms</th><th>Notes</th></tr>';
+			$out .= '<div class="bx-table-wrap" role="region" aria-label="' . $name . ' tests" tabindex="0"><table class="bx-table"><tr><th>Test</th><th>Version</th><th>Platforms</th><th>Notes</th></tr>';
 			foreach($entries as $e)
 			{
 				$platforms = json_decode((string)$e['Platforms'], true);
@@ -278,7 +279,7 @@ class phoromatic_catalog_web
 		}
 		if(!empty($suites))
 		{
-			$out .= '<h3>Suites</h3><p>' . implode('<br />', $suites) . '</p>';
+			$out .= '<h3 class="bx-h3">Suites</h3><p>' . implode('<br />', $suites) . '</p>';
 		}
 		$withdrawn = array();
 		foreach(self::listed($rows) as $tier)
@@ -288,14 +289,14 @@ class phoromatic_catalog_web
 				$withdrawn[] = self::h(str_replace('@', ' ', phoromatic_catalog_sched::clean($v['Ref']))) . ' (' . self::h(self::lower_label($tier, $rows)) . '): ' . self::h(phoromatic_catalog_sched::clean($v['Reason']));
 			}
 		}
-		$out .= '<h3>Withdrawn</h3>' . (empty($withdrawn) ? '<p>None.</p>' : '<p>' . implode('<br />', $withdrawn) . '</p>');
-		$out .= '<h3>Recent catalog events</h3>';
+		$out .= '<h3 class="bx-h3">Withdrawn</h3>' . (empty($withdrawn) ? '<p>None.</p>' : '<p>' . implode('<br />', $withdrawn) . '</p>');
+		$out .= '<h3 class="bx-h3">Recent catalog events</h3>';
 		$events = array();
 		foreach(phoromatic_server_audit::catalog_rows(self::EVENTS) as $row)
 		{
 			$events[] = '<tr><td>' . self::h($row['EventTime']) . '</td><td>' . self::h(self::event_text($row)) . '</td></tr>';
 		}
-		return $out . (empty($events) ? '<p>None yet.</p>' : '<div style="overflow-x: auto;"><table>' . implode('', $events) . '</table></div>') . '<p>Everything is in the <a href="?server_audit">server audit</a>.</p>' . phoromatic_store_status::lines_html() . phoromatic_engine_web::render_section($page) . phoromatic_component_web::render_section($page);
+		return $out . (empty($events) ? '<p>None yet.</p>' : '<div class="bx-table-wrap" role="region" aria-label="Recent catalog events" tabindex="0"><table class="bx-table">' . implode('', $events) . '</table></div>') . '<p>Everything is in the <a href="?server_audit">server audit</a>.</p>' . phoromatic_store_status::lines_html() . phoromatic_engine_web::render_section($page) . phoromatic_component_web::render_section($page);
 	}
 	// "free" and "non-free" in running text; another catalog by its title as signed
 	protected static function lower_label($tier, $rows)

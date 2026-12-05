@@ -488,7 +488,7 @@ class phoromatic_catalog
 		$h = '';
 		foreach(self::notices() as $n)
 		{
-			$h .= '<p style="color: #b00020; font-weight: bold;">' . htmlspecialchars($n, ENT_QUOTES) . '</p>';
+			$h .= phoromatic_ui::message('warn', htmlspecialchars($n, ENT_QUOTES), '', null, false);
 		}
 		return $h;
 	}

@@ -42,11 +42,11 @@ class phoromatic_r_add_test_details implements pts_webui_interface
 		$name = $test_profile->get_title();
 		$description = $test_profile->get_description();
 
-		echo '<h2>' . $name . ' [' . htmlspecialchars($test_profile->get_identifier()) . '] </h2>';
-		echo '<p><em>' . $description . '</em></p>';
+		echo '<h2>' . phoromatic_ui::h($name) . ' [' . htmlspecialchars($test_profile->get_identifier()) . '] </h2>';
+		echo '<p><em>' . phoromatic_ui::h($description) . '</em></p>';
 		if(!empty($supported_os = $test_profile->get_supported_platforms()))
 		{
-			echo '<p>This test is supported on <strong>' . implode(', ', $supported_os) . '</strong>.</p>';
+			echo '<p>This test is supported on <strong>' . implode(', ', array_map('phoromatic_ui::h', $supported_os)) . '</strong>.</p>';
 		}
 		echo '<p>More information on this test can be found via <a href="?tests/' . htmlspecialchars($test_profile->get_identifier()) . '">the test profile page</a> or <a target="_blank" href="http://openbenchmarking.org/test/' . htmlspecialchars($test_profile->get_identifier()) . '">OpenBenchmarking.org</a>.</p>';
 
@@ -73,7 +73,7 @@ class phoromatic_r_add_test_details implements pts_webui_interface
 				else
 					$test_prefix = "test_option_" . $_GET['tp'] . "_";
 
-				echo '<p id="' . $test_prefix . $o->get_identifier() . '_name">' . $o->get_name() . '</p>';
+				echo '<p id="' . $test_prefix . $o->get_identifier() . '_name">' . phoromatic_ui::h($o->get_name()) . '</p>';
 
 				if($option_count == 0)
 				{
@@ -82,12 +82,12 @@ class phoromatic_r_add_test_details implements pts_webui_interface
 				}
 				else
 				{
-					echo '<input name="' . $test_prefix . $o->get_identifier() . '_selected" id="' . $test_prefix . $o->get_identifier() . '_selected" type="hidden" value="' . $o->get_name() . ': ' . $o->get_option_name(0) . '" />';
+					echo '<input name="' . $test_prefix . $o->get_identifier() . '_selected" id="' . $test_prefix . $o->get_identifier() . '_selected" type="hidden" value="' . phoromatic_ui::h($o->get_name() . ': ' . $o->get_option_name(0)) . '" />';
 					echo '<p><select name="' . $test_prefix . $o->get_identifier() . '" id="' . $test_prefix . $o->get_identifier() . '" onChange="phoromatic_test_select_update_selected_name(this);">';
 
 					for($j = 0; $j < $option_count; $j++)
 					{
-						echo '<option value="' . $o->format_option_value_from_input($o->get_option_value($j)) . '">' . $o->get_option_name($j) . '</option>';
+						echo '<option value="' . phoromatic_ui::h($o->format_option_value_from_input($o->get_option_value($j))) . '">' . phoromatic_ui::h($o->get_option_name($j)) . '</option>';
 					}
 
 					echo '</select></p>';

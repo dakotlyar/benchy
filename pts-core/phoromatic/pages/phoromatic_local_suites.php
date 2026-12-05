@@ -37,7 +37,9 @@ class phoromatic_local_suites implements pts_webui_interface
 	public static function render_page_process($PATH)
 	{
 		$suite_dir = phoromatic_server::phoromatic_account_suite_path($_SESSION['AccountID']);
-		$main = '<h1>Local Suites</h1><p>These are test suites created by you or another account within your group. Suites are an easy collection of test profiles. New suites can be trivially made via the <a href="/?build_suite">build suite</a> page.</p>';
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$notes = '';
+		$cards = '';
 
 		if(!PHOROMATIC_USER_IS_VIEWER && isset($PATH[0]) && $PATH[0] == 'delete' && phoromatic_post_allowed())
 		{
@@ -46,7 +48,7 @@ class phoromatic_local_suites implements pts_webui_interface
 				// each name becomes a folder name: decoded, then checked
 				if(($id = phoromatic_tenant_path::uri_segment($raw_id, 255)) !== false && is_file($suite_dir . $id . '/suite-definition.xml'))
 				{
-					$main .= '<p><strong>Deleting:</strong> ' . htmlspecialchars($id) . '</p>';
+					$notes .= phoromatic_ui::message('ok', '<strong>Deleting:</strong> ' . $h($id), '', null, true);
 					unlink($suite_dir . $id . '/suite-definition.xml');
 					pts_file_io::delete($suite_dir . $id, null, true);
 				}
@@ -57,7 +59,7 @@ class phoromatic_local_suites implements pts_webui_interface
 		if(!PHOROMATIC_USER_IS_VIEWER && isset($PATH[0]) && $PATH[0] == 'delete-native' && isset($PATH[1]) && ctype_digit($PATH[1]) && phoromatic_post_allowed())
 		{
 			$e = phoromatic_native_suites::delete($_SESSION['AccountID'], (int)$PATH[1], phoromatic_native_admin::actor_of());
-			$main .= $e === null ? '<p><strong>Deleted native suite ' . (int)$PATH[1] . '.</strong></p>' : '<p style="color: red;"><strong>' . htmlspecialchars($e) . '</strong></p>';
+			$notes .= $e === null ? phoromatic_ui::message('ok', '<strong>Deleted native suite ' . (int)$PATH[1] . '.</strong>', '', null, true) : phoromatic_ui::message('error', '<strong>' . $h($e) . '</strong>', '', null, true);
 		}
 		// The native suites (catalog tests, built-in and repository tests), kept in the database rather than as files; they run on systems with the native engine
 		if(phoromatic_native_suites::ready())
@@ -68,32 +70,32 @@ class phoromatic_local_suites implements pts_webui_interface
 				$suite_count++;
 				$members = phoromatic_native_suites::members($_SESSION['AccountID'], (int)$ns['SuiteID']);
 				$used = phoromatic_native_suites::used_by($_SESSION['AccountID'], (int)$ns['SuiteID']);
-				$main .= '<a name="native-' . (int)$ns['SuiteID'] . '"></a><h1>' . pts_strings::sanitize($ns['Title']) . ' [native suite ' . (int)$ns['SuiteID'] . ']</h1>';
-				$main .= '<p><strong>Engine:</strong> Native &middot; revision ' . (int)$ns['Revision'] . ' &middot; ' . count($members) . ' test' . (count($members) == 1 ? '' : 's') . ' &middot; ' .
-					htmlspecialchars(phoromatic_native_suites::platform_text(phoromatic_native_suites::suite_platforms($offer, array_map(function($x) { return array('ref' => $x['Ref'], 'version' => $x['Version']); }, $members)))) . '</p>';
+				$cards .= '<section class="bx-card bx-suite" aria-labelledby="native-h-' . (int)$ns['SuiteID'] . '"><a name="native-' . (int)$ns['SuiteID'] . '"></a><div class="bx-card__head"><h2 class="bx-h2" id="native-h-' . (int)$ns['SuiteID'] . '">' . $h($ns['Title']) . ' [native suite ' . (int)$ns['SuiteID'] . ']</h2>' . phoromatic_ui::pill('info', 'Native', true) . '</div>';
+				$cards .= '<p><strong>Engine:</strong> Native &middot; revision ' . (int)$ns['Revision'] . ' &middot; ' . count($members) . ' test' . (count($members) == 1 ? '' : 's') . ' &middot; ' .
+					$h(phoromatic_native_suites::platform_text(phoromatic_native_suites::suite_platforms($offer, array_map(function($x) { return array('ref' => $x['Ref'], 'version' => $x['Version']); }, $members)))) . '</p>';
 				if(trim((string)$ns['Description']) !== '')
 				{
-					$main .= '<p><em>' . pts_strings::sanitize($ns['Description']) . '</em></p>';
+					$cards .= '<p><em>' . $h($ns['Description']) . '</em></p>';
 				}
 				$phrases = phoromatic_native_suites::admin_phrases($_SESSION['AccountID'], $offer, $members);
 				if(!empty($phrases))
 				{
-					$main .= '<p><strong>Administrator rights:</strong> ' . htmlspecialchars(implode('; ', $phrases), ENT_QUOTES) . '. ' . htmlspecialchars((string)phoromatic_native_suites::confirmation_text($_SESSION['AccountID'], phoromatic_native_suites::get($_SESSION['AccountID'], (int)$ns['SuiteID'])), ENT_QUOTES) . '</p>';
+					$cards .= phoromatic_ui::message('warn', '<strong>Administrator rights:</strong> ' . $h(implode('; ', $phrases)) . '. ' . $h((string)phoromatic_native_suites::confirmation_text($_SESSION['AccountID'], phoromatic_native_suites::get($_SESSION['AccountID'], (int)$ns['SuiteID']))), '', null, false);
 				}
-				$main .= '<p>' . (empty($used) ? 'Not used by any schedule.' : 'Used by ' . htmlspecialchars(implode(', ', array_values($used))) . '.') . '</p>';
+				$cards .= '<p class="bx-muted">' . (empty($used) ? 'Not used by any schedule.' : 'Used by ' . $h(implode(', ', array_values($used))) . '.') . '</p>';
 				if(!PHOROMATIC_USER_IS_VIEWER)
 				{
-					$main .= '<p><a href="?build_suite/native/' . (int)$ns['SuiteID'] . '">Edit Suite</a> - ' . phoromatic_post_button('?local_suites/delete-native/' . (int)$ns['SuiteID'], 'Delete Suite') . '</p>';
+					$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/native/' . (int)$ns['SuiteID'] . '">Edit Suite</a>' . phoromatic_post_button('?local_suites/delete-native/' . (int)$ns['SuiteID'], 'Delete Suite') . '</div>';
 				}
-				$main .= '<div style="max-height: 400px; width: 80%; overflow-y: scroll;">';
+				$cards .= '<details class="bx-suite__tests"><summary>Tests in this suite <span class="bx-count">' . count($members) . '</span></summary><div class="bx-suite__list">';
 				foreach($members as $m)
 				{
 					$labels = phoromatic_catalog::ready() ? phoromatic_catalog_sched::labels($_SESSION['AccountID'], $m['Ref'], $m['Version']) : array('known' => false);
 					$opts = phoromatic_native_suites::options_text($offer, $m['Ref'], $m['Version'], $m['OptionsJSON']);
-					$main .= '<h3>' . htmlspecialchars(phoromatic_native_suites::title_of($offer, $m['Ref'])) . ' [' . htmlspecialchars($m['Ref']) . ']</h3><p>' . ($m['Version'] !== null ? 'Pinned to ' . htmlspecialchars($m['Version']) : 'Not pinned') .
-						($labels['known'] ? ' - ' . htmlspecialchars($labels['tier']) : '') . ($opts !== '' ? ' - ' . htmlspecialchars($opts) : '') . '</p>';
+					$cards .= '<h3>' . $h(phoromatic_native_suites::title_of($offer, $m['Ref'])) . ' [' . $h($m['Ref']) . ']</h3><p class="bx-muted">' . ($m['Version'] !== null ? 'Pinned to ' . $h($m['Version']) : 'Not pinned') .
+						($labels['known'] ? ' - ' . $h($labels['tier']) : '') . ($opts !== '' ? ' - ' . $h($opts) : '') . '</p>';
 				}
-				$main .= '</div><hr />';
+				$cards .= '</div></details></section>';
 			}
 		}
 		foreach(pts_file_io::glob($suite_dir . '*/suite-definition.xml') as $xml_path)
@@ -102,29 +104,34 @@ class phoromatic_local_suites implements pts_webui_interface
 			$id = basename(dirname($xml_path));
 			$test_suite = new pts_test_suite($xml_path);
 
-			$main .= '<a name="' . $id . '"></a><h1>' . pts_strings::sanitize($test_suite->get_title()) . ' [' . $id . ']</h1>';
-			$main .= '<p><strong>Engine:</strong> Phoronix</p><p><strong>' . pts_strings::sanitize($test_suite->get_maintainer()) . '</strong></p>';
-			$main .= '<p><em>' . pts_strings::sanitize($test_suite->get_description()) . '</em></p>';
+			$cards .= '<section class="bx-card bx-suite" aria-labelledby="pts-h-' . $h(md5($id)) . '"><a name="' . $h($id) . '"></a><div class="bx-card__head"><h2 class="bx-h2" id="pts-h-' . $h(md5($id)) . '">' . $h($test_suite->get_title()) . ' [' . $h($id) . ']</h2>' . phoromatic_ui::pill('neutral', 'Phoronix', true) . '</div>';
+			$cards .= '<p><strong>Engine:</strong> Phoronix</p><p><strong>' . $h($test_suite->get_maintainer()) . '</strong></p>';
+			$cards .= '<p><em>' . $h($test_suite->get_description()) . '</em></p>';
 			if(!PHOROMATIC_USER_IS_VIEWER)
 			{
-				$main .= '<p><a href="?build_suite/' . $id . '">Edit Suite</a> - ' . phoromatic_post_button('?local_suites/delete/' . $id, 'Delete Suite') . '</p>';
+				$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/' . rawurlencode($id) . '">Edit Suite</a>' . phoromatic_post_button('?local_suites/delete/' . rawurlencode($id), 'Delete Suite') . '</div>';
 			}
-			$main .= '<div style="max-height: 400px; width: 80%; overflow-y: scroll;">';
 			$test_suite->sort_contained_tests();
-			foreach($test_suite->get_contained_test_result_objects() as $tro)
+			$tros = $test_suite->get_contained_test_result_objects();
+			$cards .= '<details class="bx-suite__tests"><summary>Tests in this suite <span class="bx-count">' . count($tros) . '</span></summary><div class="bx-suite__list">';
+			foreach($tros as $tro)
 			{
-				$main .= '<h3>' . $tro->test_profile->get_title() . ' [' . $tro->test_profile->get_identifier() . ']</h3>';
-				$main .= '<p>' . $tro->get_arguments_description() . '</p>';
+				$cards .= '<h3>' . $h($tro->test_profile->get_title()) . ' [' . $h($tro->test_profile->get_identifier()) . ']</h3>';
+				$cards .= '<p class="bx-muted">' . $h($tro->get_arguments_description()) . '</p>';
 			}
-			$main .= '</div>';
-			$main .= '<hr />';
+			$cards .= '</div></details></section>';
 		}
 
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Local suites</h1><p class="bx-lede">These are test suites created by you or another account within your group. Suites are an easy collection of test profiles. New suites can be trivially made via the <a href="/?build_suite">build suite</a> page.</p></div>' .
+			(PHOROMATIC_USER_IS_VIEWER ? '' : '<div class="bx-actions"><a class="bx-btn bx-btn--primary" href="/?build_suite">Build a suite</a></div>') . '</div>' . $notes;
 		if($suite_count == 0)
-			$main .= '<h1>No Test Suites Found</h1>';
+		{
+			$main .= '<div class="bx-empty"><p class="bx-empty__title">No Test Suites Found</p><p>A suite saves a set of tests and their settings under one name, so a schedule can run them together.</p>' .
+				(PHOROMATIC_USER_IS_VIEWER ? '' : '<p><a class="bx-btn bx-btn--primary" href="/?build_suite">Build a suite</a></p>') . '</div>';
+		}
 
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main . $cards);
 		echo phoromatic_webui_footer();
 	}
 }
