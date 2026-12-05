@@ -345,16 +345,15 @@ class phoromatic_status
 		}
 		return $out;
 	}
-	// The rows the ?results list is drawn from, as a WHERE on phoromatic_results with :a bound to the account. The list (phoromatic_results.php)
+	// The rows the ?results list is drawn from: WHERE AccountID = :a. The list (phoromatic_results.php)
 	// filters on AccountID alone in SQL (its date range and limit are applied in PHP while listing, and it has no DisplayStatus test, so
-	// results with DisplayStatus 0 are listed and therefore counted), and every count and MAX of the Results band uses this same text.
-	const RESULTS_WHERE = 'AccountID = :a';
+	// results with DisplayStatus 0 are listed and therefore counted), and every count and MAX below (written out in each query so the SQL lint can read it) uses that same WHERE.
 	// The Results band for $account_id: today (since local midnight), last_7_days (the last 7 x 24 hours), in_progress (InProgress = 1),
 	// last_upload (the newest UploadTime as stored, or null) and last_upload_age (seconds, or null when there is none)
 	public static function results($account_id, $now = null)
 	{
 		$now = $now === null ? time() : (int)$now;
-		$stmt = phoromatic_server::$db->prepare('SELECT SUM(UploadTime >= :today) AS Today, SUM(UploadTime >= :week) AS Week, SUM(InProgress = 1) AS Running, MAX(UploadTime) AS Newest FROM phoromatic_results WHERE ' . self::RESULTS_WHERE);
+		$stmt = phoromatic_server::$db->prepare('SELECT SUM(UploadTime >= :today) AS Today, SUM(UploadTime >= :week) AS Week, SUM(InProgress = 1) AS Running, MAX(UploadTime) AS Newest FROM phoromatic_results WHERE AccountID = :a');
 		$stmt->bindValue(':a', $account_id);
 		$stmt->bindValue(':today', date('Y-m-d 00:00:00', $now));
 		$stmt->bindValue(':week', date('Y-m-d H:i:s', $now - 604800));
@@ -395,7 +394,7 @@ class phoromatic_status
 		}
 
 		$last = array();
-		$stmt = phoromatic_server::$db->prepare('SELECT ScheduleID, MAX(UploadTime) AS T, PPRID FROM phoromatic_results WHERE ' . self::RESULTS_WHERE . ' GROUP BY ScheduleID');
+		$stmt = phoromatic_server::$db->prepare('SELECT ScheduleID, MAX(UploadTime) AS T, PPRID FROM phoromatic_results WHERE AccountID = :a GROUP BY ScheduleID');
 		$stmt->bindValue(':a', $account_id);
 		$result = $stmt->execute();
 		while($result && $r = $result->fetchArray(SQLITE3_ASSOC))
