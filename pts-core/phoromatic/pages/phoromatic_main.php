@@ -196,7 +196,7 @@ class phoromatic_main implements pts_webui_interface
 		}
 		$out .= '</section></div></div>';
 
-		echo '<div id="pts_phoromatic_main_area">' . $out . '</div>';
+		echo '<div class="bx-page">' . $out . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

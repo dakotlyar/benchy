@@ -1888,3 +1888,8 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 .bx-tile__link, .bx-tile__note, .bx-tile__foot { margin: 4px 0 0; font-size: 12px; color: var(--ph-text-muted); }
 .bx-tile__ip { margin: 4px 0 0; font-size: 12px; color: var(--ph-text-muted); }
 .bx-tile--bad { border-color: var(--ph-bad-edge); }
+a.bx-btn, a.bx-btn:visited { color: var(--ph-text); }
+a.bx-btn--primary, a.bx-btn--primary:visited, a.bx-btn--primary:hover { color: var(--ph-accent-ink); }
+a.bx-btn--danger, a.bx-btn--danger:visited, a.bx-btn--danger:hover { color: var(--ph-danger-ink); }
+.bx-tile__title a, .bx-tile__title a:visited { color: var(--ph-text); }
+.bx-list a strong, .bx-table td > a strong { font-weight: 600; }
