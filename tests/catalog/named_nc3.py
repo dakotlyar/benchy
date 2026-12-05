@@ -319,7 +319,7 @@ def page():
     admin = tn.Browser().login('nc3admin')
     html = se.flat(admin.get('/?server_catalog')[2])
     check('the Catalogs page lists the catalogs by label: Free, Non-free, the title Games, and extras by its name', all(x in html for x in ('<td>Free</td><td>Served</td>', '<td>Non-free</td><td>Served</td>', '<td>Games</td><td>Served</td>', '<td>extras</td><td>Served</td>')), html[html.find('Test catalog'):][:1500])
-    check('  and a test list for each', all(x in html for x in ('<h3>Free tests</h3>', '<h3>Non-free tests</h3>', '<h3>Games tests</h3>', '<h3>extras tests</h3>')) and '<td>benchy/game</td>' in html)
+    check('  and a test list for each', all(x in html for x in ('<h3 class="bx-h3">Free tests</h3>', '<h3 class="bx-h3">Non-free tests</h3>', '<h3 class="bx-h3">Games tests</h3>', '<h3 class="bx-h3">extras tests</h3>')) and '<td>benchy/game</td>' in html)
     check('the grid is there with its plain words', 'Who gets which catalog' in html and 'Every account gets the Free catalog' in html and 'A catalog you import later starts out off for every account' in html)
     grid = html[html.find('Who gets which catalog'):]
     check('Free is a checked, disabled box in every row; a granted catalog is checked', grid.count('checked="checked" disabled="disabled"') == 3 and 'name="grant[%s][gaming]" value="1" checked="checked"' % A in grid,
