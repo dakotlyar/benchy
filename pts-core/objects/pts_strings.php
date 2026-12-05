@@ -765,6 +765,19 @@ class pts_strings
 		$count = preg_match_all('/./us', $string);
 		return $count === false ? strlen($string) : $count;
 	}
+	public static function char_prefix($string, $max)
+	{
+		// The first $max characters of a UTF-8 string, never splitting a multi-byte sequence (the same mbstring fallback as char_length).
+		if(function_exists('mb_substr'))
+		{
+			return mb_substr($string, 0, $max, 'UTF-8');
+		}
+		if(preg_match('/^.{0,' . (int)$max . '}/us', $string, $m) === 1)
+		{
+			return $m[0];
+		}
+		return substr($string, 0, $max);
+	}
 	public static function lower_case($string)
 	{
 		// Lower case for comparing names. Without mbstring only A-Z are folded (so two names that differ only in the case of an accented letter

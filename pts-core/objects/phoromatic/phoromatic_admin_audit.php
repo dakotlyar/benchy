@@ -240,8 +240,8 @@ class phoromatic_admin_audit
 				$v = '';
 			}
 			$full = (string)$v;
-			$cut = mb_strlen($full, 'UTF-8') > $max;
-			$lines[] = array((string)$k, $full, $cut ? mb_substr($full, 0, $max, 'UTF-8') : $full, $cut);
+			$cut = pts_strings::char_length($full) > $max;
+			$lines[] = array((string)$k, $full, $cut ? pts_strings::char_prefix($full, $max) : $full, $cut);
 		}
 		return $lines;
 	}
