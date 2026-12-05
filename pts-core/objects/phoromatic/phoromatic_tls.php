@@ -960,10 +960,10 @@ class phoromatic_tls
 	// The limits the launcher gives the PHP web server (-d post_max_size / upload_max_filesize / memory_limit): a native agent may upload
 	// a 16 MiB result, and a 4 MiB events part with it. Caddy's body limit is derived from the same value.
 	const WEB_POST_MAX = '24M';
-	// The administrator's bundle upload (the Test catalog page, ?server_catalog and ?admin_config) may be as big as a bundle (components bundle 4 is 51 MB; the stores
+	// The administrator's bundle upload (the Test catalog page, ?server_catalog, ?admin_config and the server-update upload ?r_server_update; a server-update bundle is about 34 MB) may be as big as a bundle (components bundle 4 is 51 MB; the stores
 	// take 128 MiB). PHP has one limit for the whole process, so PHP gets this one and Caddy keeps WEB_POST_MAX for every other route (caddy_config)
 	const WEB_BUNDLE_MAX = '130M';
-	const BUNDLE_PAGES = array('server_catalog', 'admin_config');
+	const BUNDLE_PAGES = array('server_catalog', 'admin_config', 'r_server_update');
 	const WEB_MEMORY_LIMIT = '256M';
 	public static function web_php_limits()
 	{
@@ -1014,7 +1014,7 @@ class phoromatic_tls
 				break;
 			}
 		}
-		// the bundle upload pages (POST, ?server_catalog or ?admin_config) get the bigger body limit; every other request keeps the small one.
+		// the bundle upload pages (POST, ?server_catalog, ?admin_config or ?r_server_update) get the bigger body limit; every other request keeps the small one.
 		// One route per page: Caddy ANDs the keys of one query matcher, so a single matcher naming both pages would match neither.
 		$https_routes = array();
 		foreach(self::BUNDLE_PAGES as $page)
