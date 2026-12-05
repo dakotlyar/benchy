@@ -848,7 +848,7 @@ check Dave's signature themselves, so this server can't change them.
  benchy/example 1.2.0 (non-free): Plain text for an admin.
 
  Recent catalog events (from the server audit)
- 2026-11-20 15:02  dave (web) imported the free tier, generation 1 sequence 3 (was 2): 1 test added
+ 2026-11-20 15:02  admin (web) imported the free tier, generation 1 sequence 3 (was 2): 1 test added
  2026-11-20 14:10  package import at start: refused (license_tier): the free catalog lists ...
 ```
 

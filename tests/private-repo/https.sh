@@ -448,6 +448,8 @@ code=$(post27 '/?server_catalog&x'); check "B2. ...the bundle key first, an ordi
 code=$(post27 '/?server_catalog=1'); check "B2. ...a bundle key given a value: /?server_catalog=1 (got $code)" test "$code" = 413
 code=$(post27 '/?r_server_update&admin_config'); check "B2. ...a bundle key of another page: /?r_server_update&admin_config (got $code)" test "$code" = 413
 code=$(post27 '/'); check "B2. ...no query at all (got $code)" test "$code" = 413
+code=$(docker exec "$HSRV" curl -sk --http1.1 -m 60 -o /dev/null -w '%{http_code}' -X POST -H 'Transfer-Encoding: chunked' --data-binary @/tmp/body27m "https://127.0.0.1:39443/?server_tenants"); check "B2. ...a chunked body with no Content-Length is counted by bytes received (got $code)" test "$code" = 413
+code=$(post27 '/?server%5Fcatalog'); check "B2. ...a percent-encoded bundle key is not decoded by the matcher: /?server%5Fcatalog (got $code)" test "$code" = 413
 for pg in server_catalog admin_config r_server_update; do
 	code=$(post27 "/?$pg")
 	check "B2. /?$pg still takes a body above 24M (not 413, got $code)" bash -c "[ -n '$code' ] && [ '$code' != 000 ] && [ '$code' != 413 ]"

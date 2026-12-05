@@ -175,21 +175,21 @@ check "T3 nothing was created: no settings folder" not_ok a "test -e /var/lib/ph
 check "T3 ...no database" not_ok a "test -e /var/lib/phoromatic/storage/phoromatic.db"
 check "T3 nothing was enabled" not_ok a "systemctl is-enabled phoromatic-server"
 check "T3 ...or started" not_ok a "systemctl is-active phoromatic-server"
-for bad in "--admin-user ab --admin-email d@example.com" "--admin-user dave1 --admin-email not-an-email" "--admin-user admin --admin-email d@example.com" "--admin-user dave!1 --admin-email d@example.com"; do
+for bad in "--admin-user ab --admin-email d@example.com" "--admin-user admin1 --admin-email not-an-email" "--admin-user admin --admin-email d@example.com" "--admin-user admin!1 --admin-email d@example.com"; do
 	out=$(setup a --yes --names srv.example.test $bad --admin-password-file /root/pw </dev/null; echo "rc=$?")
 	check "T3 bad first-account answer ($bad) is exit 2 before anything changes" all_of "$out" "rc=2" "Nothing was changed"
 done
 x a "printf 'abc\n' > /root/shortpw"
-out=$(setup a --yes --names srv.example.test --admin-user dave1 --admin-email d@example.com --admin-password-file /root/shortpw </dev/null; echo "rc=$?")
+out=$(setup a --yes --names srv.example.test --admin-user admin1 --admin-email d@example.com --admin-password-file /root/shortpw </dev/null; echo "rc=$?")
 check "T3 a password under six characters is exit 2, in the script's own words" all_of "$out" "rc=2" "at least six characters"
-out=$(setup a --yes --names srv.example.test --https-port 70000 --admin-user dave1 --admin-email d@example.com --admin-password-file /root/pw </dev/null; echo "rc=$?")
+out=$(setup a --yes --names srv.example.test --https-port 70000 --admin-user admin1 --admin-email d@example.com --admin-password-file /root/pw </dev/null; echo "rc=$?")
 check "T3 an out-of-range --https-port is exit 2" all_of "$out" "rc=2" "--https-port"
 check "T3 ...still nothing was created" not_ok a "test -e /var/lib/phoromatic/.benchy"
 out=$(setup a --yes --names srv.example.test </dev/null; echo "rc=$?")
 check "T3 a missing first account is also exit 2, and the message names the flags" all_of "$out" "rc=2" "--admin-user" "--admin-password-file"
 
 echo "== T2. setup, non-interactive"
-out=$(XT=400 setup a --names SRV.example.test,10.0.0.5,srv.example.test --admin-user dave1 --admin-email dave@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
+out=$(XT=400 setup a --names SRV.example.test,10.0.0.5,srv.example.test --admin-user admin1 --admin-email admin@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
 echo "$out" | tail -32 | sed 's/^/        > /'
 check "T2 setup exits 0" contains "rc=0" "$out"
 check "T2 the service is active" prop_eq a ActiveState active
@@ -203,7 +203,7 @@ out=$(register_try a intruder1)
 check "T2 registering through the web is refused: the closed message, no Account Created" all_of "$out" "Account creation is closed"
 check "T2 ...no confirmation page" not_contains "Account Created" "$out"
 check "T2 ...and no such user exists" equals "$(user_count a intruder1)" 0
-check "T2 the account made by the script can log in" contains "Log-In Successful" "$(login a dave1 $PW)"
+check "T2 the account made by the script can log in" contains "Log-In Successful" "$(login a admin1 $PW)"
 check "T2 server-info labels a hand-start port as not used by the service" contains "not used by the service" "$(sb a server-info)"
 log=$(journal a 300)
 check "T2 the start-up block names the settings file" contains "Configuration file: /var/lib/phoromatic/.benchy/user-config.xml" "$log"
@@ -221,7 +221,7 @@ HASH_A=$(state_hash a)
 PID_A=$(prop a ExecMainPID)
 
 echo "== T4. setup run twice"
-out=$(XT=400 setup a --names SRV.example.test,10.0.0.5,srv.example.test --admin-user dave1 --admin-email dave@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
+out=$(XT=400 setup a --names SRV.example.test,10.0.0.5,srv.example.test --admin-user admin1 --admin-email admin@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
 check "T4 the second run exits 0" contains "rc=0" "$out"
 check "T4 it changed nothing: same settings, same CA files" equals "$(state_hash a)" "$HASH_A"
 check "T4 same CA fingerprint" equals "$(fp a)" "$FP_A"
@@ -241,7 +241,7 @@ check "T5 settings and CA are byte-identical after a reinstall" equals "$(state_
 check "T5 same fingerprint" equals "$(fp a)" "$FP_A"
 check "T5 the service is still running, still enabled..." all_of "$(prop a ActiveState) $(prop a UnitFileState)" "active" "enabled"
 check "T5 ...and was not restarted" equals "$(prop a ExecMainPID)" "$PID_A"
-check "T5 the account still logs in" contains "Log-In Successful" "$(login a dave1 $PW)"
+check "T5 the account still logs in" contains "Log-In Successful" "$(login a admin1 $PW)"
 
 echo "== T21. 0.9.9 server changes: a mode-only change, a backup restored as root, systemd as the supervisor, mail, /etc/benchy.xml"
 PID_A=$(prop a ExecMainPID)
@@ -355,7 +355,7 @@ out=$(XT=400 setup a --yes </dev/null; echo "rc=$?")
 check "T9 reinstall + setup with no flags exits 0..." contains "rc=0" "$out"
 check "T9 ...and brings back the same server: same CA fingerprint" equals "$(fp a)" "$FP_A"
 check "T9 ...HTTPS answers" equals "$(https_status a)" 200
-check "T9 ...and the account logs in" contains "Log-In Successful" "$(login a dave1 $PW)"
+check "T9 ...and the account logs in" contains "Log-In Successful" "$(login a admin1 $PW)"
 
 echo "== T10. purge deletes the data (and says so)"
 out=$(x a "DEBIAN_FRONTEND=noninteractive apt-get purge -y benchy-server 2>&1 | tail -8")
@@ -364,18 +364,18 @@ check "T10 /var/lib/phoromatic is gone" not_ok a "test -e /var/lib/phoromatic"
 check "T10 the system user is kept" ok a "getent passwd phoromatic"
 check "T10 the service is not running" not_ok a "systemctl is-active phoromatic-server"
 x a "$APT $SDEB >/dev/null 2>&1"
-out=$(XT=400 setup a --names srv.example.test --admin-user dave2 --admin-email dave@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
+out=$(XT=400 setup a --names srv.example.test --admin-user admin2 --admin-email admin@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
 check "T10 reinstall + setup makes a brand-new server" contains "rc=0" "$out"
 NEW_FP=$(fp a)
 check "T10 ...with a new CA (a different fingerprint)" test -n "$NEW_FP" -a "$NEW_FP" != "$FP_A"
-check "T10 ...the old account is gone" equals "$(user_count a dave1)" 0
-check "T10 ...and the new one is there" equals "$(user_count a dave2)" 1
+check "T10 ...the old account is gone" equals "$(user_count a admin1)" 0
+check "T10 ...and the new one is there" equals "$(user_count a admin2)" 1
 $PM rm -f -t 2 "$RUN-a" >/dev/null 2>&1
 
 echo "== T13 and T8. --http-mode off; a refusal shows as failed with status 78"
 start_ct b || exit 2
 x b "printf '%s\n' '$PW' > /root/pw; $APT $BDEB $SDEB >/dev/null 2>&1"
-out=$(XT=400 setup b --names srv.example.test --http-mode off --admin-user dave1 --admin-email dave@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
+out=$(XT=400 setup b --names srv.example.test --http-mode off --admin-user admin1 --admin-email admin@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
 check "T13 setup --http-mode off exits 0" contains "rc=0" "$out"
 check "T13 HTTPS listens on 39443..." ok b "ss -ltn | grep -q ':39443 '"
 check "T13 ...and nothing listens on 39080" not_ok b "ss -ltn | grep -q ':39080 '"
@@ -501,14 +501,14 @@ fi
 echo "== T17. storage path rules, and a database in Benchy's default folder"
 start_ct h || exit 2
 x h "printf '%s\n' '$PW' > /root/pw; $APT $BDEB $SDEB >/dev/null 2>&1; mkdir -p /srv/nope"
-out=$(setup h --yes --names srv.example.test --storage-path /srv/nope/data --admin-user dave1 --admin-email d@example.com --admin-password-file /root/pw </dev/null; echo "rc=$?")
+out=$(setup h --yes --names srv.example.test --storage-path /srv/nope/data --admin-user admin1 --admin-email d@example.com --admin-password-file /root/pw </dev/null; echo "rc=$?")
 check "T17 a --storage-path the service user cannot write to is refused, with the reason" all_of "$out" "rc=1" "cannot write to /srv/nope" "chown phoromatic"
 check "T17 ...and nothing was changed" not_ok h "test -e /var/lib/phoromatic/.benchy"
 sb h server-init >/dev/null
 check "T17 (setup of the scene) a database now exists in Benchy's default folder" ok h "test -f /var/lib/phoromatic/.benchy/phoromatic/phoromatic.db"
-out=$(setup h --yes --names srv.example.test --admin-user dave1 --admin-email d@example.com --admin-password-file /root/pw </dev/null; echo "rc=$?")
+out=$(setup h --yes --names srv.example.test --admin-user admin1 --admin-email d@example.com --admin-password-file /root/pw </dev/null; echo "rc=$?")
 check "T17 setup refuses to start a second, empty server beside it, and says how to keep the old one" all_of "$out" "rc=1" "already a database at /var/lib/phoromatic/.benchy/phoromatic/phoromatic.db" "--storage-path /var/lib/phoromatic/.benchy/phoromatic/"
-out=$(XT=400 setup h --yes --names srv.example.test --storage-path /var/lib/phoromatic/.benchy/phoromatic/ --admin-user dave1 --admin-email d@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz </dev/null; echo "rc=$?")
+out=$(XT=400 setup h --yes --names srv.example.test --storage-path /var/lib/phoromatic/.benchy/phoromatic/ --admin-user admin1 --admin-email d@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz </dev/null; echo "rc=$?")
 check "T17 with --storage-path naming that folder, setup keeps using it" contains "rc=0" "$out"
 check "T17 ...the server reports that storage" contains "Storage: /var/lib/phoromatic/.benchy/phoromatic/" "$(sb h server-info)"
 $PM rm -f -t 2 "$RUN-h" >/dev/null 2>&1
@@ -516,7 +516,7 @@ $PM rm -f -t 2 "$RUN-h" >/dev/null 2>&1
 echo "== T19 and T20. a restored database in the default storage; an existing server moved to a new empty --storage-path"
 start_ct k || exit 2
 x k "printf '%s\n' '$PW' > /root/pw; $APT $BDEB $SDEB >/dev/null 2>&1"
-out=$(XT=400 setup k --names srv.example.test --admin-user dave1 --admin-email dave@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
+out=$(XT=400 setup k --names srv.example.test --admin-user admin1 --admin-email admin@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz --yes </dev/null; echo "rc=$?")
 check "T19 (scene) a first server is set up" contains "rc=0" "$out"
 FP_K=$(fp k)
 x k "systemctl disable --now phoromatic-server >/dev/null 2>&1; rm -rf /var/lib/phoromatic/.benchy"
@@ -525,12 +525,12 @@ echo "$out" | tail -14 | sed 's/^/        > /'
 check "T19 a database restored into the default storage, with fresh settings: setup exits 0 without asking for an account" contains "rc=0" "$out"
 check "T19 ...it found the restored account" contains "has 1 account(s)" "$out"
 check "T19 ...the CA is the restored one" equals "$(fp k)" "$FP_K"
-check "T19 ...the restored account logs in" contains "Log-In Successful" "$(login k dave1 $PW)"
+check "T19 ...the restored account logs in" contains "Log-In Successful" "$(login k admin1 $PW)"
 check "T19 ...and no second account was made" contains "Accounts: 1" "$(sb k server-info)"
 out=$(setup k --yes --names srv.example.test --storage-path /var/lib/phoromatic/store2/ </dev/null; echo "rc=$?")
 check "T20 moving to a new empty --storage-path without account details is exit 2 before anything changes" all_of "$out" "rc=2" "Nothing was changed"
 check "T20 ...the settings still name the old storage" contains "Storage: /var/lib/phoromatic/storage/" "$(sb k server-info)"
-out=$(XT=400 setup k --yes --names srv.example.test --storage-path /var/lib/phoromatic/store2/ --admin-user dave2 --admin-email d2@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz </dev/null; echo "rc=$?")
+out=$(XT=400 setup k --yes --names srv.example.test --storage-path /var/lib/phoromatic/store2/ --admin-user admin2 --admin-email d2@example.com --admin-password-file /root/pw --caddy-archive /opt/caddy/caddy.tar.gz </dev/null; echo "rc=$?")
 check "T20 with account details it sets up the new, empty server" contains "rc=0" "$out"
 info=$(sb k server-info)
 check "T20 ...the server now uses the new folder, with one account" all_of "$info" "Storage: /var/lib/phoromatic/store2/" "Accounts: 1"
