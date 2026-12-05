@@ -439,6 +439,21 @@ out=$(bp c7 server-trust https://$HSRV:39443/$AID --ca-file /share/fx/ca.crt)
 check "10. the same client trusts the uploaded certificate through the test CA file" contains "Saved the CA" "$out"
 check "...and a verified request works (private-repo-setup)" contains "private" "$(bp c7 private-repo-setup https://$HSRV:39443/$AID)"
 
+echo "== B2. body limits: only the exact bundle upload pages take a body above WEB_POST_MAX (24M)"
+srv "head -c 27262976 /dev/zero > /tmp/body27m"
+post27() { docker exec "$HSRV" curl -sk -m 60 -o /dev/null -w '%{http_code}' -X POST --data-binary @/tmp/body27m "https://127.0.0.1:39443$1"; }
+export -f post27
+check "B2. an ordinary page with a bundle key added is limited to 24M (413): /?server_tenants&server_catalog" test "$(post27 '/?server_tenants&server_catalog')" = 413
+check "B2. ...the bundle key first, an ordinary key after it: /?server_catalog&x" test "$(post27 '/?server_catalog&x')" = 413
+check "B2. ...a bundle key given a value: /?server_catalog=1" test "$(post27 '/?server_catalog=1')" = 413
+check "B2. ...a bundle key of another page: /?r_server_update&admin_config" test "$(post27 '/?r_server_update&admin_config')" = 413
+check "B2. ...no query at all" test "$(post27 '/')" = 413
+for pg in server_catalog admin_config r_server_update; do
+	code=$(post27 "/?$pg")
+	check "B2. /?$pg still takes a body above 24M (not 413, got $code)" bash -c "[ -n '$code' ] && [ '$code' != 000 ] && [ '$code' != 413 ]"
+done
+srv "rm -f /tmp/body27m"
+
 echo "== C. uploaded certificates: web form over HTTPS (9b, 9c)"
 H_BASE=https://$HSRV:39443 H_CA=/share/fx/ca.crt
 AUD0=$(dbq "SELECT COUNT(*) FROM phoromatic_admin_audit WHERE Action='https_cert_upload'")
