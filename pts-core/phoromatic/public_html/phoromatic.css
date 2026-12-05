@@ -2107,3 +2107,4 @@ p.bx-bad { font-weight: 600; }
 .bx-suite .bx-msg { margin: 8px 0; }
 .bx-suite__actions input[type=submit] { background: transparent; border: 1px solid var(--ph-bad-edge); color: var(--ph-bad-ink); }
 .bx-suite__actions input[type=submit]:hover { background: var(--ph-bad-soft); }
+#bs .bs-row-main, #bs .bs-m-name { overflow-wrap: anywhere; }
