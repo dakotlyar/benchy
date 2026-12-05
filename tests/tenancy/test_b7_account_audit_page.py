@@ -318,5 +318,53 @@ class TestServerAdminSwitchedIn(AuditBase):
         self.sa.post('/?r_tenant_switch', {'account_id': self.st['T1']['aid'], 'token_submit': self.sa.token('/?settings')})
 
 
+class TestLevelChangeTakesEffectInTheSameSession(AuditBase):
+    """The gate re-reads the membership on every request (Kallus): an administrator who is demoted, or taken out of the account, through the real
+    pages while their browser stays logged in is refused on the very next GET, with no rows and no addresses. No raw SQL changes a level here."""
+    REFUSAL = 'This page is for account administrators.'
+
+    def assert_refused(self, page):
+        self.assertIn(self.REFUSAL, page)
+        self.assertEqual(table_rows(page), [])
+        for text in ('row-root', 'row-agent', 'row-user', 'filler-', '198.51.100.', 'B-CANARY', 'rows.'):
+            self.assertNotIn(text, page)
+
+    def set_level(self, uid, level):
+        self.admin.post('/?users', {'update_user_levels': str(uid), 'admin_level_%s' % uid: str(level), 'token_submit': self.admin.token('/?users')})
+
+    def test_demoted_through_users_the_same_browser_is_refused(self):
+        name = 'b7d2%s' % uuid.uuid4().hex[:6]
+        uid = tn.make_user(self.admin, name, 2)
+        x = tn.Browser().login(name)
+        self.assertIn('%d rows' % self.total_a, self.page(x), 'as a level-2 administrator it sees the rows')
+        self.assertEqual(tn.sql("SELECT AdminLevel FROM phoromatic_users WHERE UserID='%s'" % uid)[0]['AdminLevel'], 2)
+        self.addCleanup(self.set_level, uid, 2)   # restore through the same page
+        self.set_level(uid, 3)
+        self.assertEqual(tn.sql("SELECT AdminLevel FROM phoromatic_memberships WHERE UserID='%s' AND AccountID='%s'" % (uid, A))[0]['AdminLevel'], 3, 'the demotion really happened')
+        self.assert_refused(self.page(x))
+        self.assert_refused(self.page(x, PAGE + '/2'))
+        self.set_level(uid, 2)
+        self.assertIn('%d rows' % self.total_a, self.page(x), 'and back to the rows once restored')
+
+    def test_removed_as_a_member_the_same_browser_is_refused(self):
+        # a member whose home is another account (a home membership cannot be removed from here): made in B, added to A by the server console
+        name = 'b7rm%s' % uuid.uuid4().hex[:6]
+        admin_b = tn.Browser().login('b7audb' + RUN.lower())
+        uid = tn.make_user(admin_b, name, 3)
+        sa_name = 'tn1lvl2'
+        tn.cli('server-admin-grant', sa_name)
+        self.addCleanup(tn.cli, 'server-admin-revoke', sa_name)
+        sa = tn.Browser().login(sa_name)
+        s, loc, page = sa_act(sa, 'member_add', account_id=A, user_name=name, level='2')
+        self.assertIn('The user was added to the account.', page)
+        x = tn.Browser().login(name)
+        s, h, body = x.post('/?r_tenant_switch', {'account_id': A, 'token_submit': x.token('/?settings')})
+        self.assertEqual(s, 302)
+        self.assertIn('%d rows' % self.total_a, self.page(x), 'switched into A as a level-2 administrator it sees the rows')
+        s, h, body = self.admin.post('/?users', {'update_user_levels': '', 'remove_member': str(uid), 'token_submit': self.admin.token('/?users')})
+        self.assertEqual(tn.sql("SELECT COUNT(*) AS n FROM phoromatic_memberships WHERE UserID='%s' AND AccountID='%s'" % (uid, A))[0]['n'], 0, 'the membership is gone')
+        self.assert_refused(self.page(x))
+
+
 if __name__ == '__main__':
     unittest.main()

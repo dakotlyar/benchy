@@ -14,7 +14,7 @@
    "note": "What was changed in the account (read-only, 50 a page); account administrators at levels 1 and 2, refused for everyone else",
    "who": "tenant"
   },
- "admin": {
+  "admin": {
    "crawl": [
     "/?admin"
    ],
@@ -179,6 +179,13 @@
   "r_server_action": {
    "crawl_reason": "POST-only action endpoint with its own token, origin and role checks; exercised by tests/tenancy/test_t4_console.py",
    "note": "Server console changes (create, rename, suspend, resume, delete, restore, purge, dismiss the upgrade notice); POST only",
+   "who": "tenant"
+  },
+  "r_server_update": {
+   "crawl": [
+    "/?r_server_update"
+   ],
+   "note": "Server update actions (upload, Check GitHub, update; POST with token, origin and password check) and the status (GET, JSON); server administrators only, a tenant administrator gets 403",
    "who": "tenant"
   },
   "r_tenant_switch": {
