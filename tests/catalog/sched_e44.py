@@ -863,11 +863,11 @@ def page_checks(l1, l2, viewer):
     check('  the refusals are in the recent events', 'and was refused (rollback)' in page and 'schedadmin (web)' in page)
 
     # notices
-    n_clean = 'color: #b00020' in page
+    n_clean = 'bx-msg--warn' in page
     check('control: no notice on a healthy catalog', not n_clean, page[:600])
     execsql("UPDATE phoromatic_catalog_tiers SET Issued='2020-01-01T00:00:00Z' WHERE Tier='private'")
     page = flat(l1.get('/?server_catalog')[2])
-    check('an issue date over a year old: the non-free catalog notice', 'The non-free catalog is more than a year old. Check for a newer release.' in page, page[:800])
+    check('an issue date over a year old: the non-free catalog notice', 'The non-free catalog is more than a year old. Check for a newer release.' in page and 'bx-msg--warn' in page, page[:800])   # (and the control above is not vacuous: the notice does carry the class it looks for)
     st = flat(l1.get('/?server_settings')[2])
     check('?server_settings points at the catalog page instead of repeating the notice, and always links to it', 'href="?server_catalog"' in st and 'The test catalog needs attention.' in st and 'more than a year old' not in st, st[-1500:])
     execsql("UPDATE phoromatic_catalog_tiers SET Issued='%s' WHERE Tier='private'" % sql("SELECT Issued FROM phoromatic_catalog_tiers WHERE Tier='public'")[0]['Issued'])
