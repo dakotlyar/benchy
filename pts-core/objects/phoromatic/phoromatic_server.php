@@ -2374,6 +2374,10 @@ class phoromatic_server
 	}
 	public static function user_friendly_timedate($time)
 	{
+		if($time === null || $time === '')
+		{
+			return 'never';
+		}
 		return date('j F H:i', strtotime($time));
 	}
 	public static function get_system_details($account_id, $system_id)

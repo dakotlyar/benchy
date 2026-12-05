@@ -1892,6 +1892,11 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 a.bx-btn, a.bx-btn:visited { color: var(--ph-text); }
 a.bx-btn--primary, a.bx-btn--primary:visited, a.bx-btn--primary:hover { color: var(--ph-accent-ink); }
 a.bx-btn--danger, a.bx-btn--danger:visited, a.bx-btn--danger:hover { color: var(--ph-danger-ink); }
+/* inside the legacy main panel the blanket link colour (id + element) outranks the class rules above */
+#pts_phoromatic_main_area a.bx-btn, #pts_phoromatic_main_area a.bx-btn:visited, #pts_phoromatic_main_area a.bx-btn:hover { color: var(--ph-text); font-weight: 600; text-decoration: none; }
+#pts_phoromatic_main_area a.bx-btn--primary, #pts_phoromatic_main_area a.bx-btn--primary:visited, #pts_phoromatic_main_area a.bx-btn--primary:hover { color: var(--ph-accent-ink); }
+#pts_phoromatic_main_area a.bx-btn--danger, #pts_phoromatic_main_area a.bx-btn--danger:visited, #pts_phoromatic_main_area a.bx-btn--danger:hover { color: var(--ph-danger-ink); }
+#pts_phoromatic_main_area a.bx-btn--top, #pts_phoromatic_main_area a.bx-btn--top:visited, #pts_phoromatic_main_area a.bx-btn--top:hover { color: var(--ph-top-text); }
 .bx-tile__title a, .bx-tile__title a:visited { color: var(--ph-text); }
 .bx-list a strong, .bx-table td > a strong { font-weight: 600; }
 .bx-table--sys { min-width: 56em; }

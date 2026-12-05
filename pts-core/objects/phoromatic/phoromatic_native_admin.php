@@ -70,7 +70,7 @@ class phoromatic_native_admin
 	}
 	protected static function notice($text, $bad = false)
 	{
-		return '<p style="text-align: center;' . ($bad ? ' color: red;' : '') . '"><strong>' . self::h($text) . '</strong></p>';
+		return '<p style="text-align: center;' . ($bad ? ' color: var(--ph-bad);' : '') . '"><strong>' . self::h($text) . '</strong></p>';
 	}
 	protected static function one($sql, $params)
 	{
@@ -310,7 +310,7 @@ class phoromatic_native_admin
 		}
 		$ca = phoromatic_tls::is_on() ? phoromatic_tls::root_ca_fingerprint() : false;
 		$pairing = self::pairing_string($made['code']);
-		$html = '<div style="border: 2px solid #c30; padding: 10px; margin: 10px 5%;"><h2>Enrollment code</h2>
+		$html = '<div style="border: 2px solid var(--ph-bad); padding: 10px; margin: 10px 5%;"><h2>Enrollment code</h2>
 		<p>This is shown once. The code works once and expires at ' . self::h($made['expires']) . ' (server time).</p>
 		<table><tr><td><strong>Server</strong></td><td><code>' . self::h(self::server_url()) . '</code></td></tr>
 		<tr><td><strong>Code</strong></td><td><code>' . self::h($made['code']) . '</code></td></tr>
@@ -321,13 +321,13 @@ class phoromatic_native_admin
 		$problem = phoromatic_tls::is_on() ? phoromatic_tls::host_problem() : null;
 		if($problem)
 		{
-			$html .= '<p style="color: red;"><strong>The address in this string, <code>' . self::h($problem['host']) . '</code>, is not one of the names this server\'s HTTPS certificate covers (' . self::h(implode(', ', $problem['names'])) . ').</strong> An agent that connects to it will fail the certificate check. ' .
+			$html .= '<p style="color: var(--ph-bad);"><strong>The address in this string, <code>' . self::h($problem['host']) . '</code>, is not one of the names this server\'s HTTPS certificate covers (' . self::h(implode(', ', $problem['names'])) . ').</strong> An agent that connects to it will fail the certificate check. ' .
 				($problem['command'] ? 'To add it, run on the server: <code>' . self::h(phoromatic_tls::as_service_user($problem['command'])) . '</code>. The list replaces the old one, so it repeats the names already there; list every name and address machines use to reach this server, including a NAT or port-forward address on the host. Until then, open this page by one of the names above and make a new code.'
 				: 'This server uses a certificate you supplied, and only a certificate that includes that name will do. Until then, open this page by one of the names above and make a new code.') . '</p>';
 		}
 		if(!phoromatic_tls::is_on() && !phoromatic_api_v2::allow_http())
 		{
-			$html .= '<p style="color: red;"><strong>This server is not serving HTTPS, and the agent API refuses plain HTTP. Turn on the built-in HTTPS (or put a proxy with a certificate in front) before enrolling, or the agent will be refused.</strong></p>';
+			$html .= '<p style="color: var(--ph-bad);"><strong>This server is not serving HTTPS, and the agent API refuses plain HTTP. Turn on the built-in HTTPS (or put a proxy with a certificate in front) before enrolling, or the agent will be refused.</strong></p>';
 		}
 		return $html . '</div>';
 	}
@@ -338,7 +338,7 @@ class phoromatic_native_admin
 		{
 			header('Cache-Control: no-store');
 		}
-		return '<div style="border: 2px solid #c30; padding: 10px; margin: 10px 5%;"><h2>Join code</h2>
+		return '<div style="border: 2px solid var(--ph-bad); padding: 10px; margin: 10px 5%;"><h2>Join code</h2>
 		<p>This is shown once. Type this on the new machine within an hour. It works once, and expires at ' . self::h($made['expires']) . ' (server time).</p>
 		<p style="font-size: 2em; font-family: monospace; letter-spacing: 0.1em;"><code id="join_code">' . self::h(phoromatic_join_code::display($made['code'])) . '</code></p>
 		<p><button type="button" onclick="var t = document.getElementById(\'join_code\').textContent; if(navigator.clipboard) { navigator.clipboard.writeText(t); }">Copy</button></p>
@@ -448,11 +448,11 @@ class phoromatic_native_admin
 		}
 		if(isset($props['benchy_agent']['kept_run_dirs']) && (int)$props['benchy_agent']['kept_run_dirs'] > 0)
 		{
-			$html .= '<p style="color: red;"><strong>' . (int)$props['benchy_agent']['kept_run_dirs'] . ' interrupted run folder(s) are kept on this machine for a person to look at.</strong></p>';
+			$html .= '<p style="color: var(--ph-bad);"><strong>' . (int)$props['benchy_agent']['kept_run_dirs'] . ' interrupted run folder(s) are kept on this machine for a person to look at.</strong></p>';
 		}
 		foreach(self::all('SELECT Warning, WarningTime FROM phoromatic_system_warnings WHERE AccountID = :a AND SystemID = :y ORDER BY WarningTime DESC LIMIT 5', array(':a' => $_SESSION['AccountID'], ':y' => $row['SystemID'])) as $w)
 		{
-			$html .= '<p style="color: red;"><strong>' . self::h($w['WarningTime']) . ':</strong> ' . self::h($w['Warning']) . '</p>';
+			$html .= '<p style="color: var(--ph-bad);"><strong>' . self::h($w['WarningTime']) . ':</strong> ' . self::h($w['Warning']) . '</p>';
 		}
 		if($admin)
 		{
@@ -507,7 +507,7 @@ class phoromatic_native_admin
 		$html .= '<p>From now on the PHP client on this machine idles and a native agent takes the work. Switching back is one click on the system page.</p>';
 		if(!phoromatic_agent_auth::live_token($_SESSION['AccountID'], $row['SystemID']))
 		{
-			$html .= '<p style="color: red;"><strong>No native agent is enrolled for this system: nothing will run until one is.</strong></p>';
+			$html .= '<p style="color: var(--ph-bad);"><strong>No native agent is enrolled for this system: nothing will run until one is.</strong></p>';
 		}
 		if(empty($lines))
 		{
@@ -539,7 +539,7 @@ class phoromatic_native_admin
 		}
 		else if(phoromatic_join_code::ready() && ($wait = phoromatic_join_code::paused()) > 0)
 		{
-			$join_note = '<p style="color: red;"><strong>' . self::h(phoromatic_join_code::pause_message($wait)) . '</strong></p>';
+			$join_note = '<p style="color: var(--ph-bad);"><strong>' . self::h(phoromatic_join_code::pause_message($wait)) . '</strong></p>';
 		}
 		$html = '<h2>Enroll A Native System</h2><p>A code for a machine that is not in this list yet: it joins as a new system running the native engine. A pairing string works once and expires after 24 hours. A join code is short enough to type on the machine; it works once and expires after an hour.</p>' .
 			self::form('<input type="hidden" name="native_enroll" value="1" /> Label: <input type="text" name="native_label" maxlength="64" /> <input type="submit" value="Enroll a new native system" />' .
@@ -1022,7 +1022,7 @@ class phoromatic_native_admin
 		$suite = preg_match('/^native:([0-9]{1,9})\z/', $r['Ref'], $m) === 1 && phoromatic_native_suites::ready() ? phoromatic_native_suites::get($account_id, (int)$m[1]) : null;
 		if($suite === null)
 		{
-			return '<p><strong>Suite</strong> <code>' . self::h($r['Ref']) . '</code> - <span style="color: red;">this suite no longer exists, so it runs nothing.</span>' .
+			return '<p><strong>Suite</strong> <code>' . self::h($r['Ref']) . '</code> - <span style="color: var(--ph-bad);">this suite no longer exists, so it runs nothing.</span>' .
 				($can_edit ? ' ' . self::form('<input type="hidden" name="native_test_ref" value="' . self::h($r['Ref']) . '" /><input type="hidden" name="native_test_remove" value="' . self::h($r['OptionsJSON']) . '" /><input type="submit" value="Remove" />', 'schedules/' . (int)$schedule_id) : '') . '</p>';
 		}
 		$platforms = phoromatic_native_suites::suite_platforms($offer, array_map(function($x) { return array('ref' => $x['Ref'], 'version' => $x['Version']); }, $suite['members']));
@@ -1038,11 +1038,11 @@ class phoromatic_native_admin
 				$html .= self::label_html(phoromatic_catalog_sched::labels($account_id, $mem['Ref'], $mem['Version']), $targets, $account_id, $mem['Ref'], $mem['Version']);
 				if($mem['Version'] !== null && ($why = phoromatic_catalog_sched::withdrawn($mem['Ref'], $mem['Version'])) !== null)
 				{
-					$html .= '<br /><span style="color: red;">' . self::h($mem['Ref'] . ' ' . $mem['Version']) . ' was withdrawn: ' . self::h($why) . '. Pick another version in the suite.</span>';
+					$html .= '<br /><span style="color: var(--ph-bad);">' . self::h($mem['Ref'] . ' ' . $mem['Version']) . ' was withdrawn: ' . self::h($why) . '. Pick another version in the suite.</span>';
 				}
 				else if($mem['Version'] !== null && phoromatic_catalog_sched::entry($account_id, $mem['Ref'], $mem['Version']) === null)
 				{
-					$html .= '<br /><span style="color: red;">' . self::h($mem['Ref'] . ' ' . $mem['Version']) . ' is no longer in this server\'s catalog. Pick another version in the suite.</span>';
+					$html .= '<br /><span style="color: var(--ph-bad);">' . self::h($mem['Ref'] . ' ' . $mem['Version']) . ' is no longer in this server\'s catalog. Pick another version in the suite.</span>';
 				}
 			}
 			$html .= '</p>';
@@ -1091,7 +1091,7 @@ class phoromatic_native_admin
 		{
 			return '';
 		}
-		return '<p style="color: #b36b00;"><strong>' . count($holders) . ' system' . (count($holders) == 1 ? ' is' : 's are') . ' holding schedules until a test is accepted at the machine.</strong> <a href="?systems">See the systems list</a>.</p>';
+		return '<p style="color: var(--ph-warn);"><strong>' . count($holders) . ' system' . (count($holders) == 1 ? ' is' : 's are') . ' holding schedules until a test is accepted at the machine.</strong> <a href="?systems">See the systems list</a>.</p>';
 	}
 	// The "Needs acceptance" cell of the systems list; '' when nothing is waiting
 	public static function acceptance_cell($account_id, $row)
@@ -1105,7 +1105,7 @@ class phoromatic_native_admin
 		{
 			$tests[] = $t['ref'] . ' ' . $t['version'];
 		}
-		return '<td><strong style="color: #b36b00;" title="' . self::h(implode(', ', $tests)) . '">Needs acceptance</strong></td>';
+		return '<td><strong style="color: var(--ph-warn);" title="' . self::h(implode(', ', $tests)) . '">Needs acceptance</strong></td>';
 	}
 	// The "Unattended agent refused" cell of the systems list: the agent reported that its folder, binary or policy isn't safe; '' otherwise
 	public static function refused_cell($row)
@@ -1120,7 +1120,7 @@ class phoromatic_native_admin
 		{
 			return '';
 		}
-		return '<td><strong style="color: #b00020;" title="' . self::h(phoromatic_catalog_sched::fix_text($row)) . '">Unattended agent refused</strong></td>';
+		return '<td><strong style="color: var(--ph-bad);" title="' . self::h(phoromatic_catalog_sched::fix_text($row)) . '">Unattended agent refused</strong></td>';
 	}
 	// One line for the top of the schedule page: on how many of its machines the schedule is held, and for what an acceptance at the machine would fix (0.16.1)
 	protected static function held_line($account_id, $schedule_id, $targets)
@@ -1155,7 +1155,7 @@ class phoromatic_native_admin
 		$html = '';
 		if($accept > 0)
 		{
-			$html .= '<p style="color: #b36b00;"><strong>Held on ' . $accept . ' of ' . count($targets) . ' machine' . (count($targets) == 1 ? '' : 's') . ': needs acceptance at the machine (' . self::h(implode(', ', array_slice(array_keys($tests), 0, 6))) . (count($tests) > 6 ? ', ...' : '') . ').</strong></p>';
+			$html .= '<p style="color: var(--ph-warn);"><strong>Held on ' . $accept . ' of ' . count($targets) . ' machine' . (count($targets) == 1 ? '' : 's') . ': needs acceptance at the machine (' . self::h(implode(', ', array_slice(array_keys($tests), 0, 6))) . (count($tests) > 6 ? ', ...' : '') . ').</strong></p>';
 		}
 		if($other > 0)
 		{
@@ -1205,7 +1205,7 @@ class phoromatic_native_admin
 				$html .= self::label_html(phoromatic_catalog_sched::labels($account_id, $r['Ref'], $shown), $targets, $account_id, $r['Ref'], $pin);
 				if($pin !== null && ($why = phoromatic_catalog_sched::withdrawn($r['Ref'], $pin)) !== null)
 				{
-					$html .= '<br /><span style="color: red;">' . self::h($r['Ref'] . ' ' . $pin) . ' was withdrawn: ' . self::h($why) . '. Pick another version.</span>';
+					$html .= '<br /><span style="color: var(--ph-bad);">' . self::h($r['Ref'] . ' ' . $pin) . ' was withdrawn: ' . self::h($why) . '. Pick another version.</span>';
 				}
 				if($pin === null && $pick['default'] !== null && $can_edit)
 				{
@@ -1382,7 +1382,7 @@ class phoromatic_native_admin
 		return $notice . self::form('<input type="hidden" name="v2_settings" value="1" />
 <hr /><h2>Native agent connections</h2>
 <p>Native agents talk to <code>/api/v2</code> and send a bearer token with every call, so the API insists on HTTPS.</p>' .
-			($allow ? '<p style="color: red;"><strong>Plain HTTP is allowed for the agent API. Agents send their token in the clear. Use this for a test rig only.</strong></p>' : '') .
+			($allow ? '<p style="color: var(--ph-bad);"><strong>Plain HTTP is allowed for the agent API. Agents send their token in the clear. Use this for a test rig only.</strong></p>' : '') .
 			'<p><label><input type="checkbox" name="v2_allow_http" value="1"' . ($allow ? ' checked="checked"' : '') . ' /> Allow plain HTTP (test rigs only; agents\' tokens travel unencrypted)</label></p>
 <p>Download mirrors offered to agents, one https:// address per line (this server\'s own host name only; an agent never uses others).</p>
 <p><textarea name="v2_mirrors" rows="3" style="width: 60%;">' . self::h(implode("\n", is_array($mirrors) ? $mirrors : array())) . '</textarea></p>

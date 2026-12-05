@@ -993,7 +993,7 @@ class phoromatic_systems implements pts_webui_interface
 		{
 			$os = ($x = stripos($comp, ' (')) !== false ? substr($comp, 0, $x) : $comp;
 		}
-		$html = '<tr><td class="bx-trunc"><a href="?systems/' . $id . ($pending ? '/edit' : '') . '"><strong>' . self::h($row['Title']) . '</strong></a>' . ($row['LastScheme'] == 'https' ? ' <span title="Last check-in over HTTPS" class="https_lock">&#128274;</span>' : '') . ($os !== '' ? '<br /><span class="bx-muted">' . self::h($os) . '</span>' : '') . self::bench_badge($row['SystemID'], $row['BenchID']) . '</td>';
+		$html = '<tr><td class="bx-trunc"><a href="?systems/' . $id . ($pending ? '/edit' : '') . '"><strong>' . self::h($row['Title']) . '</strong></a>' . ($row['LastScheme'] == 'https' ? ' <span title="Last check-in over HTTPS" class="https_lock">&#128274;</span>' : '') . ($os !== '' ? '<br /><span class="bx-muted">' . self::h($os) . '</span>' : '') . ($pending && ($ips = trim(implode(' / ', array_unique(array_filter(array((string)(isset($row['LocalIP']) ? $row['LocalIP'] : ''), (string)(isset($row['LastIP']) ? $row['LastIP'] : '')))))) ) !== '' ? '<br /><span class="bx-muted bx-mono">' . self::h($ips) . '</span>' : '') . self::bench_badge($row['SystemID'], $row['BenchID']) . '</td>';
 		$pills = phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), false, $st['state'] === 'other');
 		foreach($st['flags'] as $f)
 		{
@@ -1004,7 +1004,7 @@ class phoromatic_systems implements pts_webui_interface
 		{
 			if(isset($row['AdoptionCandidate']) && $row['AdoptionCandidate'] !== null && $row['AdoptionCandidate'] !== '')
 			{
-				$html .= self::h($st['label']) . '<br />' . phoromatic_system_admin::adoption_buttons($row['SystemID'], $row['NetworkMAC'], $row['CandidateTitle'], isset($row['CandidateLastCommunication']) ? $row['CandidateLastCommunication'] : null);
+				$html .= phoromatic_system_admin::adoption_buttons($row['SystemID'], $row['NetworkMAC'], $row['CandidateTitle'], isset($row['CandidateLastCommunication']) ? $row['CandidateLastCommunication'] : null);
 			}
 		}
 		else

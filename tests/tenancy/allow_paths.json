@@ -95,10 +95,6 @@
   "reason": "Suite name read from the database; find_suite_file() checks it with phoromatic_tenant_path::suite_name() (the lint requires that call)",
   "snippet": "phoromatic_server::find_suite_file($_SESSION['AccountID'], $row['SuiteToRun'])"
  },
- "pts-core/phoromatic/pages/phoromatic_dashboard.php::phoromatic_account_system_path::e37a8e2d59": {
-  "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
-  "snippet": "phoromatic_server::phoromatic_account_system_path($_SESSION['AccountID'], $row['SystemID'])"
- },
  "pts-core/phoromatic/pages/phoromatic_result.php::phoromatic_account_result_path::1fe73fbdfd": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
   "snippet": "phoromatic_server::phoromatic_account_result_path($_SESSION['AccountID'], $row['UploadID']) . 'system-logs.zip'"
@@ -127,17 +123,13 @@
   "reason": "Context file name is a sha1 digest stored from an upload (see the page that writes it), read back from this account's schedule row",
   "snippet": "phoromatic_server::phoromatic_account_path($_SESSION['AccountID']) . 'context_' . $row[$context]"
  },
- "pts-core/phoromatic/pages/phoromatic_systems.php::phoromatic_account_system_path::06f05e95bc": {
+ "pts-core/phoromatic/pages/phoromatic_systems.php::phoromatic_account_system_path::1c33dda84e": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
-  "snippet": "phoromatic_server::phoromatic_account_system_path($_SESSION['AccountID'], $row['SystemID']) . 'phoronix-test-suite.log'"
+  "snippet": "phoromatic_server::phoromatic_account_system_path($a, $sid)"
  },
- "pts-core/phoromatic/pages/phoromatic_systems.php::phoromatic_account_system_path::d942663822": {
-  "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
-  "snippet": "phoromatic_server::phoromatic_account_system_path($_SESSION['AccountID'], $row['SystemID']) . 'sensors.json'"
- },
- "pts-core/phoromatic/pages/phoromatic_systems.php::phoromatic_account_system_path::e37a8e2d59": {
-  "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
-  "snippet": "phoromatic_server::phoromatic_account_system_path($_SESSION['AccountID'], $row['SystemID'])"
+ "pts-core/phoromatic/pages/phoromatic_systems.php::phoromatic_account_system_path::ee26f7a0a4": {
+  "reason": "The segment is checked by phoromatic_tenant_path::uri_segment() before it is used, and the account id is the session's",
+  "snippet": "phoromatic_server::phoromatic_account_system_path($a, $system_folder) . 'test-installations.json'"
  },
  "pts-core/phoromatic/pages/phoromatic_tracker.php::phoromatic_account_result_path::ec033a2258": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",

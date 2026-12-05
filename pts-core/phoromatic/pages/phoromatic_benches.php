@@ -234,6 +234,7 @@ class phoromatic_benches implements pts_webui_interface
 			$first = isset($P[0]) ? $P[0] : '';
 			if($first === '')
 			{
+				$bare = true;
 				$main .= self::list_page();
 			}
 			else if($first === 'promote')
@@ -287,7 +288,15 @@ class phoromatic_benches implements pts_webui_interface
 		}
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', $P !== null && ($P === array() || $P[0] === '') ? null : phoromatic_webui_right_panel_logged_in(self::right_panel()));
+		if(!empty($bare))
+		{
+			// the redesigned list stands on the page like Main and Systems, not inside the legacy panel
+			echo '<div class="bx-page">' . $main . '</div>';
+		}
+		else
+		{
+			echo phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', $P !== null && ($P === array() || $P[0] === '') ? null : phoromatic_webui_right_panel_logged_in(self::right_panel()));
+		}
 		echo phoromatic_webui_footer();
 	}
 	protected static function right_panel()
@@ -422,7 +431,10 @@ class phoromatic_benches implements pts_webui_interface
 				$notice_rows .= '<tr><td class="bx-trunc">' . $link . '<br /><span class="bx-muted">' . $count . '</span></td><td>' . phoromatic_ui::pill('info', 'Notice', true) . ' ' . implode(', ', $parts) . ' changed on ' . $sys . '; tests keep running.</td><td>' . self::since_age($item['drift']['since'], $now) . '</td></tr>';
 				continue;
 			}
-			$hold_kinds[$item['kind']]++;
+			if(!isset($hold_benches[(int)$b['BenchID']]))
+			{
+				$hold_kinds[$item['kind']]++;
+			}
 			$hold_benches[(int)$b['BenchID']] = true;
 			if($item['kind'] === 'no_session')
 			{
@@ -461,7 +473,7 @@ class phoromatic_benches implements pts_webui_interface
 		}
 		$out .= '<section class="bx-band" aria-label="Benches summary">';
 		$out .= phoromatic_ui::stat('plain', 'Benches', $live, null, '#bn-open');
-		$out .= phoromatic_ui::stat(count($hold_benches) > 0 ? 'attention' : 'plain', 'On hold', count($hold_benches), count($hold_benches) > 0 ? implode(' &middot; ', $hold_note) : 'Nothing on hold', '#bn-hold');
+		$out .= phoromatic_ui::stat(count($hold_benches) > 0 ? 'attention' : 'plain', 'On hold', count($hold_benches), count($hold_benches) > 0 ? implode(' · ', $hold_note) : 'Nothing on hold', '#bn-hold');
 		$out .= phoromatic_ui::stat('info', 'Notices', count($notice_benches), null, '#bn-notice');
 		$out .= phoromatic_ui::stat('info', 'Open sessions', count($open_sessions), count($open_sessions) === 1 ? $open_sessions[0] : null, '#bn-open');
 		$out .= '</section>';
@@ -1058,7 +1070,7 @@ class phoromatic_benches implements pts_webui_interface
 		$warnings = phoromatic_bench::reassign_warnings(self::$aid, $id, $rows, $target_session);
 		if(!empty($warnings))
 		{
-			$html .= '<div class="bench_banner bench_reassign_warnings" style="border: 2px solid #c60; padding: 4px 10px;"><ul><li>' . implode('</li><li>', array_map(array('phoromatic_bench', 'h'), $warnings)) . '</li></ul><p>These are warnings: the move can still go ahead.</p></div>';
+			$html .= '<div class="bench_banner bench_reassign_warnings" style="border: 2px solid var(--ph-warn); padding: 4px 10px;"><ul><li>' . implode('</li><li>', array_map(array('phoromatic_bench', 'h'), $warnings)) . '</li></ul><p>These are warnings: the move can still go ahead.</p></div>';
 		}
 		$html .= self::form_open('benches/' . $id . '/reassign', 'reassign') . '<input type="hidden" name="target" value="' . self::h($target) . '" />';
 		foreach(array_keys($ids) as $u)
@@ -1189,7 +1201,7 @@ class phoromatic_benches implements pts_webui_interface
 		$warnings = phoromatic_bench::member_warnings(self::$aid, $members, $sys, $open);
 		if(!empty($warnings))
 		{
-			$html .= '<div class="bench_banner bench_add_warnings" style="border: 2px solid #c60; padding: 4px 10px;"><h3 style="color: #c60;">Check before adding</h3><ul><li>' . implode('</li><li>', array_map(array('phoromatic_bench', 'h'), $warnings)) . '</li></ul><p>These are warnings: the system can still be added.</p></div>';
+			$html .= '<div class="bench_banner bench_add_warnings" style="border: 2px solid var(--ph-warn); padding: 4px 10px;"><h3 style="color: var(--ph-warn);">Check before adding</h3><ul><li>' . implode('</li><li>', array_map(array('phoromatic_bench', 'h'), $warnings)) . '</li></ul><p>These are warnings: the system can still be added.</p></div>';
 		}
 		$html .= '<h3>What happens</h3><ul><li>' . self::h($sys['Title']) . ' joins ' . self::h($bench['Title']) . ' and shares its component and sessions. It keeps its ID, title, groups, schedules and results.</li>' .
 			($open ? '<li>Its first check-in in S' . (int)$open['SessionID'] . ' (' . self::h($open['Label']) . ') becomes its own baseline; each system compares only with its own.</li>' : '<li>The bench has no open session: like the other systems, it runs no bench tests until a component is declared.</li>') .
