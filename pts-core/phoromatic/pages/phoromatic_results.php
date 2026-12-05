@@ -38,16 +38,21 @@ class phoromatic_results implements pts_webui_interface
 	{
 		echo phoromatic_webui_header_logged_in();
 		$main = null;
+		$notes = '';
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$js = function($t) { return phoromatic_ui::h(str_replace(array('\\', "'"), array('\\\\', "\\'"), (string)$t)); };
+		$now = time();
 
 		if(!PHOROMATIC_USER_IS_VIEWER && isset($PATH[0]) && $PATH[0] == 'delete' && ($_SERVER['REQUEST_METHOD'] != 'POST' || !verify_submission_token() || !phoromatic_private_repo_web::origin_ok()))
 		{
 			// Deleting is a POST with the CSRF token from the Delete button, so a link or an image tag cannot delete anything
-			echo '<h2 style="color: red;">Nothing was deleted: use the Delete button after selecting results.</h2>';
+			$notes .= phoromatic_ui::message('error', 'Nothing was deleted: use the Delete button after selecting results.', '', null, true);
 			$_POST = array(); // a form that failed the check is not read for anything else, and the page below is not cut short
 		}
 		else if(!PHOROMATIC_USER_IS_VIEWER && isset($PATH[0]) && $PATH[0] == 'delete' && isset($PATH[1]))
 		{
 			$pprids = explode(',', $PATH[1]);
+			$deleted = 0;
 
 			foreach($pprids as $pprid)
 			{
@@ -74,6 +79,7 @@ class phoromatic_results implements pts_webui_interface
 					$stmt->bindValue(':upload_id', $row['UploadID']);
 					$result = $stmt->execute();
 					phoromatic_local_results::forget_upload($_SESSION['AccountID'], $row['UploadID']);
+					$deleted++;
 				}
 
 				$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_results WHERE AccountID = :account_id AND PPRID = :pprid');
@@ -85,14 +91,16 @@ class phoromatic_results implements pts_webui_interface
 				//$upload_dir = phoromatic_server::phoromatic_account_result_path($_SESSION['AccountID'], $upload_id);
 				//pts_file_io::delete($upload_dir);
 			}
+			$notes .= phoromatic_ui::message($deleted > 0 ? 'ok' : 'info', $deleted > 0 ? 'Deleted ' . pts_strings::plural_handler($deleted, 'result') . '.' : 'No matching result was found, so nothing was deleted.', '', null, true);
 		}
 
 		if($main == null)
 		{
 			if(isset($_POST) && !empty($_POST) && !verify_submission_token())
 			{
-				echo '<h2>Invalid Form Submission.</h2>';
-				exit;
+				echo '<div class="bx-page">' . phoromatic_ui::message('error', 'The form could not be verified (it may have been open too long). Open the results page again and retry.', 'Invalid form submission.', array('?results', 'Results'), true) . '</div>';
+				echo phoromatic_webui_footer();
+				return;
 			}
 
 			phoromatic_quit_if_invalid_input_found(array('result_limit', 'containing_tests', 'time_end', 'time_start', 'search', 'containing_hardware', 'containing_software'));
@@ -124,18 +132,23 @@ class phoromatic_results implements pts_webui_interface
 			{
 				$time_end = strtotime(date('Y-m-d') . ' 23:59:59');
 			}
+			$post = function($k) use ($h) { return isset($_POST[$k]) && is_string($_POST[$k]) ? $h($_POST[$k]) : ''; };
 			// never the address of a delete request: the token on this form would make Update repeat it
-			$main .= '<form action="' . (isset($PATH[0]) && $PATH[0] == 'delete' ? '?results' : htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES)) . '" method="post">' . write_token_in_form() . '<div style="text-align: left; font-weight: bold;">Results From <input id="time_start" name="time_start" type="date" required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" min="' . $min_date . '" value="' . (isset($_POST['time_start']) ? $_POST['time_start'] : date('Y-m-d', $default_start_date)) . '" max="' . date('Y-m-d') . '" /> To  <input id="time_end" name="time_end" type="date" required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" min="' . $min_date . '" value="' . (isset($_POST['time_end']) ? $_POST['time_end'] : date('Y-m-d')) . '" max="' . date('Y-m-d') . '" /> &nbsp; With Tests: <input type="text" name="containing_tests" id="containing_tests" value="' . (isset($_POST['containing_tests']) ? $_POST['containing_tests'] : null) . '" /> With Hardware: <input type="text" name="containing_hardware" id="containing_hardware" value="' . (isset($_POST['containing_hardware']) ? $_POST['containing_hardware'] : null) . '" /> With System Software: <input type="text" name="containing_software" id="containing_software" value="' . (isset($_POST['containing_software']) ? $_POST['containing_software'] : null) . '" /> Search For <input type="text" name="search" id="search_for" value="' . (isset($_POST['search']) ? $_POST['search'] : null) . '" /> Limit Results To <select id="result_limit" name="result_limit">';
+			$filtered = !empty($_POST['containing_tests']) || !empty($_POST['containing_hardware']) || !empty($_POST['containing_software']) || !empty($_POST['search']);
+			$filter_html = '<form action="' . (isset($PATH[0]) && $PATH[0] == 'delete' ? '?results' : $h($_SERVER['REQUEST_URI'])) . '" method="post" class="bx-form">' . write_token_in_form() . '<div class="bx-filters">' .
+				'<div class="bx-field"><label for="time_start">Results from</label><input id="time_start" name="time_start" type="date" required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" min="' . $min_date . '" value="' . (isset($_POST['time_start']) ? $post('time_start') : date('Y-m-d', $default_start_date)) . '" max="' . date('Y-m-d') . '" /></div>' .
+				'<div class="bx-field"><label for="time_end">To</label><input id="time_end" name="time_end" type="date" required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" min="' . $min_date . '" value="' . (isset($_POST['time_end']) ? $post('time_end') : date('Y-m-d')) . '" max="' . date('Y-m-d') . '" /></div>' .
+				'<div class="bx-field"><label for="containing_tests">With tests</label><input type="text" name="containing_tests" id="containing_tests" value="' . $post('containing_tests') . '" /></div>' .
+				'<div class="bx-field"><label for="containing_hardware">With hardware</label><input type="text" name="containing_hardware" id="containing_hardware" value="' . $post('containing_hardware') . '" /></div>' .
+				'<div class="bx-field"><label for="containing_software">With system software</label><input type="text" name="containing_software" id="containing_software" value="' . $post('containing_software') . '" /></div>' .
+				'<div class="bx-field"><label for="search_for">Search for</label><input type="text" name="search" id="search_for" value="' . $post('search') . '" /></div>' .
+				'<div class="bx-field"><label for="result_limit">Limit results to</label><select id="result_limit" name="result_limit">';
 			for($i = 100; $i <= 500; $i += 100)
 			{
-				$main .= '<option value="' . $i . '"' . ($result_limit == $i ? ' selected="selected"' : null) . '>' . $i . '</option>';
+				$filter_html .= '<option value="' . $i . '"' . ($result_limit == $i ? ' selected="selected"' : null) . '>' . $i . '</option>';
 			}
-			$main .= '<option value=""' . (isset($_POST['result_limit']) && empty($result_limit) ? ' selected="selected"' : null) . '>No Limit</option>';
-			$main .= '</select> &nbsp; <input type="button" value="Reset" onclick="phoromatic_clear_results_search_fields();" />';
-			$main .= ' &nbsp; <input type="submit" value="Update" /></div></form>';
-			$main .= '<p style="font-size: 90%;">** <em>AND</em>, <em>OR</em>, and <em>NOT</em> search operators supported for tests/hardware/software search fields. **</p>';
-			$main .= '<h1>Account Test Results</h1>';
-			$main .= '<div class="pts_phoromatic_info_box_area">';
+			$filter_html .= '<option value=""' . (isset($_POST['result_limit']) && empty($result_limit) ? ' selected="selected"' : null) . '>No Limit</option>';
+			$filter_html .= '</select></div></div><p class="bx-help"><em>AND</em>, <em>OR</em>, and <em>NOT</em> search operators are supported for the tests, hardware and system software fields.</p><div class="bx-actions"><input type="button" value="Reset" onclick="phoromatic_clear_results_search_fields();" class="bx-btn" /><input type="submit" value="Update" class="bx-btn bx-btn--primary" /></div></form>';
 			$search_for = (!isset($_POST['search']) || empty($_POST['search']) ? null : 'AND (Title LIKE :search OR Description LIKE :search OR UploadID IN (SELECT UploadID FROM phoromatic_results_systems WHERE AccountID = :account_id AND (Software LIKE :search OR Hardware LIKE :search)))');
 			if(isset($_POST['containing_hardware']) && !empty($_POST['containing_hardware']))
 			{
@@ -161,23 +174,22 @@ class phoromatic_results implements pts_webui_interface
 					$search_for .= ' AND UploadID IN (SELECT UploadID FROM phoromatic_results_systems WHERE AccountID = :account_id AND Software LIKE :containing_software)';
 				}
 			}
-			$main .= '<div style="margin: 0 5%;"><ul style="max-height: 100%;"><li><h1>Recent Test Results</h1></li>';
 
 			if(isset($PATH[1]) && $PATH[0] == 'hash')
 			{
 				// Find matching comparison hashes
-				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, BenchmarkTicketID, PPRID, UploadTime, TimesViewed, AccountID, UploadID' . (phoromatic_local_results::ready() ? ', RanBy' : '') . ' FROM phoromatic_results WHERE AccountID = :account_id ' . $search_for. ' AND ComparisonHash = :comparison_hash ORDER BY UploadTime DESC');
+				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, BenchmarkTicketID, PPRID, UploadTime, TimesViewed, AccountID, UploadID, InProgress' . (phoromatic_local_results::ready() ? ', RanBy' : '') . ' FROM phoromatic_results WHERE AccountID = :account_id ' . $search_for. ' AND ComparisonHash = :comparison_hash ORDER BY UploadTime DESC');
 				$stmt->bindValue(':comparison_hash', $PATH[1]);
 			}
 			else if(isset($PATH[1]) && $PATH[0] == 'ticket')
 			{
 				// Find matching ticket results
-				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, BenchmarkTicketID, PPRID, UploadTime, TimesViewed, AccountID, UploadID' . (phoromatic_local_results::ready() ? ', RanBy' : '') . ' FROM phoromatic_results WHERE AccountID = :account_id ' . $search_for. ' AND BenchmarkTicketID = :ticket_id ORDER BY UploadTime DESC');
+				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, BenchmarkTicketID, PPRID, UploadTime, TimesViewed, AccountID, UploadID, InProgress' . (phoromatic_local_results::ready() ? ', RanBy' : '') . ' FROM phoromatic_results WHERE AccountID = :account_id ' . $search_for. ' AND BenchmarkTicketID = :ticket_id ORDER BY UploadTime DESC');
 				$stmt->bindValue(':ticket_id', $PATH[1]);
 			}
 			else
 			{
-				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, BenchmarkTicketID, PPRID, UploadTime, TimesViewed, AccountID, UploadID' . (phoromatic_local_results::ready() ? ', RanBy' : '') . ' FROM phoromatic_results WHERE AccountID = :account_id ' . $search_for. ' ORDER BY UploadTime DESC');
+				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, BenchmarkTicketID, PPRID, UploadTime, TimesViewed, AccountID, UploadID, InProgress' . (phoromatic_local_results::ready() ? ', RanBy' : '') . ' FROM phoromatic_results WHERE AccountID = :account_id ' . $search_for. ' ORDER BY UploadTime DESC');
 			}
 
 			$stmt->bindValue(':account_id', $_SESSION['AccountID']);
@@ -186,6 +198,7 @@ class phoromatic_results implements pts_webui_interface
 			$stmt->bindValue(':containing_software', (isset($_POST['containing_software']) ? '%' . $_POST['containing_software'] . '%' : null));
 			$test_result_result = $stmt->execute();
 			$results = 0;
+			$groups = array('rs-progress' => array(), 'rs-today' => array(), 'rs-earlier' => array());
 			$containing_tests = isset($_POST['containing_tests']) ? $_POST['containing_tests'] : null;
 			if(!empty($containing_tests))
 			{
@@ -233,22 +246,67 @@ class phoromatic_results implements pts_webui_interface
 					}
 				}
 
-				$main .= '<a onclick=""><li id="result_select_' . $test_result_row['PPRID'] . '"><input type="checkbox" id="result_compare_checkbox_' . $test_result_row['PPRID'] . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $test_result_row['PPRID'] . '\');" onchange="return false;"></input> <span onclick="javascript:phoromatic_window_redirect(\'?result/' . $test_result_row['PPRID'] . '\');">' . $test_result_row['Title'] . '</span><br /><table><tr><td>' . htmlspecialchars(phoromatic_server::system_id_to_name($test_result_row['SystemID'])) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td>' . (phoromatic_local_results::is_local($test_result_row) ? '<td><em>Local run' . (isset($test_result_row['RanBy']) && $test_result_row['RanBy'] !== null && $test_result_row['RanBy'] !== '' ? ', by ' . htmlspecialchars($test_result_row['RanBy'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '') . '</em></td>' : '') . '<td>' . $test_result_row['TimesViewed'] . ' Times Viewed</td></table></li></a>';
+				$p = $h($test_result_row['PPRID']);
+				$up = strtotime((string)$test_result_row['UploadTime']);
+				$is_today = $up !== false && date('Y-m-d', $up) === date('Y-m-d', $now);
+				$row_html = '<tr id="result_select_' . $p . '"><td><input type="checkbox" id="result_compare_checkbox_' . $p . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $js($test_result_row['PPRID']) . '\');" onchange="return false;" aria-label="Select this result" /></td>' .
+					'<td class="bx-trunc"><a href="?result/' . $h(rawurlencode($test_result_row['PPRID'])) . '">' . phoromatic_task_html($test_result_row['Title']) . '</a>' . ((int)$test_result_row['InProgress'] === 1 ? ' ' . phoromatic_ui::pill('info', 'In progress', true) : '') .
+					(phoromatic_local_results::is_local($test_result_row) ? '<br /><em class="bx-muted">Local run' . (isset($test_result_row['RanBy']) && $test_result_row['RanBy'] !== null && $test_result_row['RanBy'] !== '' ? ', by ' . $h($test_result_row['RanBy']) : '') . '</em>' : '') . '</td>' .
+					'<td class="bx-trunc">' . $h(phoromatic_server::system_id_to_name($test_result_row['SystemID'])) . '</td>' .
+					'<td class="bx-trunc">' . ((int)$test_result_row['ScheduleID'] > 0 && ($sn = phoromatic_server::schedule_id_to_name($test_result_row['ScheduleID'])) ? '<a href="?schedules/' . (int)$test_result_row['ScheduleID'] . '">' . $h($sn) . '</a>' : '<span class="bx-muted">&mdash;</span>') . '</td>' .
+					'<td>' . phoromatic_ui::age($up === false ? null : max(0, $now - $up), false, $now) . '</td><td>' . (int)$test_result_row['TimesViewed'] . ' views</td></tr>';
+				if((int)$test_result_row['InProgress'] === 1)
+				{
+					$groups['rs-progress'][] = $row_html;
+				}
+				else
+				{
+					$groups[$is_today ? 'rs-today' : 'rs-earlier'][] = $row_html;
+				}
 				$results++;
 			}
-			if($results == 0)
+
+			$table = function($id, $title, $rows, $empty) {
+				$html = '<section class="bx-group" id="' . $id . '" aria-labelledby="' . $id . '-h"><h2 class="bx-h2" id="' . $id . '-h">' . $title . ' <span class="bx-count">' . count($rows) . '</span></h2><div class="bx-card bx-card--flush">';
+				if(empty($rows))
+				{
+					return $html . '<p class="bx-muted">' . $empty . '</p></div></section>';
+				}
+				return $html . '<div class="bx-table-wrap" role="region" aria-labelledby="' . $id . '-h" tabindex="0"><table class="bx-table bx-table--results"><thead><tr><th><span class="bx-vh">Select</span></th><th>Result</th><th>System</th><th>Schedule</th><th>Uploaded</th><th>Viewed</th></tr></thead><tbody>' . implode('', $rows) . '</tbody></table></div></div></section>';
+			};
+			$band = phoromatic_status::results($_SESSION['AccountID'], $now);
+			$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Account Test Results</h1><p class="bx-lede">Everything uploaded to this account, newest first.</p></div></div>' . $notes;
+			if($band['last_upload'] === null && !$filtered)
 			{
-				$main .= '<li class="light" style="text-align: center;">No Results Found</li>';
+				$main .= '<section class="bx-card"><div class="bx-empty"><p class="bx-empty__title">No results yet</p><p>Results appear here once a system finishes a test. Run a test from a schedule or as a one-time benchmark.</p><p><a class="bx-btn bx-btn--primary" href="?schedules">Open the schedules</a></p></div></section>';
 			}
-			else if($results > 3)
+			else
 			{
-				$main .= '<a onclick=""><li id="global_bottom_totals"><input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;"></input> <strong>' . $results . ' Results</strong></li></a>';
+				$main .= '<section class="bx-band" aria-label="Results summary">';
+				$main .= phoromatic_ui::stat('plain', 'Today', $band['today'], null, '#rs-today');
+				$main .= phoromatic_ui::stat('plain', 'Last 7 days', $band['last_7_days'], null, '#rs-earlier');
+				$main .= phoromatic_ui::stat('info', 'In progress', $band['in_progress'], $band['in_progress'] > 0 ? null : 'Nothing running', '#rs-progress');
+				$main .= phoromatic_ui::stat('plain', 'Last upload', 0, $band['last_upload_age'] === null ? 'Nothing uploaded yet' : 'ago', '#rs-today', $band['last_upload_age'] === null ? 'None' : ($band['last_upload_age'] < 60 ? 'just now' : phoromatic_status::age_text($band['last_upload_age'])));
+				$main .= '</section>';
+				$main .= '<details class="bx-card bx-details"' . ($filtered ? ' open="open"' : '') . '><summary>Filter and search</summary>' . $filter_html . '</details>';
+				if($results > 3)
+				{
+					$main .= '<p class="bx-selectall"><label class="bx-check"><input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;" /> Select every result on this page</label> <span class="bx-muted">' . $results . ' shown. Tick results to compare them or, as an administrator or user, delete them.</span></p>';
+				}
+				if($results == 0)
+				{
+					$main .= '<section class="bx-card"><div class="bx-empty"><p class="bx-empty__title">No results match</p><p>Nothing in the chosen dates matches these filters. Widen the dates or clear a field.</p></div></section>';
+				}
+				else
+				{
+					$main .= $table('rs-progress', 'In progress', $groups['rs-progress'], 'Nothing is running right now.');
+					$main .= $table('rs-today', 'Today', $groups['rs-today'], 'Nothing uploaded today.');
+					$main .= $table('rs-earlier', 'Earlier', $groups['rs-earlier'], 'Nothing older in this range.');
+				}
 			}
-			$main .= '</ul></div>';
-			$main .= '</div>';
 		}
 
-		echo phoromatic_webui_main($main);
+		echo '<div class="bx-page">' . $main . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

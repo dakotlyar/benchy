@@ -34,13 +34,22 @@ class phoromatic_search implements pts_webui_interface
 	{
 		return true;
 	}
+	protected static function hit($title_html, $description_html, $href, $label)
+	{
+		// One match: $title_html and $description_html are already escaped, $href is built from an id or a validated name and is escaped here
+		return '<li><strong>' . $title_html . '</strong>' . ($description_html !== '' ? '<br /><span class="bx-muted">' . $description_html . '</span>' : '') . '<span class="bx-list__end"><a href="' . phoromatic_ui::h($href) . '">' . phoromatic_ui::h($label) . '</a></span></li>';
+	}
+	protected static function section($title, $items)
+	{
+		return '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">' . $title . '</h2></div><ul class="bx-list">' . $items . '</ul></section>';
+	}
 	protected static function search_test_profiles($q)
 	{
 		$ret = null;
 		foreach(pts_search::search_local_test_profiles($q) as $test)
 		{
 			$tp = new pts_test_profile($test);
-			$ret .= '<h3>' . $tp->get_title() . '</h3><p>' . $tp->get_description() . '<br /><a href="http://openbenchmarking.org/test/' . $tp->get_identifier(false) . '">Learn More On OpenBenchmarking.org</a></p>';
+			$ret .= self::hit(phoromatic_ui::h($tp->get_title()), phoromatic_ui::h($tp->get_description()), 'http://openbenchmarking.org/test/' . $tp->get_identifier(false), 'Learn More On OpenBenchmarking.org');
 		}
 
 		return $ret;
@@ -72,7 +81,7 @@ class phoromatic_search implements pts_webui_interface
 
 			if($match)
 			{
-				$ret .= '<h3>' . $test_suite->get_title() . '</h3><p>' . $test_suite->get_description() . '<br /><a href="/?local_suites#' . $id . '">More Details</a></p>';
+				$ret .= self::hit(phoromatic_ui::h($test_suite->get_title()), phoromatic_ui::h($test_suite->get_description()), '/?local_suites#' . rawurlencode($id), 'More Details');
 			}
 		}
 
@@ -109,7 +118,7 @@ class phoromatic_search implements pts_webui_interface
 
 			if($match)
 			{
-				$ret .= '<h3>' . $row['Title'] . '</h3><p>' . $row['Description'] . '<br /><a href="/?schedules/' . $row['ScheduleID'] . '">More Details</a></p>';
+				$ret .= self::hit(phoromatic_ui::h($row['Title']), phoromatic_ui::h($row['Description']), '/?schedules/' . (int)$row['ScheduleID'], 'More Details');
 			}
 		}
 
@@ -146,7 +155,7 @@ class phoromatic_search implements pts_webui_interface
 
 			if($match)
 			{
-				$ret .= '<h3>' . $row['Title'] . '</h3><p>' . $row['Description'] . '<br /><a href="/?result/' . $row['PPRID'] . '">View Results</a></p>';
+				$ret .= self::hit(phoromatic_task_html($row['Title']), phoromatic_task_html($row['Description']), '/?result/' . rawurlencode($row['PPRID']), 'View Results');
 			}
 		}
 
@@ -169,7 +178,7 @@ class phoromatic_search implements pts_webui_interface
 
 			if($match)
 			{
-				$ret .= '<h3>' . htmlspecialchars($row['Title']) . '</h3><p>' . $row['Description'] . '<br /><a href="/?systems/' . htmlspecialchars($row['SystemID']) . '">View System</a></p>';
+				$ret .= self::hit(phoromatic_ui::h($row['Title']), phoromatic_ui::h($row['Description']), '/?systems/' . rawurlencode($row['SystemID']), 'View System');
 			}
 		}
 
@@ -177,62 +186,36 @@ class phoromatic_search implements pts_webui_interface
 	}
 	public static function render_page_process($PATH)
 	{
-		$search_query = pts_strings::sanitize($_REQUEST['search']);
-		$main = null;
+		$search_query = isset($_REQUEST['search']) && is_string($_REQUEST['search']) ? pts_strings::sanitize($_REQUEST['search']) : '';
+		$main = '';
 
 		if(strlen($search_query) < 4)
 		{
-			$main = '<h1>Search Failed</h1>';
-			$main .= '<p>Search Queries Must Be At Least Four Characters.</p>';
+			$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Search Failed</h1></div></div>';
+			$main .= phoromatic_ui::message('warn', 'Search Queries Must Be At Least Four Characters.', '', null, false);
 		}
 		else
 		{
-			$main .= '<h1>Search Results For: ' . $search_query . '</h1>';
+			$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Search Results For: ' . phoromatic_ui::h($search_query) . '</h1></div></div>';
 			$category_matches = 0;
 
-			$tests = self::search_test_profiles($search_query);
-			if($tests != null)
+			foreach(array('Test Profile Matches' => self::search_test_profiles($search_query), 'Local Test Suite Matches' => self::search_local_test_suites($search_query), 'Test Schedule Matches' => self::search_test_schedules($search_query), 'Test Result Matches' => self::search_test_results($search_query), 'Test System Matches' => self::search_test_systems($search_query)) as $title => $items)
 			{
-				$category_matches++;
-				$main .= '<h2>Test Profile Matches</h2>' . $tests . '<hr />';
-			}
-
-			$local_suites = self::search_local_test_suites($search_query);
-			if($local_suites != null)
-			{
-				$category_matches++;
-				$main .= '<h2>Local Test Suite Matches</h2>' . $local_suites . '<hr />';
-			}
-
-			$test_schedules = self::search_test_schedules($search_query);
-			if($test_schedules != null)
-			{
-				$category_matches++;
-				$main .= '<h2>Test Schedule Matches</h2>' . $test_schedules . '<hr />';
-			}
-
-			$test_results = self::search_test_results($search_query);
-			if($test_results != null)
-			{
-				$category_matches++;
-				$main .= '<h2>Test Result Matches</h2>' . $test_results . '<hr />';
-			}
-
-			$test_systems = self::search_test_systems($search_query);
-			if($test_systems != null)
-			{
-				$category_matches++;
-				$main .= '<h2>Test System Matches</h2>' . $test_systems . '<hr />';
+				if($items != null)
+				{
+					$category_matches++;
+					$main .= self::section($title, $items);
+				}
 			}
 
 			if($category_matches == 0)
 			{
-				$main .= '<h2>No Matches Found</h2>';
+				$main .= '<section class="bx-card"><div class="bx-empty"><p class="bx-empty__title">No Matches Found</p><p>Nothing in your tests, suites, schedules, results or systems matches that. Try a different word, or part of a test name.</p></div></section>';
 			}
 		}
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in());
+		echo '<div class="bx-page">' . $main . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

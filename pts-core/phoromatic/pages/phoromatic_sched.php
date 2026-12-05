@@ -231,27 +231,24 @@ class phoromatic_sched implements pts_webui_interface
 		$lock = !$is_new && !phoromatic_catalog_sched::gate($_SESSION['AccountID'], (int)$e_schedule['ScheduleID'])['allowed'];
 		$dis = $lock ? 'disabled="disabled" ' : '';
 		echo phoromatic_webui_header_logged_in();
-		$main = '<h2>' . ($is_new ? 'Create' : 'Edit') . ' A Schedule</h2>
-		<p>A test schedule is used to facilitate automatically running a set of test(s) or suite(s) on either a routine timed basis or whenever triggered by an external script or process, e.g. Git/VCS commit, manually triggered, etc.</p>';
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?schedules">Schedules</a><span aria-current="page">' . ($is_new ? 'Create a schedule' : 'Edit ' . $h($e_schedule['Title'])) . '</span></nav>';
+		$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . ($is_new ? 'Create' : 'Edit') . ' A Schedule</h1><p class="bx-lede">A test schedule is used to facilitate automatically running a set of test(s) or suite(s) on either a routine timed basis or whenever triggered by an external script or process, e.g. Git/VCS commit, manually triggered, etc.</p></div></div>';
 
-		$main .= '<form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="add_test" id="add_test" method="post" enctype="multipart/form-data" onsubmit="return validate_schedule();">' . write_token_in_form() . '
-		<h3>Title:<span style="color:red;">*</span></h3>
-		<p><input type="text" ' . $dis . 'name="schedule_title" value="' . (!$is_new ? htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) : null) . '" /></p>
-		<h3>Pre-Install Set Context Script: <span style="font-size:12px;">(optional)</span></h3>
-		<p><input type="file" name="pre_install_set_context" />' . (!$is_new && !empty($e_schedule['SetContextPreInstall']) ? ' <label><input type="checkbox" name="clear_pre_install_set_context" value="yes" /> Remove the script now set (leave empty to keep it)</label>' : '') . '</p>
-		<h3>Post-Install Set Context Script: <span style="font-size:12px;">(optional)</span></h3>
-		<p><input type="file" name="post_install_set_context" />' . (!$is_new && !empty($e_schedule['SetContextPostInstall']) ? ' <label><input type="checkbox" name="clear_post_install_set_context" value="yes" /> Remove the script now set (leave empty to keep it)</label>' : '') . '</p>
-		<h3>Pre-Run Set Context Script: <span style="font-size:12px;">(optional)</span></h3>
-		<p><input type="file" name="pre_run_set_context" />' . (!$is_new && !empty($e_schedule['SetContextPreRun']) ? ' <label><input type="checkbox" name="clear_pre_run_set_context" value="yes" /> Remove the script now set (leave empty to keep it)</label>' : '') . '</p>
-		<h3>Post-Run Set Context Script: <span style="font-size:12px;">(optional)</span></h3>
-		<p><input type="file" name="post_run_set_context" />' . (!$is_new && !empty($e_schedule['SetContextPostRun']) ? ' <label><input type="checkbox" name="clear_post_run_set_context" value="yes" /> Remove the script now set (leave empty to keep it)</label>' : '') . '</p>
-		<h3>System Targets:</h3>
-		<p>';
+		if($lock)
+		{
+			$main .= phoromatic_ui::message('warn', phoromatic_ui::h(phoromatic_native_admin::NEEDS_ADMIN) . ' The name, systems, groups, days and time are shown as they are and can\'t be changed here.', '', null, false);
+		}
+		$main .= '<form action="' . $h($_SERVER['REQUEST_URI']) . '" name="add_test" id="add_test" method="post" enctype="multipart/form-data" onsubmit="return validate_schedule();" class="bx-form">' . write_token_in_form();
+		$main .= '<section class="bx-card" aria-labelledby="f-name-h"><div class="bx-card__head"><h2 class="bx-h2" id="f-name-h">Name</h2></div>
+		<div class="bx-field"><label for="f-title">Title <span class="bx-req">(required)</span></label>
+		<input type="text" ' . $dis . 'name="schedule_title" value="' . (!$is_new ? $h($e_schedule['Title']) : null) . '" id="f-title" required="required" /></div>
+		<div class="bx-field"><label for="schedule_description">Description</label>
+		<textarea name="schedule_description" id="schedule_description" cols="50" rows="3">' . (!$is_new ? $h($e_schedule['Description']) : null) . '</textarea></div></section>';
 
 		$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID FROM phoromatic_systems WHERE AccountID = :account_id AND State >= 0 ORDER BY Title ASC');
 		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 		$result = $stmt->execute();
-
 
 		if(!$is_new)
 		{
@@ -259,15 +256,18 @@ class phoromatic_sched implements pts_webui_interface
 			$e_schedule['RunTargetGroups'] = explode(',', $e_schedule['RunTargetGroups']);
 		}
 
+		$main .= '<section class="bx-card" aria-labelledby="f-targets-h"><div class="bx-card__head"><h2 class="bx-h2" id="f-targets-h">System Targets</h2></div>';
+		$have_targets = false;
 		if($row = $result->fetchArray())
 		{
-			$main .= '<h4>Systems: ';
+			$have_targets = true;
+			$main .= '<fieldset class="bx-fieldset"><legend>Systems</legend><div class="bx-checks">';
 			do
 			{
-				$main .= '<input type="checkbox" ' . $dis . 'name="run_on_systems[]" value="' . htmlspecialchars($row['SystemID']) . '" ' . (!$is_new && in_array($row['SystemID'], $e_schedule['RunTargetSystems']) ? 'checked="checked" ' : null) . '/> ' . htmlspecialchars($row['Title']) . ' ';
+				$main .= '<label class="bx-check"><input type="checkbox" ' . $dis . 'name="run_on_systems[]" value="' . $h($row['SystemID']) . '" ' . (!$is_new && in_array($row['SystemID'], $e_schedule['RunTargetSystems']) ? 'checked="checked" ' : null) . '/> ' . $h($row['Title']) . '</label>';
 			}
 			while($row = $result->fetchArray());
-			$main .= '</h4>';
+			$main .= '</div></fieldset>';
 		}
 
 		$stmt = phoromatic_server::$db->prepare('SELECT GroupName FROM phoromatic_groups WHERE AccountID = :account_id ORDER BY GroupName ASC');
@@ -276,31 +276,24 @@ class phoromatic_sched implements pts_webui_interface
 
 		if($row = $result->fetchArray())
 		{
-			$main .= '<h4>Groups: ';
+			$have_targets = true;
+			$main .= '<fieldset class="bx-fieldset"><legend>Groups</legend><div class="bx-checks">';
 			do
 			{
-				$main .= '<input type="checkbox" ' . $dis . 'name="run_on_groups[]" value="' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . ' ';
+				$main .= '<label class="bx-check"><input type="checkbox" ' . $dis . 'name="run_on_groups[]" value="' . $h($row['GroupName']) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . $h($row['GroupName']) . '</label>';
 			}
 			while($row = $result->fetchArray());
-			$main .= '</h4>';
+			$main .= '</div></fieldset>';
 		}
-
-		$main .= '</p>
-		<h3>Description:<span style="color:red;">*</span></h3>
-		<p><textarea name="schedule_description" id="schedule_description" cols="50" rows="3">' . (!$is_new ? htmlspecialchars((string)$e_schedule['Description'], ENT_QUOTES) : null) . '</textarea></p>
-		<h3>Run Priority:</h3>
-		<p>The run priority is used for determining which tests to execute first should there be multiple test schedules set to run on a given system at the same time. Additionally, test schedules of low-priority will not attempt to power-on a system if needed for running the test, thus delaying it\'s execution until the next time the system is otherwise online.</p>
-		<p><select name="run_priority" id="run_priority">';
-		$prios = array(1 => 'Low Priority', 100 => 'Default Priority', 200 => 'High Priority');
-		foreach($prios as $lvl => $lvl_str)
+		if(!$have_targets)
 		{
-			$main .= '<option value="' . $lvl . '"' . (((!$is_new && ($e_schedule['RunPriority'] == $lvl)) || $lvl == 100) ? 'selected="selected" ' : null) . '>' . $lvl_str . '</option>';
+			$main .= '<p class="bx-muted">There are no systems yet. <a href="?systems">Add a system</a> first, then come back to pick it.</p>';
 		}
-		$main .='</select></p><table class="pts_phoromatic_schedule_type">
-<tr>
-  <td><h3>Time-Based Testing</h3><em>Time-based testing allows tests to automatically commence at a given time on a defined cycle each day/week. This option is primarly aimed for those wishing to run a set of benchmarks every morning or night or at another defined period.</em></td>
-  <td><h3>Run Time:</h3>
-		<p><select ' . $dis . 'name="schedule_hour" id="schedule_hour">';
+		$main .= '</section>';
+
+		$main .= '<section class="bx-card" aria-labelledby="f-when-h"><div class="bx-card__head"><h2 class="bx-h2" id="f-when-h">When it runs</h2></div>
+		<p class="bx-help">Time-based testing starts tests at a given time on a daily or weekly cycle. Leave the days empty to run it only by trigger or by hand.</p>
+		<div class="bx-field"><label for="schedule_hour">Run time</label><select ' . $dis . 'name="schedule_hour" id="schedule_hour">';
 
 		if(!$is_new)
 		{
@@ -314,7 +307,7 @@ class phoromatic_sched implements pts_webui_interface
 			$main .= '<option value="' . $i_f . '"' . (!$is_new && $run_at[0] == $i ? 'selected="selected" ' : null) . '>' . $i_f . '</option>';
 		}
 
-		$main .= '</select> <select ' . $dis . 'name="schedule_minute" id="schedule_minute">';
+		$main .= '</select> : <select ' . $dis . 'name="schedule_minute" id="schedule_minute" aria-label="Minute">';
 
 		for($i = 0; $i < 60; $i += 10)
 		{
@@ -322,30 +315,38 @@ class phoromatic_sched implements pts_webui_interface
 			$main .= '<option value="' . $i_f . '"' . (!$is_new && $run_at[1] == $i ? 'selected="selected" ' : null) . '>' . $i_f . '</option>';
 		}
 
-		$main .= '</select><h3>Active On:</h3><p>';
+		$main .= '</select></div><fieldset class="bx-fieldset"><legend>Active on</legend><div class="bx-checks">';
 		$week = array('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday');
 		foreach($week as $index => $day)
 		{
-			$main .= '<input type="checkbox" ' . $dis . 'name="days_active[]" value="' . $index . '"' . (!$is_new && in_array($index, $days_active) ? 'checked="checked" ' : null) . '/> ' . $day;
+			$main .= '<label class="bx-check"><input type="checkbox" ' . $dis . 'name="days_active[]" value="' . $index . '"' . (!$is_new && in_array($index, $days_active) ? ' checked="checked" ' : ' ') . '/> ' . $day . '</label>';
 		}
+		$main .= '</div></fieldset>
+		<details class="bx-details"><summary>Trigger-based and one-time testing</summary>
+		<p><strong>Trigger-based testing.</strong> To carry out trigger-based testing, you can simply have an external process/script trigger (&quot;ping&quot;) a specialized URL whenever an event occurs to commence a new round of testing. Once the test schedule exists there will be a specialized URL you can use for &quot;pinging&quot; where you can pass it a Git commit hash, SVN revision number, date, or other unique identifiers. This custom trigger is passed to any of the used context scripts for setting up the system in an appropriate state.</p>
+		<p><strong>One-time / manual testing.</strong> If you wish to only run a set of tests once on a given system or to do so seldom with the same set of tests, simply proceed with creating the test schedule without setting any run time / active days. When going to the web page for this test schedule there will be a button to trigger the tests to run on all affected systems. One-time benchmarking can also be setup via the <a href="?benchmark">Run A Benchmark</a> page.</p></details></section>';
 
-		$main .= '</p></td>
-			</tr>
-			<tr>
-			  <td><h3>Trigger-Based Testing</h3><em>To carry out trigger-based testing, you can simply have an external process/script trigger (&quot;ping&quot;) a specialized URL whenever an event occurs to commence a new round of testing. This is the most customizable approach to having Phoromatic run tests on a system if you wish to have it occur whenever a Git/SVN commit takes place or other operations.</em></td>
-			  <td><h3>Once creating the test schedule there will be a specialized URL you can use for &quot;pinging&quot; where you can pass it a Git commit hash, SVN revision number, date, or other unique identifiers to externally trigger the test schedules and systems to begin testing. This custom trigger is passed to any of the used context scripts for setting up the system in an appropriate state.</h3></td>
-			</tr>
-			<tr>
-			  <td><h3>One-Time / Manual Testing</h3><em>Carrying out Phoromatic-controlled benchmark on no routine schedule, similar to the trigger-based testing.</em></td>
-			  <td><h3>If you wish to only run a set of tests once on a given system or to do so seldom with the same set of tests, simply proceed with creating the test schedule without setting any run time / active days. When going to the web page for this test schedule there will be a button to trigger the tests to run on all affected systems. One-time benchmarking can also be setup via the <a href="?benchmark">Run A Benchmark</a> page.</h3></td>
-			</tr>
-			</table>';
+		$main .= '<section class="bx-card" aria-labelledby="f-prio-h"><div class="bx-card__head"><h2 class="bx-h2" id="f-prio-h">Run priority</h2></div>
+		<p class="bx-help">The run priority is used for determining which tests to execute first should there be multiple test schedules set to run on a given system at the same time. Additionally, test schedules of low-priority will not attempt to power-on a system if needed for running the test, thus delaying its execution until the next time the system is otherwise online.</p>
+		<div class="bx-field"><label for="run_priority">Priority</label><select name="run_priority" id="run_priority">';
+		$prios = array(1 => 'Low Priority', 100 => 'Default Priority', 200 => 'High Priority');
+		foreach($prios as $lvl => $lvl_str)
+		{
+			$main .= '<option value="' . $lvl . '"' . (((!$is_new && ($e_schedule['RunPriority'] == $lvl)) || $lvl == 100) ? 'selected="selected" ' : null) . '>' . $lvl_str . '</option>';
+		}
+		$main .= '</select></div></section>';
 
-		$main .= (empty($env_var_edit) ? '<p><a id="env_var_options_show" onclick="javascript:document.getElementById(\'env_var_options\').style.display = \'block\'; javascript:document.getElementById(\'env_var_options_show\').style.display = \'none\'; ">Advanced Options</a></p> <div id="env_var_options" style="display: none;">' : '<div id="env_var_options">') . '<p>The advanced options require the Phoromatic clients be on the latest Benchy (10.8 or newer / Git). See the Benchy documentation for more information on these environment variables / advanced options.</p>' . pts_env::get_html_options('phoromatic', $env_var_edit) . '</div>';
+		$main .= '<section class="bx-card" aria-labelledby="f-ctx-h"><div class="bx-card__head"><h2 class="bx-h2" id="f-ctx-h">Context scripts <span class="bx-sub">(optional)</span></h2></div>';
+		foreach(array('pre_install_set_context' => array('Pre-Install', 'SetContextPreInstall'), 'post_install_set_context' => array('Post-Install', 'SetContextPostInstall'), 'pre_run_set_context' => array('Pre-Run', 'SetContextPreRun'), 'post_run_set_context' => array('Post-Run', 'SetContextPostRun')) as $field => $ctx)
+		{
+			$main .= '<div class="bx-field"><label for="f-' . $field . '">' . $ctx[0] . ' set context script</label><input type="file" name="' . $field . '" id="f-' . $field . '" />' . (!$is_new && !empty($e_schedule[$ctx[1]]) ? ' <label class="bx-check"><input type="checkbox" name="clear_' . $field . '" value="yes" /> Remove the script now set (leave empty to keep it)</label>' : '') . '</div>';
+		}
+		$main .= '</section>';
+
+		$main .= '<section class="bx-card">' . (empty($env_var_edit) ? '<details class="bx-details"><summary>Advanced options</summary><div id="env_var_options">' : '<h2 class="bx-h2">Advanced options</h2><div id="env_var_options">') . '<p>The advanced options require the Phoromatic clients be on the latest Benchy (10.8 or newer / Git). See the Benchy documentation for more information on these environment variables / advanced options.</p>' . pts_env::get_html_options('phoromatic', $env_var_edit) . '</div>' . (empty($env_var_edit) ? '</details>' : '') . '</section>';
 
 		if($lock)
 		{
-			$main .= '<p><em>' . htmlspecialchars(phoromatic_native_admin::NEEDS_ADMIN) . ' The name, systems, groups, days and time are shown as they are and can\'t be changed here.</em></p>';
 			$main .= '<input type="hidden" name="schedule_title" value="' . htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) . '" />';
 			foreach(array('run_on_systems' => $e_schedule['RunTargetSystems'], 'run_on_groups' => $e_schedule['RunTargetGroups'], 'days_active' => $days_active) as $name => $values)
 			{
@@ -359,9 +360,9 @@ class phoromatic_sched implements pts_webui_interface
 			}
 			$main .= '<input type="hidden" name="schedule_hour" value="' . htmlspecialchars($run_at[0], ENT_QUOTES) . '" /><input type="hidden" name="schedule_minute" value="' . htmlspecialchars($run_at[1], ENT_QUOTES) . '" />';
 		}
-		$main .= '<p align="right"><input name="submit" value="' . ($is_new ? 'Create' : 'Edit') . ' Schedule" type="submit" onclick="return pts_rmm_validate_schedule();" /></p>
+		$main .= '<div class="bx-actions"><a class="bx-btn" href="' . ($is_new ? '?schedules' : '?schedules/' . (int)$e_schedule['ScheduleID']) . '">Cancel</a><input name="submit" value="' . ($is_new ? 'Create' : 'Edit') . ' Schedule" type="submit" class="bx-btn bx-btn--primary" onclick="return pts_rmm_validate_schedule();" /></div>
 			</form>';
-		echo phoromatic_webui_main($main);
+		echo '<div class="bx-page">' . $main . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

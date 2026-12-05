@@ -62,10 +62,10 @@ class phoromatic_ui
 		$text = $age_seconds < 60 ? 'just now' : phoromatic_status::age_text($age_seconds) . ' ago';
 		return '<time class="bx-age' . ($late ? ' bx-age--late' : '') . '" datetime="' . date('Y-m-d\TH:i:s', $now - $age_seconds) . '" title="' . $when . '">' . $text . ($late ? ' <span class="bx-age__late">&middot; late</span>' : '') . '</time>';
 	}
-	public static function stat($tone, $label, $value, $note = null, $href = '#')
+	public static function stat($tone, $label, $value, $note = null, $href = '#', $text = null)
 	{
-		// One summary card, always a link. $label and $note are plain text, escaped here; $value is a number
-		return '<a class="bx-stat bx-stat--' . $tone . '" href="' . self::h($href) . '"><span class="bx-stat__label">' . self::h($label) . '</span><span class="bx-stat__value">' . (int)$value . '</span><span class="bx-stat__note">' . ($note === null ? '' : self::h($note)) . '</span></a>';
+		// One summary card, always a link. $label and $note are plain text, escaped here; $value is a number, or $text (plain text, escaped here, e.g. a time) shown in its place
+		return '<a class="bx-stat bx-stat--' . $tone . '" href="' . self::h($href) . '"><span class="bx-stat__label">' . self::h($label) . '</span><span class="bx-stat__value">' . ($text === null ? (int)$value : self::h($text)) . '</span><span class="bx-stat__note">' . ($note === null ? '' : self::h($note)) . '</span></a>';
 	}
 	public static function message($tone, $html, $title = '', $action = null, $live = true)
 	{

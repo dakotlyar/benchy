@@ -34,50 +34,176 @@ class phoromatic_benchmark implements pts_webui_interface
 	{
 		return true;
 	}
+	protected static function results_table($ticket_id, $now)
+	{
+		// the results a ticket produced: the checkbox, row and select-all ids are the ones phoromatic.js reads
+		$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, PPRID, UploadTime, TimesViewed FROM phoromatic_results WHERE AccountID = :account_id AND BenchmarkTicketID = :ticket_id ORDER BY UploadTime DESC');
+		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
+		$stmt->bindValue(':ticket_id', $ticket_id);
+		$rs = $stmt->execute();
+		$rows = '';
+		$results = 0;
+		while($rs && $r = $rs->fetchArray())
+		{
+			$p = phoromatic_ui::h($r['PPRID']);
+			$up = strtotime((string)$r['UploadTime']);
+			$rows .= '<tr id="result_select_' . $p . '"><td><input type="checkbox" id="result_compare_checkbox_' . $p . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $p . '\');" onchange="return false;" aria-label="Select this result" /></td><td class="bx-trunc"><a href="?result/' . phoromatic_ui::h(rawurlencode($r['PPRID'])) . '">' . phoromatic_task_html($r['Title']) . '</a></td><td class="bx-trunc">' . phoromatic_ui::h(phoromatic_server::system_id_to_name($r['SystemID'])) . '</td><td>' . phoromatic_ui::age($up === false ? null : max(0, $now - $up), false, $now) . '</td><td>' . (int)$r['TimesViewed'] . ' views</td></tr>';
+			$results++;
+		}
+		$html = '<section class="bx-card bx-card--flush" aria-labelledby="tr-h"><div class="bx-card__head"><h2 class="bx-h2" id="tr-h">Test Results <span class="bx-count">' . $results . '</span></h2></div>';
+		if($results == 0)
+		{
+			return $html . '<p class="bx-muted">No results have come back for this ticket yet.</p></section>';
+		}
+		return $html . '<div class="bx-table-wrap" role="region" aria-labelledby="tr-h" tabindex="0"><table class="bx-table"><thead><tr><th>' . ($results > 3 ? '<input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;" aria-label="Select all results" />' : '<span class="bx-vh">Select</span>') . '</th><th>Result</th><th>System</th><th>Uploaded</th><th>Viewed</th></tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
+	}
+	protected static function ticket_page($PATH, $row, $notes)
+	{
+		$now = time();
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$tid = (int)$PATH[0];
+		$out = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?benchmark/all">Benchmark tickets</a><span aria-current="page">' . $h($row['Title']) . '</span></nav>';
+		$actions = '';
+		if(!PHOROMATIC_USER_IS_VIEWER)
+		{
+			$actions = '<div class="bx-actions">' . phoromatic_post_button('/?benchmark/' . $tid, 'Repeat Ticket', array('ticket_action' => 'repeat')) . phoromatic_post_button('/?benchmark/' . $tid, 'Remove Ticket', array('ticket_action' => 'remove')) . ($row['State'] > 0 ? phoromatic_post_button('/?benchmark/' . $tid, 'End Ticket', array('ticket_action' => 'disable')) : '') . '</div>';
+		}
+		$modified = strtotime((string)$row['LastModifiedOn']);
+		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . $h($row['Title']) . ' ' . phoromatic_ui::pill($row['State'] > 0 ? 'info' : 'na', $row['State'] > 0 ? 'Active' : 'Ended') . '</h1>' . ((string)$row['Description'] !== '' ? '<p class="bx-lede">' . $h($row['Description']) . '</p>' : '') . '</div>' . $actions . '</div>' . $notes;
+		$out .= '<section class="bx-card" aria-labelledby="bt-h"><div class="bx-card__head"><h2 class="bx-h2" id="bt-h">Ticket</h2></div><dl class="bx-facts">' .
+			'<dt>Created</dt><dd>' . ($modified !== false && !empty($row['LastModifiedOn']) ? $h(date('j F Y \a\t H:i', $modified)) . ' by <strong>' . $h($row['LastModifiedBy']) . '</strong>' : '<span class="bx-muted">not recorded</span>') . '</dd>' .
+			'<dt>Last issued</dt><dd>' . ((int)$row['TicketIssueTime'] > 0 ? $h(date('j F Y \a\t H:i', (int)$row['TicketIssueTime'])) : '<span class="bx-muted">never</span>') . '</dd>' .
+			'<dt>Suite</dt><dd><strong>' . $h($row['SuiteToRun']) . '</strong></dd></dl></section>';
+
+		$targets = '';
+		if(!empty($row['RunTargetSystems']))
+		{
+			foreach(explode(',', $row['RunTargetSystems']) as $system_id)
+			{
+				$targets .= '<li><a href="?systems/' . $h($system_id) . '">' . $h(phoromatic_server::system_id_to_name($system_id)) . '</a></li>';
+			}
+		}
+		if(!empty($row['RunTargetGroups']))
+		{
+			foreach(explode(',', $row['RunTargetGroups']) as $group)
+			{
+				if(empty($group))
+					continue;
+
+				$targets .= '<li><strong>' . $h($group) . '</strong> <span class="bx-muted">group</span></li>';
+
+				$stmt = phoromatic_server::$db->prepare('SELECT SystemID FROM phoromatic_systems WHERE AccountID = :account_id AND Groups LIKE :sgroup AND State > 0 ORDER BY Title ASC');
+				$stmt->bindValue(':account_id', $_SESSION['AccountID']);
+				$stmt->bindValue(':sgroup', '%#' . $group . '#%');
+				$result = $stmt->execute();
+
+				while($result && $g = $result->fetchArray())
+				{
+					$targets .= '<li><a href="?systems/' . $h($g['SystemID']) . '">' . $h(phoromatic_server::system_id_to_name($g['SystemID'])) . '</a></li>';
+				}
+			}
+		}
+		if($targets !== '')
+		{
+			$out .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">System Targets</h2></div><ul class="bx-list">' . $targets . '</ul></section>';
+		}
+		if(!empty($row['EnvironmentVariables']))
+		{
+			$env = '';
+			foreach(explode(';', $row['EnvironmentVariables']) as $e)
+			{
+				$env .= '<li><strong class="bx-mono">' . $h($e) . '</strong></li>';
+			}
+			$out .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">Environment</h2></div><ul class="bx-list">' . $env . '</ul></section>';
+		}
+
+		$payload = '';
+		$xml_path = phoromatic_server::find_suite_file($_SESSION['AccountID'], $row['SuiteToRun']);
+		if(is_file($xml_path))
+		{
+			$test_suite = new pts_test_suite($xml_path);
+			foreach($test_suite->get_contained_test_result_objects() as $tro)
+			{
+				$payload .= '<li><strong>' . $h($tro->test_profile->get_title()) . '</strong> <span class="bx-mono">[' . $h($tro->test_profile->get_identifier()) . ']</span><br /><span class="bx-muted">' . $h($tro->get_arguments_description()) . '</span></li>';
+			}
+		}
+		$out .= '<section class="bx-card" aria-labelledby="bp-h"><div class="bx-card__head"><h2 class="bx-h2" id="bp-h">Ticket Payload</h2></div><p>This ticket runs the <strong>' . $h($row['SuiteToRun']) . '</strong> test suite' . ($payload === '' ? '.' : ':') . '</p>' . ($payload === '' ? '' : '<ul class="bx-list bx-scroll">' . $payload . '</ul>') . '</section>';
+
+		if(strpos($row['EnvironmentVariables'], 'PTS_CONCURRENT_TEST_RUNS') !== false)
+		{
+			// Both names become file names: the ticket from the raw URI is decoded before it is checked, and view_log (from the query or a
+			// form) must be one plain name, so a log of another account cannot be named
+			$log_ticket = phoromatic_tenant_path::uri_segment($PATH[0]);
+			$log_system = isset($_REQUEST['view_log']) ? phoromatic_tenant_path::segment($_REQUEST['view_log']) : false;
+			if($log_ticket !== false && $log_system !== false && is_file(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . $log_system . '.log'))
+			{
+				$log_text = PHP_EOL . file_get_contents(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . $log_system . '.log');
+				// the log is plain text: escape it, then bold the "##" and "[...]" heading lines
+				$log_html = $h($log_text);
+				$log_html = preg_replace('/^(##.*)$/m', '<strong>$1</strong>', $log_html);
+				$log_html = preg_replace('/^(\[[^\]\n]*\])/m', '<strong>$1</strong>', $log_html);
+				$out .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">Stress Log For: ' . $h(phoromatic_server::system_id_to_name($log_system)) . '</h2><a href="?benchmark/' . $tid . '#stress_logs">View Other System Logs</a></div><pre class="bx-prop bx-scroll">' . $log_html . '</pre></section>';
+			}
+			else
+			{
+				$logs = '';
+				$count = 0;
+				foreach($log_ticket === false ? array() : pts_file_io::glob(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . '*.log') as $log_file)
+				{
+					$sys_id = basename($log_file, '.log');
+					$logs .= '<li><a href="?benchmark/' . $tid . '/&view_log=' . $h(rawurlencode($sys_id)) . '">' . $h(phoromatic_server::system_id_to_name($sys_id)) . '</a></li>';
+					$count++;
+				}
+				$out .= '<section class="bx-card" id="stress_logs"><div class="bx-card__head"><h2 class="bx-h2">Stress Run Logs</h2></div>' . ($count == 0 ? '<p class="bx-muted">No logs are available yet.</p>' : '<ul class="bx-list">' . $logs . '</ul>') . '</section>';
+			}
+		}
+		else
+		{
+			$out .= self::results_table($tid, $now);
+		}
+		return $out;
+	}
+	protected static function option_box($has_edit, $inner)
+	{
+		return '<section class="bx-card"><details class="bx-details"><summary>Advanced options</summary><div id="env_var_options"><p>The advanced options require the Phoromatic clients be on the latest Benchy (10.8 or newer / Git). See the Benchy documentation for more information on these environment variables / advanced options.</p>' . $inner . '</div></details></section>';
+	}
 	public static function render_page_process($PATH)
 	{
 		if(PHOROMATIC_USER_IS_VIEWER)
 			return;
 
+		$h = function($t) { return phoromatic_ui::h($t); };
 		$is_new = true;
 		$e_schedule = false;
+		$form_error = null;
 		if(!empty($PATH[0]) && $PATH[0] == 'all')
 		{
-			$main = '<h1>Past Benchmark Tickets</h1>';
+			$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?benchmark">Run a benchmark</a><span aria-current="page">Past tickets</span></nav><div class="bx-pagehead"><div><h1 class="bx-title">Past Benchmark Tickets</h1></div></div>';
 			$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND State >= 0 ORDER BY TicketIssueTime DESC');
 			$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 			$result = $stmt->execute();
-			$main .= '<ol>';
+			$list = '';
 
-			if($result)
+			while($result && $row = $result->fetchArray())
 			{
-				$row = $result->fetchArray();
-
-				if(!empty($row))
-				{
-					do
-					{
-						$main .= '<li><a href="?benchmark/' . $row['TicketID'] . '">' . $row['Title'] . '</a></li>';
-					}
-					while($row = $result->fetchArray());
-				}
+				$list .= '<li><a href="?benchmark/' . (int)$row['TicketID'] . '">' . $h($row['Title']) . '</a>' . ((int)$row['TicketIssueTime'] > 0 ? ' <span class="bx-muted">issued ' . $h(date('j M Y H:i', (int)$row['TicketIssueTime'])) . '</span>' : '') . '</li>';
 			}
-			else
-			{
-				$main .= '<li>No Benchmark Tickets Found</li>';
-			}
-
-			$main .= '</ol>';
+			$main .= '<section class="bx-card">' . ($list === '' ? '<div class="bx-empty"><p class="bx-empty__title">No benchmark tickets yet</p><p><a class="bx-btn bx-btn--primary" href="?benchmark">Run a benchmark</a></p></div>' : '<ul class="bx-list">' . $list . '</ul>') . '</section>';
 		}
 		else if(!empty($PATH[0]) && is_numeric($PATH[0]))
 		{
+			$PATH[0] = (int)$PATH[0];
 			$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND TicketID = :ticket_id');
 			$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 			$stmt->bindValue(':ticket_id', $PATH[0]);
 			$result = $stmt->execute();
 			$row = $result->fetchArray();
 
-			if(!empty($row))
+			if(empty($row))
+			{
+				$main = '<div class="bx-empty"><h1 class="bx-empty__title">Ticket not found</h1><p><a href="?benchmark/all">All benchmark tickets</a></p></div>';
+			}
+			else
 			{
 				$ticket_action = isset($_POST['ticket_action']) && is_string($_POST['ticket_action']) ? $_POST['ticket_action'] : null;
 				if($ticket_action === 'remove' && phoromatic_post_allowed())
@@ -105,158 +231,8 @@ class phoromatic_benchmark implements pts_webui_interface
 					$row['State'] = 0;
 				}
 
-				$main = null;
-				$main .= '<h1>' . $row['Title'] . '</h1>';
-				$main .= '<h3>' . $row['Description'] . '</h3>';
-				$main .= '<p>This benchmark ticket was created on <strong>' . date('j F Y \a\t H:i', strtotime($row['LastModifiedOn'])) . '</strong> by <strong>' . $row['LastModifiedBy'] . '. The ticket was last issued for testing at ' . date('j F Y \a\t H:i', $row['TicketIssueTime']) . '</strong>.';
-				if(!PHOROMATIC_USER_IS_VIEWER)
-				{
-					$main .= '<p>' . phoromatic_post_button('/?benchmark/' . $PATH[0], 'Repeat Ticket', array('ticket_action' => 'repeat')) . ' &nbsp; &nbsp; &nbsp; ' . phoromatic_post_button('/?benchmark/' . $PATH[0], 'Remove Ticket', array('ticket_action' => 'remove')) . ($row['State'] > 0 ? ' &nbsp; &nbsp; &nbsp; ' . phoromatic_post_button('/?benchmark/' . $PATH[0], 'End Ticket', array('ticket_action' => 'disable')) : null) . '</p>';
-				}
 
-				if(!empty($row['RunTargetSystems']))
-				{
-					$main .= '<hr /><h1>System Targets</h1><ol>';
-					foreach(explode(',', $row['RunTargetSystems']) as $system_id)
-					{
-						$main .= '<li><a href="?systems/' . $system_id . '">' . htmlspecialchars(phoromatic_server::system_id_to_name($system_id)) . '</a></li>';
-					}
-				}
-				if(!empty($row['RunTargetGroups']))
-				{
-					$main .= '<hr /><h1>Group Targets</h1><ol>';
-					foreach(explode(',', $row['RunTargetGroups']) as $group)
-					{
-						if(empty($group))
-							continue;
-
-						$main .= '<li><strong style="font-weight: 800;">' . $group . '</strong></li>';
-
-						$stmt = phoromatic_server::$db->prepare('SELECT SystemID FROM phoromatic_systems WHERE AccountID = :account_id AND Groups LIKE :sgroup AND State > 0 ORDER BY Title ASC');
-						$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-						$stmt->bindValue(':sgroup', '%#' . $group . '#%');
-						$result = $stmt->execute();
-
-						while($result && $row = $result->fetchArray())
-						{
-							$main .= '<li><a href="?systems/' . $row['SystemID'] . '">' . htmlspecialchars(phoromatic_server::system_id_to_name($row['SystemID'])) . '</a></li>';
-						}
-					}
-				}
-
-				$main .= '</ol>';
-				if(!empty($row['EnvironmentVariables']))
-				{
-					$main .= '<hr /><h1>Environment</h1><ol>';
-
-					foreach(explode(';', $row['EnvironmentVariables']) as $env)
-					{
-						$main .= '<li><strong>' . $env . '</strong></li>';
-					}
-					$main .= '</ol>';
-				}
-				$main .= '<hr /><h1>Ticket Payload</h1>';
-				$main .= '<p>This ticket runs the <strong>' . $row['SuiteToRun'] . '</strong> test suite:</p>';
-				$main .= '<div style="max-height: 400px; overflow-y: scroll;">';
-				$xml_path = phoromatic_server::find_suite_file($_SESSION['AccountID'], $row['SuiteToRun']);
-				if(is_file($xml_path))
-				{
-					$test_suite = new pts_test_suite($xml_path);
-
-				//	$main .= '<h2>' . $test_suite->get_title() . '</h2>';
-				//	$main .= '<p><strong>' . $test_suite->get_maintainer() . '</strong></p>';
-				//	$main .= '<p><em>' . $test_suite->get_description() . '</em></p>';
-
-					foreach($test_suite->get_contained_test_result_objects() as $tro)
-					{
-						$main .= '<h3>' . $tro->test_profile->get_title() . ' [' . htmlspecialchars($tro->test_profile->get_identifier()) . ']</h3>';
-						$main .= '<p>' . $tro->get_arguments_description() . '</p>';
-					}
-
-					//$main .= '<hr />';
-				}
-
-				$main .= '</div><hr />';
-				$main .= '<div class="pts_phoromatic_info_box_area">';
-				if(strpos($row['EnvironmentVariables'], 'PTS_CONCURRENT_TEST_RUNS') !== false)
-				{
-					// Both names become file names: the ticket from the raw URI is decoded before it is checked, and view_log (from the query or a
-					// form) must be one plain name, so a log of another account cannot be named
-					$log_ticket = phoromatic_tenant_path::uri_segment($PATH[0]);
-					$log_system = isset($_REQUEST['view_log']) ? phoromatic_tenant_path::segment($_REQUEST['view_log']) : false;
-					if($log_ticket !== false && $log_system !== false && is_file(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . $log_system . '.log'))
-					{
-						$main .= '<hr /><h1>Stress Log For: ' . htmlspecialchars(phoromatic_server::system_id_to_name($log_system)) . '</h1>';
-						$log_text = PHP_EOL . file_get_contents(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . $log_system . '.log');
-
-						$x = 0;
-						while(($x = strpos($log_text, "\n##", $x)) !== false)
-						{
-							$log_text = substr($log_text, 0, $x) . "\n<strong style=\"font-weight: 800;\">" . substr($log_text, $x + 1);
-
-							if(($y = strpos($log_text, "\n", $x + 2)) !== false)
-							{
-								$log_text = substr($log_text, 0, $y) . '</strong>' . substr($log_text, $y);
-							}
-							$x = $y;
-						}
-
-						$x = 0;
-						while(($x = strpos($log_text, "\n[", $x)) !== false)
-						{
-							$log_text = substr($log_text, 0, $x) . "\n<strong style=\"font-weight: 800;\">" . substr($log_text, $x + 1);
-
-							if(($y = strpos($log_text, "]", $x + 2)) !== false)
-							{
-								$log_text = substr($log_text, 0, $y) . '</strong>' . substr($log_text, $y);
-							}
-							$x = $y;
-						}
-						$main .= '<blockquote>' . str_replace("\n", '<br />', $log_text) . '</blockquote>';
-						$main .= '<p><a href="?benchmark/' . $PATH[0] . '#stress_logs">View Other System Logs</a></p>';
-					}
-					else
-					{
-						$main .= '<a name="stress_logs"></a><hr /><h1>Stress Run Logs</h1><ol>';
-						$count = 0;
-						foreach($log_ticket === false ? array() : pts_file_io::glob(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . '*.log') as $log_file)
-						{
-							$sys_id = basename($log_file, '.log');
-							$main .= '<li><a href="?benchmark/' . $PATH[0] . '/&view_log=' . $sys_id . '">' . htmlspecialchars(phoromatic_server::system_id_to_name($sys_id)) . '</a></li>';
-							$count++;
-						}
-						if($count == 0)
-						{
-							$main .= '<li><em>No Logs Currently Available</em></li>';
-						}
-						$main .= '</ol>';
-					}
-				}
-				else
-				{
-					$main .= '<div style="margin: 0 5%;"><ul style="max-height: 100%;"><li><h1>Test Results</h1></li>';
-					$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, PPRID, UploadTime, TimesViewed FROM phoromatic_results WHERE AccountID = :account_id AND BenchmarkTicketID = :ticket_id ORDER BY UploadTime DESC');
-					$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-					$stmt->bindValue(':ticket_id', $PATH[0]);
-					$test_result_result = $stmt->execute();
-					$results = 0;
-					while($test_result_row = $test_result_result->fetchArray())
-					{
-						$main .= '<a onclick=""><li id="result_select_' . $test_result_row['PPRID'] . '"><input type="checkbox" id="result_compare_checkbox_' . $test_result_row['PPRID'] . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $test_result_row['PPRID'] . '\');" onchange="return false;"></input> <span onclick="javascript:phoromatic_window_redirect(\'?result/' . $test_result_row['PPRID'] . '\');">' . $test_result_row['Title'] . '</span><br /><table><tr><td>' . phoromatic_server::system_id_to_name($test_result_row['SystemID']) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td><td>' . $test_result_row['TimesViewed'] . ' Times Viewed</td></table></li></a>';
-						$results++;
-
-					}
-					if($results == 0)
-					{
-						$main .= '<li class="light" style="text-align: center;">No Results Found</li>';
-					}
-					else if($results > 3)
-					{
-						$main .= '<a onclick=""><li id="global_bottom_totals"><input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;"></input> <strong>' . $results . ' Results</strong></li></a>';
-					}
-					$main .= '</ul></div>';
-					$main .= '</div>';
-				}
+				$main = self::ticket_page($PATH, $row, '');
 			}
 		}
 		else
@@ -268,22 +244,22 @@ class phoromatic_benchmark implements pts_webui_interface
 				$result_identifier = phoromatic_get_posted_var('benchmark_identifier');
 				$suite_to_run = phoromatic_get_posted_var('suite_to_run');
 
+				$form_error = null;
 				if(strlen($title) < 3)
 				{
-					echo '<h2>Title must be at least three characters.</h2>';
-					exit;
+					$form_error = array('benchmark_title', 'Title must be at least three characters.');
 				}
-				if(strlen($result_identifier) < 3)
+				else if(strlen($result_identifier) < 3)
 				{
-					echo '<h2>Identifier must be at least three characters.</h2>';
-					exit;
+					$form_error = array('benchmark_identifier', 'Identifier must be at least three characters.');
 				}
-				if(strlen($suite_to_run) < 3)
+				else if(strlen($suite_to_run) < 3)
 				{
-					echo '<h2>You must specify a suite to run.</h2>';
-					exit;
+					$form_error = array('suite_to_run_identifier', 'You must specify a suite to run.');
 				}
 
+				if($form_error === null)
+				{
 				$run_target_systems = phoromatic_get_posted_var('run_on_systems', array());
 				$run_target_groups = phoromatic_get_posted_var('run_on_groups', array());
 				if(!is_array($run_target_systems)) $run_target_systems = array();
@@ -352,10 +328,10 @@ class phoromatic_benchmark implements pts_webui_interface
 				{
 					header('Location: ?benchmark/' . $ticket_id);
 				}
+				}
 			}
 
-			$main = '<h2>' . ($is_new ? 'Create' : 'Edit') . ' A Benchmark</h2>
-			<p>This page allows you to run a test suite -- consisting of a single or multiple test suites -- on a given set/group of systems right away at their next earliest possibility. This benchmark mode is an alternative to the <a href="?schedules">benchmark schedules</a> for reptitive/routine testing.</p>';
+			$main = '<div class="bx-pagehead"><div><h1 class="bx-title">' . ($is_new ? 'Run' : 'Edit') . ' A Benchmark</h1><p class="bx-lede">This page allows you to run a test suite -- consisting of a single or multiple test suites -- on a given set/group of systems right away at their next earliest possibility. This benchmark mode is an alternative to the <a href="?schedules">benchmark schedules</a> for repetitive/routine testing.</p></div></div>';
 			$local_suites = array();
 			foreach(pts_file_io::glob(phoromatic_server::phoromatic_account_suite_path($_SESSION['AccountID']) . '*/suite-definition.xml') as $xml_path)
 			{
@@ -367,32 +343,34 @@ class phoromatic_benchmark implements pts_webui_interface
 
 			if(empty($local_suites))
 			{
-				$main .= '<p><strong>Before you can create a benchmark ticket you must first <a href="?build_suite">create a test suite</a> with the tests you wish to run.</strong></p>';
+				$main .= '<section class="bx-card"><div class="bx-empty"><p class="bx-empty__title">No suite to run yet</p><p>Before you can create a benchmark ticket you must first create a test suite with the tests you wish to run.</p><p><a class="bx-btn bx-btn--primary" href="?build_suite">Create a test suite</a></p></div></section>';
 			}
 			else
 			{
-				$main .= '<form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="run_benchmark" id="run_benchmark" method="post" enctype="multipart/form-data" onsubmit="return validate_run_benchmark();">
-				<h3>Title:</h3>
-				<p>The title is the name of the result file for this test run.</p>
-				<p><input type="text" name="benchmark_title" value="' . (!$is_new ? htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) : null) . '" /></p>
-				<h3>Test Run Identifier:</h3>
-				<p>The test run identifier is the per-system name for the system(s) being benchmarked. The following variables may be used: <strong>.SYSTEM</strong>, <strong>.GROUP</strong>. Any custom per-user system variables set via the individual system pages can also be used.</p>
-				<p><input type="text" name="benchmark_identifier" value="' . (!$is_new ? htmlspecialchars((string)$e_schedule['Identifier'], ENT_QUOTES) : null) . '" /></p>
-				<h3>Test Suite To Run:</h3>
-				<p><a href="?build_suite">Build a suite</a> to add/select more tests to run or <a href="?local_suites">view local suites</a> for more information on a particular suite. A test suite is a set of test profiles to run in a pre-defined manner.</p>';
-				$main .= '<p><select name="suite_to_run" id="suite_to_run_identifier" onchange="phoromatic_show_basic_suite_details(\'\');">';
+				if($form_error !== null)
+				{
+					$main .= phoromatic_ui::message('error', $h($form_error[1]), 'Nothing was saved.', null, true);
+				}
+				$posted = function($k) { return isset($_POST[$k]) && is_string($_POST[$k]) ? $_POST[$k] : ''; };
+				$err = function($field) use ($form_error, $h) { return $form_error !== null && $form_error[0] === $field ? ' aria-invalid="true" aria-describedby="' . $h($field) . '-err"' : ''; };
+				$err_msg = function($field) use ($form_error, $h) { return $form_error !== null && $form_error[0] === $field ? '<p class="bx-error" id="' . $h($field) . '-err">' . $h($form_error[1]) . '</p>' : ''; };
+				$main .= '<form action="' . $h($_SERVER['REQUEST_URI']) . '" name="run_benchmark" id="run_benchmark" method="post" enctype="multipart/form-data" onsubmit="return validate_run_benchmark();" class="bx-form">';
+				$main .= '<section class="bx-card" aria-labelledby="b-name-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-name-h">Name</h2></div>
+				<div class="bx-field"><label for="benchmark_title">Title</label><p class="bx-help" id="benchmark_title-help">The title is the name of the result file for this test run.</p>
+				<input type="text" name="benchmark_title" value="' . (!$is_new ? $h($e_schedule['Title']) : $h($posted('benchmark_title'))) . '" id="benchmark_title" required="required"' . $err('benchmark_title') . ' />' . $err_msg('benchmark_title') . '</div>
+				<div class="bx-field"><label for="benchmark_identifier">Test Run Identifier</label><p class="bx-help" id="benchmark_identifier-help">The test run identifier is the per-system name for the system(s) being benchmarked. The following variables may be used: <strong>.SYSTEM</strong>, <strong>.GROUP</strong>. Any custom per-user system variables set via the individual system pages can also be used.</p>
+				<input type="text" name="benchmark_identifier" value="' . (!$is_new ? $h($e_schedule['Identifier']) : $h($posted('benchmark_identifier'))) . '" id="benchmark_identifier" required="required"' . $err('benchmark_identifier') . ' />' . $err_msg('benchmark_identifier') . '</div>
+				<div class="bx-field"><label for="benchmark_description">Description <span class="bx-sub">(optional)</span></label><p class="bx-help">The description is an optional way to add more details about the intent or objective of this test run.</p>
+				<textarea name="benchmark_description" id="benchmark_description" cols="50" rows="3">' . (!$is_new ? $h($e_schedule['Description']) : $h($posted('benchmark_description'))) . '</textarea></div></section>';
+				$main .= '<section class="bx-card" aria-labelledby="b-suite-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-suite-h">Test Suite To Run</h2></div><p class="bx-help"><a href="?build_suite">Build a suite</a> to add/select more tests to run or <a href="?local_suites">view local suites</a> for more information on a particular suite. A test suite is a set of test profiles to run in a pre-defined manner.</p>';
+				$main .= '<div class="bx-field"><label for="suite_to_run_identifier">Suite</label><select name="suite_to_run" id="suite_to_run_identifier" onchange="phoromatic_show_basic_suite_details(\'\');"' . $err('suite_to_run_identifier') . '>';
 				foreach(array_merge($local_suites, $official_suites) as $title => $id)
 				{
-					$main .= '<option value="' . htmlspecialchars((string)$id, ENT_QUOTES) . '">' . htmlspecialchars((string)$title, ENT_QUOTES) . '</option>';
+					$main .= '<option value="' . $h($id) . '"' . ($posted('suite_to_run') === (string)$id ? ' selected="selected"' : '') . '>' . $h($title) . '</option>';
 				}
-				$main .= '</select></p>';
-				$main .= '<p><div id="suite_details" style="background: #efefef;"></div></p>';
-				$main .= '<h3>Description:</h3>
-				<p>The description is an optional way to add more details about the intent or objective of this test run.</p>
-				<p><textarea name="benchmark_description" id="benchmark_description" cols="50" rows="3">' . (!$is_new ? htmlspecialchars((string)$e_schedule['Description'], ENT_QUOTES) : null) . '</textarea></p>
-				<hr /><h3>System Targets:</h3>
-				<p>Select the systems that should be benchmarked at their next earliest convenience.</p>
-				<p style="white-space: nowrap;">';
+				$main .= '</select>' . $err_msg('suite_to_run_identifier') . '</div>';
+				$main .= '<div id="suite_details"></div></section>';
+				$main .= '<section class="bx-card" aria-labelledby="b-targets-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-targets-h">System Targets</h2></div><p class="bx-help">Select the systems that should be benchmarked at their next earliest convenience.</p>';
 
 				$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID FROM phoromatic_systems WHERE AccountID = :account_id AND State >= 0 ORDER BY Title ASC');
 				$stmt->bindValue(':account_id', $_SESSION['AccountID']);
@@ -404,15 +382,17 @@ class phoromatic_benchmark implements pts_webui_interface
 					$e_schedule['RunTargetGroups'] = explode(',', $e_schedule['RunTargetGroups']);
 				}
 
+				$have_targets = false;
 				if($row = $result->fetchArray())
 				{
-					$main .= '<h4>Systems: ';
+					$have_targets = true;
+					$main .= '<fieldset class="bx-fieldset"><legend>Systems</legend><div class="bx-checks">';
 					do
 					{
-						$main .= '<input type="checkbox" name="run_on_systems[]" value="' . htmlspecialchars($row['SystemID']) . '" ' . (!$is_new && in_array($row['SystemID'], $e_schedule['RunTargetSystems']) ? 'checked="checked" ' : null) . '/> ' . htmlspecialchars($row['Title']) . ' ';
+						$main .= '<label class="bx-check"><input type="checkbox" name="run_on_systems[]" value="' . $h($row['SystemID']) . '" ' . (!$is_new && in_array($row['SystemID'], $e_schedule['RunTargetSystems']) ? 'checked="checked" ' : null) . '/> ' . $h($row['Title']) . '</label>';
 					}
 					while($row = $result->fetchArray());
-					$main .= '</h4>';
+					$main .= '</div></fieldset>';
 				}
 
 				$stmt = phoromatic_server::$db->prepare('SELECT GroupName FROM phoromatic_groups WHERE AccountID = :account_id ORDER BY GroupName ASC');
@@ -421,26 +401,30 @@ class phoromatic_benchmark implements pts_webui_interface
 
 				if($row = $result->fetchArray())
 				{
-					$main .= '<h4>Groups: ';
+					$have_targets = true;
+					$main .= '<fieldset class="bx-fieldset"><legend>Groups</legend><div class="bx-checks">';
 					do
 					{
-						$main .= '<input type="checkbox" name="run_on_groups[]" value="' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . htmlspecialchars((string)$row['GroupName'], ENT_QUOTES) . ' ';
+						$main .= '<label class="bx-check"><input type="checkbox" name="run_on_groups[]" value="' . $h($row['GroupName']) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . $h($row['GroupName']) . '</label>';
 					}
 					while($row = $result->fetchArray());
-					$main .= '</h4>';
+					$main .= '</div></fieldset>';
+				}
+				if(!$have_targets)
+				{
+					$main .= '<p class="bx-muted">There are no systems yet. <a href="?systems">Add a system</a> first, then come back to pick it.</p>';
 				}
 
-				$main .= '</p>
-				<hr /><h3>Environment Options</h3>
-				<h4>Stress Testing</h4>
-				<p>If you wish to test systems for stability/reliability rather than performance, use this option and specify the number of tests to run concurrently (two or more) and (optionally) for the total period of time to continue looping the benchmarks. These options are intended to just stress the system and will not record any benchmark results. From the command-line this testing mode can be used via the <em>benchy stress-run</em> sub-command.</p>
-				<p><strong>Concurrent Number Of Test Processes:</strong> <select name="PTS_CONCURRENT_TEST_RUNS"><option value="0">Disabled</option>';
+				$main .= '</section>
+				<section class="bx-card" aria-labelledby="b-env-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-env-h">Stress Testing</h2></div>
+				<p class="bx-help">If you wish to test systems for stability/reliability rather than performance, use this option and specify the number of tests to run concurrently (two or more) and (optionally) for the total period of time to continue looping the benchmarks. These options are intended to just stress the system and will not record any benchmark results. From the command-line this testing mode can be used via the <em>benchy stress-run</em> sub-command.</p>
+				<div class="bx-field"><label for="PTS_CONCURRENT_TEST_RUNS">Concurrent Number Of Test Processes</label><select name="PTS_CONCURRENT_TEST_RUNS" id="PTS_CONCURRENT_TEST_RUNS"><option value="0">Disabled</option>';
 				for($i = 2; $i <= 24; $i++)
 				{
 					$main .= '<option value="' . $i . '">' . $i . '</option>';
 				}
-				$main .= '</select></p>
-				<p><strong>Force Loop Time:</strong> <select name="TOTAL_LOOP_TIME"><option value="0">Disabled</option>';
+				$main .= '</select></div>
+				<div class="bx-field"><label for="TOTAL_LOOP_TIME">Force Loop Time</label><select name="TOTAL_LOOP_TIME" id="TOTAL_LOOP_TIME"><option value="0">Disabled</option>';
 				$s = true;
 				for($i = 5; $i < 60; $i += 5)
 				{
@@ -467,10 +451,10 @@ class phoromatic_benchmark implements pts_webui_interface
 
 					$main .= '<option value="' . $i . '">' . pts_strings::format_time($i, 'MINUTES') . '</option>';
 				}
-				$main .= '</select></p>';
-				$main .= '<p><a id="env_var_options_show" onclick="javascript:document.getElementById(\'env_var_options\').style.display = \'block\'; javascript:document.getElementById(\'env_var_options_show\').style.display = \'none\'; ">Advanced Options</a></p> <div id="env_var_options" style="display: none;"><p>The advanced options require the Phoromatic clients be on the latest Benchy (10.8 or newer / Git). See the Benchy documentation for more information on these environment variables / advanced options.</p>' . pts_env::get_html_options('phoromatic') . '</div>';
+				$main .= '</select></div></section>';
+				$main .= self::option_box(false, pts_env::get_html_options('phoromatic'));
 
-				$main .= '<hr /><p align="left"><input name="submit" value="' . ($is_new ? 'Run' : 'Edit') . ' Benchmark" type="submit" onclick="return pts_rmm_validate_schedule();" /></p>
+				$main .= '<div class="bx-actions"><a class="bx-btn" href="?schedules">Cancel</a><input name="submit" value="' . ($is_new ? 'Run' : 'Edit') . ' Benchmark" type="submit" class="bx-btn bx-btn--primary" onclick="return pts_rmm_validate_schedule();" /></div>
 					</form>';
 			}
 		}
@@ -479,26 +463,17 @@ class phoromatic_benchmark implements pts_webui_interface
 		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 		$stmt->bindValue(':time_cutoff', (time() - (60 * 60 * 24 * 14)));
 		$result = $stmt->execute();
-		$right = '<ul><li>Benchmark Tickets</li>';
+		$right = '<h2 class="bx-h2">Benchmark Tickets</h2><ul class="bx-linklist">';
 
-		if($result)
+		while($result && $row = $result->fetchArray())
 		{
-			$row = $result->fetchArray();
-
-			if(!empty($row))
-			{
-				do
-				{
-					$right .= '<li><a href="?benchmark/' . $row['TicketID'] . '">' . $row['Title'] . '</a></li>';
-				}
-				while($row = $result->fetchArray());
-			}
+			$right .= '<li><a href="?benchmark/' . (int)$row['TicketID'] . '">' . $h($row['Title']) . '</a></li>';
 		}
 		$right .= '<li><em><a href="?benchmark/all">View All Past Tickets</a></em></li>';
 		$right .= '</ul>';
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in($right));
+		echo phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', phoromatic_webui_right_panel_logged_in($right));
 		echo phoromatic_webui_footer();
 	}
 }

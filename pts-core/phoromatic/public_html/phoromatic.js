@@ -82,7 +82,7 @@ function phoromatic_checkbox_toggle_result_comparison(pprid)
 				ids.splice(ids.indexOf(pprid), 1);
 				if(document.getElementById("result_select_" + pprid))
 				{
-					document.getElementById("result_select_" + pprid).style.background = "#f1f1f1";
+					document.getElementById("result_select_" + pprid).classList.remove("bx-row-selected");
 				}
 				document.getElementById("result_compare_checkbox_" + pprid).checked = false;
 			}
@@ -96,7 +96,7 @@ function phoromatic_checkbox_toggle_result_comparison(pprid)
 			{
 				if(document.getElementById("result_select_" + ids[i]))
 				{
-					document.getElementById("result_select_" + ids[i]).style.background = "#949494";
+					document.getElementById("result_select_" + ids[i]).classList.add("bx-row-selected");
 				}
 				if(document.getElementById("result_compare_link_" + ids[i]))
 				{

@@ -36,99 +36,34 @@ class phoromatic_testing implements pts_webui_interface
 	}
 	public static function render_page_process($PATH)
 	{
-		$main = null;
 		echo phoromatic_webui_header_logged_in();
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$can = !PHOROMATIC_USER_IS_VIEWER;
 
-		$main = '<h1>Phoromatic Testing Options</h1><h2>Test Schedules</h2>
-			<p>Test schedules are used for tests that are intended to be run on a recurring basis -- either daily or other defined time period -- or whenever a trigger/event occurs, like a new Git commit to a software repository being tracked. Test schedules can be run on any given system(s)/group(s) and can be later edited.</p>';
-
-		if(!PHOROMATIC_USER_IS_VIEWER)
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Testing</h1><p class="bx-lede">Run tests on a timer, or once, on the systems you choose.</p></div></div>';
+		$cards = '<a class="bx-stat bx-stat--plain" href="?schedules"><span class="bx-stat__label">Test Schedules</span><span class="bx-stat__note">Tests that run on a recurring basis (daily or another period) or whenever a trigger or event occurs, like a new commit. See what is running and what ran last.</span></a>';
+		if($can)
 		{
-			$main .= '
-			<hr />
-			<h2>Create A Schedule</h2>
-			<p><a href="?sched">Create a schedule</a> followed by adding tests/suites to run for that schedule on the selected systems.</p>';
+			$cards .= '<a class="bx-stat bx-stat--plain" href="?sched"><span class="bx-stat__label">Create A Schedule</span><span class="bx-stat__note">Create a schedule, then add the tests or suites to run on the selected systems.</span></a>' .
+				'<a class="bx-stat bx-stat--plain" href="?benchmark"><span class="bx-stat__label">Run A Benchmark</span><span class="bx-stat__note">A one-time benchmark on selected systems, and where to set up a stress run.</span></a>' .
+				'<a class="bx-stat bx-stat--plain" href="?build_suite"><span class="bx-stat__label">Create A Suite</span><span class="bx-stat__note">Build a suite, a collection of predefined test profiles.</span></a>' .
+				'<a class="bx-stat bx-stat--plain" href="?local_suites"><span class="bx-stat__label">View Local Suites</span><span class="bx-stat__note">See the local suites available for your benchmarking needs.</span></a>';
 		}
-
-		$main .= '<hr /><h2>Current Schedules</h2>';
-		$main .= '<div class="pts_phoromatic_info_box_area">
-			<ul>
-			<li><h1>Active Test Schedules</h1></li>';
-
-		$stmt = phoromatic_server::$db->prepare('SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn FROM phoromatic_schedules WHERE AccountID = :account_id AND State >= 1 ORDER BY Title ASC');
-		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-		$result = $stmt->execute();
-		$row = $result->fetchArray();
-
-		if($row == false)
-		{
-			$main .= '<li class="light" style="text-align: center;">No Schedules Found</li>';
-		}
-		else
-		{
-			do
-			{
-				$stmt_tests = phoromatic_server::$db->prepare('SELECT COUNT(*) AS TestCount FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = :schedule_id ORDER BY TestProfile ASC');
-				$stmt_tests->bindValue(':account_id', $_SESSION['AccountID']);
-				$stmt_tests->bindValue(':schedule_id', $row['ScheduleID']);
-				$result_tests = $stmt_tests->execute();
-				$row_tests = $result_tests->fetchArray();
-				$test_count = !empty($row_tests) ? $row_tests['TestCount'] : 0;
-
-				$group_count = empty($row['RunTargetGroups']) ? 0 : count(explode(',', $row['RunTargetGroups']));
-				$main .= '<a href="?schedules/' . $row['ScheduleID'] . '"><li>' . $row['Title'] . '<br /><table><tr><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($_SESSION['AccountID'], $row['ScheduleID'])), 'System') . '</td><td>' . pts_strings::plural_handler($group_count, 'Group') . '</td><td>' . pts_strings::plural_handler($test_count, 'Test') . '</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID']), 'Result') . ' Total</td><td>' . pts_strings::plural_handler(phoromatic_results_for_schedule($row['ScheduleID'], 'TODAY'), 'Result') . ' Today</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td></tr></table></li></a>';
-			}
-			while($row = $result->fetchArray());
-		}
-
-		$main .= '</ul>
-		</div>';
+		$main .= '<section class="bx-band" aria-label="Testing pages">' . $cards . '</section>';
 
 		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND State >= 0 AND TicketIssueTime > :time_cutoff ORDER BY TicketIssueTime DESC LIMIT 30');
 		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 		$stmt->bindValue(':time_cutoff', (time() - (60 * 60 * 24 * 14)));
 		$result = $stmt->execute();
-		$right = '<ul><li>Benchmark Tickets</li>';
-
-		if($result)
+		$rows = '';
+		while($result && $row = $result->fetchArray())
 		{
-			$main .= '<div class="pts_phoromatic_info_box_area">
-				<ul>
-				<li><h1>Active Benchmark Tickets</h1></li>';
-
-			$row = $result->fetchArray();
-
-			if(!empty($row))
-			{
-				do
-				{
-					$main .= '<a href="?benchmark/' . $row['TicketID'] . '"><li>' . $row['Title'] . '</li></a>';
-				}
-				while($row = $result->fetchArray());
-			}
-			else
-			{
-				$main .= '<li class="light" style="text-align: center;">No Tickets Found</li>';	
-			}
+			$rows .= '<li><a href="?benchmark/' . (int)$row['TicketID'] . '">' . $h($row['Title']) . '</a>' . ($row['TicketIssueTime'] ? ' <span class="bx-muted">issued ' . $h(date('j M H:i', (int)$row['TicketIssueTime'])) . '</span>' : '') . '</li>';
 		}
-		$main .= '</ul>
-		</div>';
+		$main .= '<section class="bx-card" aria-labelledby="tk-h"><div class="bx-card__head"><h2 class="bx-h2" id="tk-h">Active Benchmark Tickets</h2>' . ($can ? '<a href="?benchmark/all">View all past tickets</a>' : '') . '</div>' .
+			($rows === '' ? '<div class="bx-empty"><p class="bx-empty__title">No tickets in the last two weeks</p>' . ($can ? '<p><a class="bx-btn" href="?benchmark">Run a benchmark</a></p>' : '') . '</div>' : '<ul class="bx-list">' . $rows . '</ul>') . '</section>';
 
-		if(!PHOROMATIC_USER_IS_VIEWER)
-		{
-			$main .= '
-			<hr />
-			<h2>Run A Benchmark</h2>
-			<p><a href="?benchmark">Run a benchmark</a> is the area where you can run a one-time benchmark on selected system(s) and is also where to go for setting up a stress-run benchmark.</p>
-			<hr />
-			<h2>Create A Suite</h2>
-			<p><a href="?build_suite">Build a suite</a>, which is a collection of predefined test profiles.</p>
-			<hr />
-			<h2>View Local Suites</h2>
-			<p><a href="?local_suites">See local suites</a> available for your benchmarking needs.</p>';
-		}
-
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo '<div class="bx-page">' . $main . '</div>';
 		echo phoromatic_webui_footer();
 	}
 }

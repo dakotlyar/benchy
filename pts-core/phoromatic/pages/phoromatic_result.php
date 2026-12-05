@@ -91,7 +91,7 @@ class phoromatic_result implements pts_webui_interface
 			// Results shared by another account: no link into its bench and no constant-parts text (labels stay)
 			$own = $first['account_id'] == $_SESSION['AccountID'];
 			$link = $own ? '<a href="?benches/' . (int)$first['bench_id'] . '">' . phoromatic_bench::h($first['bench_title']) . ' (B' . (int)$first['bench_id'] . ')</a>' : phoromatic_bench::h($first['bench_title']);
-			$html .= '<p class="bench_result_header" style="text-align: center;">' . $link . ' &middot; component under test: ' . implode(', ', $classes) . ' &middot; ' . implode(' &middot; ', $parts) . ' &middot; on ' . implode(', ', $systems) .
+			$html .= '<p class="bench_result_header bx-muted-line">' . $link . ' &middot; component under test: ' . implode(', ', $classes) . ' &middot; ' . implode(' &middot; ', $parts) . ' &middot; on ' . implode(', ', $systems) .
 				($own && count($sessions) == 1 && !empty($first['config']) ? '<br /><em>constant: ' . phoromatic_bench::h($first['config']) . '</em>' : '') . '</p>';
 		}
 		return $html;
@@ -125,7 +125,7 @@ class phoromatic_result implements pts_webui_interface
 		{
 			return '';
 		}
-		$html = '<hr /><h3>Other components on this bench</h3><form name="compare_bench_components" onsubmit="return false;">' . $items;
+		$html = '<hr /><h2 class="bx-h2">Other components on this bench</h2><form name="compare_bench_components" onsubmit="return false;">' . $items;
 		if(!$compare_box_shown)
 		{
 			$html .= '<input type="hidden" value="' . phoromatic_bench::h(implode(',', $upload_ids)) . '" id="compare_similar_results_this" /><p><input type="submit" value="Compare Results" onclick="javascript:phoromatic_do_custom_compare_results(this); return false;" /></p>';
@@ -194,7 +194,9 @@ class phoromatic_result implements pts_webui_interface
 				$composite_xml = phoromatic_server::phoromatic_account_result_path($row['AccountID'], $row['UploadID']) . 'composite.xml';
 				if(!is_file($composite_xml))
 				{
-					echo 'File Not Found: ' . $composite_xml;
+					echo phoromatic_webui_header_logged_in();
+					echo '<div class="bx-page">' . phoromatic_ui::message('error', 'The result file for ' . phoromatic_ui::h($id) . ' is missing from the server, so it cannot be shown.', 'Result not available.', array('?results', 'All results'), false) . '</div>';
+					echo phoromatic_webui_footer();
 					return false;
 				}
 				$has_system_logs = is_file(phoromatic_server::phoromatic_account_result_path($_SESSION['AccountID'], $row['UploadID']) . 'system-logs.zip') ? $row['UploadID'] : false;
@@ -208,7 +210,7 @@ class phoromatic_result implements pts_webui_interface
 				if($row['InProgress'] > 0 && !$showed_progress_msg)
 				{
 					$showed_progress_msg = true;
-					$main .= '<p align="center"><strong style="color: red;">The result file being shown is still undergoing testing, results being shown for completed results.</strong></p>';
+					$main .= phoromatic_ui::message('warn', 'The result file being shown is still undergoing testing, results being shown for completed results.', 'In progress.', null, false);
 				}
 
 				// Update view counter
@@ -406,6 +408,7 @@ class phoromatic_result implements pts_webui_interface
 				}
 			}
 
+			$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?results">Results</a><span aria-current="page">' . (count($display_rows) == 1 ? phoromatic_task_html($result_file->get_title()) : 'Comparison of ' . count($display_rows) . ' results') . '</span></nav>' . $main;
 			$main .= self::bench_header($bench_infos);
 			// A result someone ran at the machine says so, and what the machine reported about its tests (LU-S2); one result shown, as a comparison of several has no one origin
 			if(count($display_rows) == 1)
@@ -435,16 +438,16 @@ class phoromatic_result implements pts_webui_interface
 
 			if(!empty($row))
 			{
-				$right .= '<h3><a href="?schedules/' . $row['ScheduleID'] . '">' . $row['Title'] . '</a></h3>';
+				$right .= '<h2 class="bx-h2"><a href="?schedules/' . (int)$row['ScheduleID'] . '">' . phoromatic_ui::h($row['Title']) . '</a></h2>';
 
 				if(!empty($row['ActiveOn']))
 				{
 
-					$right .= '<p align="center"><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></p>';
+					$right .= '<p><strong>' . phoromatic_ui::h(phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt'])) . '</strong></p>';
 				}
 
-				$right .= '<p>Compare this result file to the latest results from the past: ';
-				$right .= '<select name="view_results_from_past" id="view_results_from_past" onchange="phoromatic_jump_to_results_from(\'' . $row['ScheduleID'] . '\', \'view_results_from_past\', \'' . $PATH[0] . ',\');">';
+				$right .= '<p><label for="view_results_from_past">Compare this result file to the latest results from the past:</label> ';
+				$right .= '<select name="view_results_from_past" id="view_results_from_past" onchange="phoromatic_jump_to_results_from(\'' . (int)$row['ScheduleID'] . '\', \'view_results_from_past\', \'' . phoromatic_ui::h(str_replace(array('\\', "'"), array('\\\\', "\\'"), (string)$PATH[0])) . ',\');">';
 				$oldest_upload_time = strtotime(phoromatic_oldest_result_for_schedule(self::$schedule_id));
 				$opts = array(
 					'Week' => 7,
@@ -499,23 +502,23 @@ class phoromatic_result implements pts_webui_interface
 
 			if(!empty($compare_results))
 			{
-				$right .= '<hr /><h3>Compare Results</h3><form name="compare_similar_results" onsubmit="return false;">
-						<input type="hidden" value="' . implode(',', $upload_ids) . '" id="compare_similar_results_this" />';
+				$right .= '<hr /><h2 class="bx-h2">Compare Results</h2><form name="compare_similar_results" onsubmit="return false;">
+						<input type="hidden" value="' . phoromatic_ui::h(implode(',', $upload_ids)) . '" id="compare_similar_results_this" />';
 
 				foreach($compare_results as &$row)
 				{
-					$right .= '<p><input type="checkbox" value="' . $row['PPRID'] . '" name="compare_results" /> ' . $row['Title'] . '<br /><em>' . htmlspecialchars(phoromatic_server::system_id_to_name($row['SystemID'], $row['AccountID'])) . '</em></p>';
+					$right .= '<p><input type="checkbox" value="' . phoromatic_ui::h($row['PPRID']) . '" name="compare_results" /> ' . phoromatic_task_html($row['Title']) . '<br /><em>' . htmlspecialchars(phoromatic_server::system_id_to_name($row['SystemID'], $row['AccountID'])) . '</em></p>';
 				}
 
 				$right .= '<p><input type="submit" value="Compare Results" id="compare_results_submit" onclick="javascript:phoromatic_do_custom_compare_results(this); return false;" /></p></form>';
 
 				if($ticket_matches > 3)
 				{
-					$right .= '<p><a href="/results/ticket/' . $ticket_id . '">Find All Matching Results</a>';
+					$right .= '<p><a href="?results/ticket/' . phoromatic_ui::h(rawurlencode($ticket_id)) . '">Find All Matching Results</a></p>';
 				}
 				else if($hash_matches > 3)
 				{
-					$right .= '<p><a href="/results/hash/' . $result_file->get_contained_tests_hash(false) . '">Find All Matching Results</a>';
+					$right .= '<p><a href="?results/hash/' . phoromatic_ui::h(rawurlencode($result_file->get_contained_tests_hash(false))) . '">Find All Matching Results</a></p>';
 				}
 			}
 		}
@@ -532,10 +535,10 @@ class phoromatic_result implements pts_webui_interface
 			$result = $stmt->execute();
 			if($row = $result->fetchArray())
 			{
-				$right .= '<hr /><h3>User Context Logs</h3>';
+				$right .= '<hr /><h2 class="bx-h2">User Context Logs</h2>';
 				do
 				{
-					$right .= '<p><a href="?logs/context/' . $system_types[0] . ',' . self::$schedule_id . ',' . base64_encode($trigger_types[0]) . '">' . $row['UserContextStep'] . '</a></p>';
+					$right .= '<p><a href="?logs/context/' . phoromatic_ui::h(rawurlencode($system_types[0]) . ',' . (int)self::$schedule_id . ',' . base64_encode($trigger_types[0])) . '">' . phoromatic_ui::h($row['UserContextStep']) . '</a></p>';
 				}
 				while($row = $result->fetchArray());
 			}

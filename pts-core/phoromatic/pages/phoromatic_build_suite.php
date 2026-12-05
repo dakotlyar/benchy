@@ -328,7 +328,7 @@ class phoromatic_build_suite implements pts_webui_interface
 
 		if($final !== null && !PHOROMATIC_USER_IS_VIEWER)
 		{
-			echo '<div id="pts_phoromatic_main_area">' . self::final_check_html($final) . '</div>';
+			echo '<div class="bx-page">' . self::final_check_html($final) . '</div>';
 			echo phoromatic_webui_footer();
 			return;
 		}
@@ -427,8 +427,8 @@ class phoromatic_build_suite implements pts_webui_interface
 				// K5: a member the signed catalog doesn't hold runs as the person with no signature checked
 				$notes[] = 'Reported by your systems, not in the signed catalog: no signature is checked' . ($m['admin'] === null ? '; it runs as the signed-in user.' : '.');
 			}
-			$rows .= '<tr><td>' . $h($m['title']) . '</td><td><code>' . $h($m['ref'] . ($m['version'] !== null ? ' ' . $m['version'] : '')) . '</code>' . ($m['options_text'] !== '' ? '<br /><span class="bs-muted">' . $h($m['options_text']) . '</span>' : '') . '</td>' .
-				'<td>' . ($m['admin'] !== null ? '<strong>' . $h($rights[$m['admin']]) . '</strong>' : '<span class="bs-muted">runs as the signed-in user</span>') . '</td><td>' . ($notes ? '<span class="bs-fc-warn">' . $h(implode(' ', $notes)) . '</span>' : '') . '</td></tr>';
+			$rows .= '<tr><td>' . $h($m['title']) . '</td><td class="bx-trunc"><code>' . $h($m['ref'] . ($m['version'] !== null ? ' ' . $m['version'] : '')) . '</code>' . ($m['options_text'] !== '' ? '<br /><span class="bx-muted">' . $h($m['options_text']) . '</span>' : '') . '</td>' .
+				'<td>' . ($m['admin'] !== null ? phoromatic_ui::pill('warn', $h($rights[$m['admin']])) : phoromatic_ui::pill('neutral', 'runs as the signed-in user')) . ($notes ? '<br /><span class="bx-note-warn">' . $h(implode(' ', $notes)) . '</span>' : '') . '</td></tr>';
 		}
 		$names = array_map(function($m) { return $m['title']; }, $admin);
 		$list = count($names) <= 1 ? implode('', $names) : implode(', ', array_slice($names, 0, -1)) . ' and ' . $names[count($names) - 1];
@@ -438,24 +438,23 @@ class phoromatic_build_suite implements pts_webui_interface
 		$kinds = array_unique(array_map(function($m) { return $m['admin']; }, $admin));
 		$install_only = $kinds === array('machine_install');
 		$what = $install_only ? ($verb === 'runs' ? 'installs' : 'install') . ' for all users' : (in_array('machine_install', $kinds, true) && in_array('elevated_run', $kinds, true) ? 'need' . ($verb === 'runs' ? 's' : '') . ' administrator rights' : $verb . ' as administrator');
-		$html = self::style() . '<div id="bs"><div class="bs-fc">';
-		$html .= '<div class="bs-crumbs"><a href="/?testing">Testing</a> &rsaquo; <a href="/?local_suites">Local Suites</a> &rsaquo; Final check</div>';
-		$html .= '<h1>' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
-		$html .= '<p>' . $h($list) . ' ' . $what . ' on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : '') . '</p>';
+		$html = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="/?tests">Tests</a><a href="/?build_suite">Build a suite</a><span aria-current="page">Final check</span></nav>';
+		$html .= '<section class="bx-confirm" aria-labelledby="fc-h"><h1 class="bx-title" id="fc-h">' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
+		$html .= phoromatic_ui::message('warn', $h($list) . ' ' . $what . ' on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : ''), 'Administrator test.', null, false);
 		if(!empty($check['used']))
 		{
 			$html .= '<p>This suite is used by ' . $h(implode(', ', $check['used'])) . '; the change applies to all of them.</p>';
 		}
-		$html .= '<table class="bs-fc-table"><thead><tr><th>Test</th><th>Ref and version</th><th>Rights</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table>';
+		$html .= '<div class="bx-table-wrap" role="region" aria-label="Tests in this suite" tabindex="0"><table class="bx-table"><thead><tr><th>Test</th><th>Ref and version</th><th>Rights</th></tr></thead><tbody>' . $rows . '</tbody></table></div>';
 		$html .= '<p>At each machine, someone has to accept ' . $h(implode(', ', $pins)) . ' once. At the desk, each run asks first and then shows one Windows prompt' . ($install ? ' (two the first time, while a test installs)' : '') . '. Unattended machines run it without asking.</p>';
 		$html .= '<p>Only put tests you trust in a suite with an administrator test.</p>';
-		$html .= '<form method="post" action="' . $h($_SERVER['REQUEST_URI']) . '">' . write_token_in_form();
+		$html .= '<form method="post" action="' . $h($_SERVER['REQUEST_URI']) . '" id="fc-form">' . write_token_in_form();
 		if($final['kind'] === 'update')
 		{
 			$html .= '<input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' . ($final['only'] !== null ? '<input type="hidden" name="ns_member" value="' . (int)$final['only'] . '" />' : '');
 			if(!empty($final['refused']))
 			{
-				$html .= '<p class="bs-muted">These stay where they are: ' . $h(implode('; ', $final['refused'])) . '</p>';
+				$html .= '<p class="bx-muted-line">These stay where they are: ' . $h(implode('; ', $final['refused'])) . '</p>';
 			}
 		}
 		else
@@ -474,9 +473,10 @@ class phoromatic_build_suite implements pts_webui_interface
 				}
 			}
 		}
-		$html .= '<p><label><input type="checkbox" name="ns_confirm" value="' . (int)$check['revision'] . '" required="required" /> ' . ($install_only ? 'Install ' . $h($list) . ' for all users' : 'Run ' . $h($list) . ' with administrator rights') . ' inside this suite.</label></p>';
-		$html .= '<p>' . ($final['kind'] === 'save' ? '<input type="submit" name="ns_back" value="Cancel" class="bs-btn bs-ghost" formnovalidate="formnovalidate" /> ' : '<a href="' . $h($_SERVER['REQUEST_URI']) . '">Cancel</a> ') . '<input type="submit" value="' . ($final['kind'] === 'update' ? 'Update' : 'Save') . '" class="bs-btn bs-big" /></p>';
-		$html .= '</form></div></div>';
+		$html .= '<p><label class="bx-check"><input type="checkbox" name="ns_confirm" value="' . (int)$check['revision'] . '" required="required" id="fc-confirm" /> <strong>' . ($install_only ? 'Install ' . $h($list) . ' for all users' : 'Run ' . $h($list) . ' with administrator rights') . ' inside this suite.</strong></label></p>';
+		$html .= '<div class="bx-actions">' . ($final['kind'] === 'save' ? '<input type="submit" name="ns_back" value="Cancel" class="bx-btn" formnovalidate="formnovalidate" />' : '<a class="bx-btn" href="' . $h($_SERVER['REQUEST_URI']) . '">Cancel</a>') . '<input type="submit" value="' . ($final['kind'] === 'update' ? 'Update' : 'Save') . '" class="bx-btn bx-btn--primary" id="fc-save" aria-describedby="fc-hint" /><span class="bx-help" id="fc-hint">Tick the box to continue.</span></div>';
+		// Save stays off until the box is ticked. Without script the button works and the box is still required; the server refuses a save without it either way.
+		$html .= '</form><script type="text/javascript">(function(){var c=document.getElementById("fc-confirm"),b=document.getElementById("fc-save");if(!c||!b){return;}function s(){b.disabled=!c.checked;}c.addEventListener("change",s);s();})();</script></section>';
 		return $html;
 	}
 	protected static function markup($suite, $native_ready)

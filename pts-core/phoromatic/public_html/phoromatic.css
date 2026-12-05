@@ -1961,3 +1961,26 @@ details.bx-details[open] > summary { margin-bottom: 8px; }
 .bx-big { font-size: 1.25em; }
 .bx-msg__body > p { margin: 6px 0 0; }
 .bx-msg__body table { margin: 8px 0 0; }
+
+/* ---- B7 W6a: Testing and Results ------------------------------------------- */
+.bx-table--sched { min-width: 52em; }
+.bx-table--results { min-width: 46em; }
+.bx-table--sched td:first-child, .bx-table--results td:nth-child(2) { max-width: 22em; }
+.bx-fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.bx-fieldset > legend { padding: 0; margin: 0 0 6px; font-weight: 600; font-size: 13px; }
+.bx-checks { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.bx-check input { margin: 0; }
+.bx-req { color: var(--ph-text-muted); font-weight: 400; }
+.bx-form > .bx-actions { margin: 0 0 24px; }
+.bx-form .bx-field input[type=file] { max-width: 100%; }
+.bx-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 16px; }
+.bx-filters .bx-field input:not([type=checkbox]), .bx-filters .bx-field select { max-width: none; }
+details.bx-card > summary { cursor: pointer; font-weight: 600; }
+details.bx-card[open] > summary { margin-bottom: 12px; }
+.bx-selectall { margin: 0 0 12px; }
+.bx-note-warn { color: var(--ph-warn-ink); font-size: 13px; }
+.bx-table tr.bx-row-selected td { background: var(--ph-accent-soft); }
+.bench_result_header { margin: 0 0 12px; }
+.bx-page pre.bx-prop { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bx-confirm .bx-table-wrap { margin: 12px 0; }
+.bx-confirm .bx-actions { align-items: center; }
