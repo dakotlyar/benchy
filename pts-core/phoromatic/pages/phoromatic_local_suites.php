@@ -55,6 +55,39 @@ class phoromatic_local_suites implements pts_webui_interface
 			}
 		}
 
+		if(!PHOROMATIC_USER_IS_VIEWER && isset($PATH[0]) && ($PATH[0] == 'confirm' || $PATH[0] == 'confirm-native') && isset($PATH[1]))
+		{
+			// the step before a delete: a page that names the suite and posts to the delete address (no JavaScript needed); nothing is deleted here
+			$title = null;
+			$action = null;
+			if($PATH[0] == 'confirm-native' && ctype_digit($PATH[1]) && phoromatic_native_suites::ready())
+			{
+				$ns = phoromatic_native_suites::get($_SESSION['AccountID'], (int)$PATH[1]);
+				if(!empty($ns))
+				{
+					$title = $ns['Title'];
+					$action = '?local_suites/delete-native/' . (int)$PATH[1];
+				}
+			}
+			else if($PATH[0] == 'confirm' && ($id = phoromatic_tenant_path::uri_segment($PATH[1], 255)) !== false && is_file($suite_dir . $id . '/suite-definition.xml'))
+			{
+				$title = $id;
+				$action = '?local_suites/delete/' . rawurlencode($id);
+			}
+			if($action !== null)
+			{
+				$btn = str_replace('<input type="submit" value', '<input type="submit" class="bx-btn bx-btn--danger" value', phoromatic_post_button($action, 'Delete Suite'));
+				$main = '<section class="bx-confirm" aria-labelledby="c-h"><h1 class="bx-title" id="c-h">Delete suite ' . $h($title) . '?</h1>' .
+					phoromatic_ui::message('warn', 'The suite is removed from this account. Schedules that use it will no longer run it. This can\'t be undone.', 'Warning:', null, false) .
+					'<div class="bx-actions">' . $btn . '<a class="bx-btn" href="?local_suites">Cancel</a></div></section>';
+				echo phoromatic_webui_header_logged_in();
+				echo phoromatic_webui_bare($main);
+				echo phoromatic_webui_footer();
+				return;
+			}
+			$notes .= phoromatic_ui::message('error', 'That suite was not found.', 'Error:', null, true);
+		}
+
 		$suite_count = 0;
 		if(!PHOROMATIC_USER_IS_VIEWER && isset($PATH[0]) && $PATH[0] == 'delete-native' && isset($PATH[1]) && ctype_digit($PATH[1]) && phoromatic_post_allowed())
 		{
@@ -85,7 +118,7 @@ class phoromatic_local_suites implements pts_webui_interface
 				$cards .= '<p class="bx-muted">' . (empty($used) ? 'Not used by any schedule.' : 'Used by ' . $h(implode(', ', array_values($used))) . '.') . '</p>';
 				if(!PHOROMATIC_USER_IS_VIEWER)
 				{
-					$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/native/' . (int)$ns['SuiteID'] . '">Edit Suite</a>' . phoromatic_post_button('?local_suites/delete-native/' . (int)$ns['SuiteID'], 'Delete Suite') . '</div>';
+					$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/native/' . (int)$ns['SuiteID'] . '">Edit Suite</a>' . '<a class="bx-btn bx-btn--danger" href="?local_suites/confirm-native/' . (int)$ns['SuiteID'] . '">Delete Suite</a>' . '</div>';
 				}
 				$cards .= '<details class="bx-suite__tests"><summary>Tests in this suite <span class="bx-count">' . count($members) . '</span></summary><div class="bx-suite__list">';
 				foreach($members as $m)
@@ -109,7 +142,7 @@ class phoromatic_local_suites implements pts_webui_interface
 			$cards .= '<p><em>' . $h($test_suite->get_description()) . '</em></p>';
 			if(!PHOROMATIC_USER_IS_VIEWER)
 			{
-				$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/' . rawurlencode($id) . '">Edit Suite</a>' . phoromatic_post_button('?local_suites/delete/' . rawurlencode($id), 'Delete Suite') . '</div>';
+				$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/' . rawurlencode($id) . '">Edit Suite</a>' . '<a class="bx-btn bx-btn--danger" href="?local_suites/confirm/' . rawurlencode($id) . '">Delete Suite</a></div>';
 			}
 			$test_suite->sort_contained_tests();
 			$tros = $test_suite->get_contained_test_result_objects();

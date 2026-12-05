@@ -69,15 +69,15 @@ class phoromatic_r_add_test_build_suite_details implements pts_webui_interface
 				$o = $test_options[$i];
 				$option_count = $o->option_count();
 
-				echo '<p id="' . $test_prefix . $o->get_identifier() . '_name">' . phoromatic_ui::h($o->get_name()) . '</p>';
+				echo '<p id="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '_name">' . phoromatic_ui::h($o->get_name()) . '</p>';
 
 				if($option_count == 0)
 				{
-					echo '<p><input type="text" name="' . $test_prefix . $o->get_identifier() . '" id="' . $test_prefix . $o->get_identifier() . '" /></p>';
+					echo '<p><input type="text" name="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '" id="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '" /></p>';
 				}
 				else
 				{
-					echo '<p><select name="' . $test_prefix . $o->get_identifier() . '" id="' . $test_prefix . $o->get_identifier() . '" onChange="phoromatic_test_select_update_selected_name(this);" onload="phoromatic_test_select_update_selected_name(this);">';
+					echo '<p><select name="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '" id="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '" onChange="phoromatic_test_select_update_selected_name(this);" onload="phoromatic_test_select_update_selected_name(this);">';
 
 					$opts = array();
 					$selected_index = 0;
@@ -98,7 +98,7 @@ class phoromatic_r_add_test_build_suite_details implements pts_webui_interface
 					}
 
 					echo '</select></p>';
-					echo '<input name="' . $test_prefix . $o->get_identifier() . '_selected" id="' . $test_prefix . $o->get_identifier() . '_selected" type="hidden" value="' . phoromatic_ui::h($o->get_name() . ': ' . $o->get_option_name($selected_index)) . '" />';
+					echo '<input name="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '_selected" id="' . phoromatic_ui::h($test_prefix . $o->get_identifier()) . '_selected" type="hidden" value="' . phoromatic_ui::h($o->get_name() . ': ' . $o->get_option_name($selected_index)) . '" />';
 				}
 			}
 		}
