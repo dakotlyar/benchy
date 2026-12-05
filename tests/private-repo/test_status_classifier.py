@@ -14,7 +14,7 @@ from bench_helpers import drop_schedule, new_system, req, schedule, system_row
 from test_private_repo_http import AID, SRV, new_account, sql
 from test_private_repo_tokens import sql_exec
 
-OTHER_AID = 'QCSTATB'
+OTHER_AID = None  # the second account, made once by TestAccountQueries
 
 
 def srv_php(code, arg=None):
@@ -134,7 +134,10 @@ class TestStoppedAgent(unittest.TestCase):
 class TestAccountQueries(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        new_account('qcstatb', aid=OTHER_AID)
+        global OTHER_AID
+        user = 'qcstat' + uuid.uuid4().hex[:6]
+        new_account(user)
+        OTHER_AID = sql("SELECT AccountID FROM phoromatic_users WHERE UserName='%s'" % user)[0]['AccountID']
 
     def test_main_and_dashboard_see_only_the_given_account(self):
         msi, sid = new_system(title='qcstat mine')
