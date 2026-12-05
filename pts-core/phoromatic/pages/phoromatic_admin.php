@@ -41,12 +41,13 @@ class phoromatic_admin implements pts_webui_interface
 			header('Location: /?main');
 			return;
 		}
-		$main = null;
+		$main = '';
+		$sent = '';
 		if(phoromatic_post_rejected())
 		{
 			// a change needs the CSRF token and a same-origin request; without them nothing below sees the submitted fields
 			$_POST = array();
-			$main = '<h2 style="color: red;">The form expired or was not submitted from this site; nothing was changed. Please try again.</h2>';
+			$main = phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; nothing was changed. Please try again.', 'Warning:', null, true);
 		}
 		if(isset($_POST['email_all_subject']) && isset($_POST['email_all_message']) && !empty($_POST['email_all_message']))
 		{
@@ -58,16 +59,17 @@ class phoromatic_admin implements pts_webui_interface
 			{
 				$user = $row['UserName'];
 				$email = $row['email'];
-				phoromatic_server::send_email($email, $_POST['email_all_subject'], $_POST['email_all_reply_to'], $_POST['email_all_message']);
+				phoromatic_server::send_email($email, $_POST['email_all_subject'], isset($_POST['email_all_reply_to']) ? $_POST['email_all_reply_to'] : '', $_POST['email_all_message']);
 			}
-			echo '<h2>Emails sent to all Phoromatic users.</h2>';
+			$sent = phoromatic_ui::message('ok', 'Emails sent to all Phoromatic users.', '', null, true);
 		}
-		$main .= '<h1>Phoromatic Server Administration</h1>';
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Phoromatic Server Administration</h1><p class="bx-lede">The root login: server facts, who is where, and the server log. Accounts and users are managed on the Server pages.</p></div></div>' . $main . $sent;
 
-		$main .= '<hr /><h2>Server Information</h2>';
-		$main .= '<p><strong>HTTP Server Port:</strong> ' . getenv('PTS_WEB_PORT') . '<br /><strong>WebSocket Server Port:</strong> ' . getenv('PTS_WEBSOCKET_PORT') . '<br /><strong>Phoromatic Server Path:</strong> ' . phoromatic_server::phoromatic_path() . '<br /><strong>Configuration File:</strong>: ' . pts_config::get_config_file_location() . '</p>';
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$main .= '<section class="bx-card" aria-labelledby="ov-info"><h2 id="ov-info">Server Information</h2>';
+		$main .= '<dl class="bx-facts"><dt>HTTP Server Port</dt><dd>' . $h(getenv('PTS_WEB_PORT')) . '</dd><dt>WebSocket Server Port</dt><dd>' . $h(getenv('PTS_WEBSOCKET_PORT')) . '</dd><dt>Phoromatic Server Path</dt><dd class="bx-mono">' . $h(phoromatic_server::phoromatic_path()) . '</dd><dt>Configuration File</dt><dd class="bx-mono">' . $h(pts_config::get_config_file_location()) . '</dd></dl></section>';
 
-		$main .= '<hr /><h2>Statistics</h2>';
+		$main .= '<section class="bx-card" aria-labelledby="ov-stats"><h2 id="ov-stats">Statistics</h2>';
 		$stmt = phoromatic_server::$db->prepare('SELECT COUNT(Title) AS SystemCount FROM phoromatic_systems WHERE State >= 0');
 		$result = $stmt->execute();
 		$row = $result->fetchArray();
@@ -86,12 +88,13 @@ class phoromatic_admin implements pts_webui_interface
 		$row = $result->fetchArray();
 		$stats['Total Activity Count'] = $row['ActivityCount'];
 
-		$main .= '<p>';
+		$main .= '<dl class="bx-facts">';
 		foreach($stats as $what => $c)
-			$main .= '<strong>' . $what . ':</strong> ' . $c . '<br />';
+			$main .= '<dt>' . $h($what) . '</dt><dd>' . (int)$c . '</dd>';
+		$main .= '</dl></section>';
 
 
-		$main .= '<hr /><h2>Account Topology</h2>';
+		$main .= '<section class="bx-card" aria-labelledby="ov-topo"><h2 id="ov-topo">Account Topology</h2>';
 		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_users ORDER BY AccountID,AdminLevel ASC');
 		$result = $stmt->execute();
 
@@ -138,10 +141,11 @@ class phoromatic_admin implements pts_webui_interface
 		}
 		if($plevel != -1)
 			$main .= '</p>';
+		$main .= '</section>';
 
-		$main .= '<hr /><h2>Users</h2><p>Turning a user off and setting a new password are on the <a href="?server_users">Server</a> pages (Users), where a server administrator can do them too, and each is recorded in the server audit.</p>';
+		$main .= '<section class="bx-card" aria-labelledby="ov-users"><h2 id="ov-users">Users</h2><p>Turning a user off and setting a new password are on the <a href="?server_users">Server</a> pages (Users), where a server administrator can do them too, and each is recorded in the server audit.</p></section>';
 
-		$main .= '<hr /><h2>Accounts</h2><p>Accounts are created, renamed, suspended, deleted and purged on the <a href="?server_tenants">Server</a> pages.</p>';
+		$main .= '<section class="bx-card" aria-labelledby="ov-acc"><h2 id="ov-acc">Accounts</h2><p>Accounts are created, renamed, suspended, deleted and purged on the <a href="?server_tenants">Server</a> pages.</p></section>';
 
 		//
 		$server_log_file = getenv('PTS_PHOROMATIC_LOG_LOCATION');
@@ -155,22 +159,19 @@ class phoromatic_admin implements pts_webui_interface
 		}
 		$server_log = implode(PHP_EOL, $server_log);
 
-		$main .= '<hr /><h2>Phoromatic Server Log</h2>';
-		$main .= '<p><textarea style="width: 80%; height: 400px;">' . htmlspecialchars($server_log, ENT_QUOTES | ENT_SUBSTITUTE) . '</textarea></p>';
+		$main .= '<section class="bx-card" aria-labelledby="ov-log"><h2 id="ov-log">Phoromatic Server Log</h2>';
+		$main .= '<p><textarea class="bx-script" aria-label="Server log" readonly="readonly">' . htmlspecialchars($server_log, ENT_QUOTES | ENT_SUBSTITUTE) . '</textarea></p></section>';
 
-		$main .= '<hr /><h2>Email All Users</h2>';
+		$main .= '<section class="bx-card bx-narrow" aria-labelledby="ov-mail"><h2 id="ov-mail">Email All Users</h2>';
 		$main .= '<form name="email_all" id="email_all" action="?admin" method="post">' . write_token_in_form() . '
-		<h3>Reply-To Email Address:</h3>
-		<p><input type="text" name="email_all_reply_to" /></p>
-		<h3>Subject:</h3>
-		<p><input type="text" name="email_all_subject" /></p>
-		<h3>Message:</h3>
-		<p> <textarea rows="4" cols="50" name="email_all_message"></textarea></p>
-		<p><input type="submit" value="Send Email" /></p>
-		</form>';
+		<div class="bx-field"><label class="bx-label" for="ea-reply">Reply-To Email Address</label><input type="text" name="email_all_reply_to" id="ea-reply" /></div>
+		<div class="bx-field"><label class="bx-label" for="ea-subj">Subject</label><input type="text" name="email_all_subject" id="ea-subj" /></div>
+		<div class="bx-field"><label class="bx-label" for="ea-msg">Message</label><textarea rows="4" cols="50" name="email_all_message" id="ea-msg"></textarea></div>
+		<p><input type="submit" value="Send Email" class="bx-btn bx-btn--primary" /></p>
+		</form></section>';
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in());
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

@@ -40,7 +40,7 @@ class phoromatic_tls_web
 	}
 	protected static function error($text)
 	{
-		return '<p style="color: red;"><strong>' . self::h($text) . '</strong></p>';
+		return phoromatic_ui::message('error', self::h($text), 'Error:', null, true);
 	}
 	protected static function staged_dir()
 	{
@@ -221,7 +221,7 @@ class phoromatic_tls_web
 		}
 		@chmod($file, 0600);
 		$_SESSION['HttpsStaged'] = $id;
-		$h = '<div style="border: 1px solid #888; padding: 8px;"><p><strong>Check this certificate, then confirm.</strong></p><table>' .
+		$h = '<div class="bx-card"><p><strong>Check this certificate, then confirm.</strong></p><table>' .
 			'<tr><td>Subject:</td><td>' . self::h($info['subject']) . '</td></tr>' .
 			'<tr><td>Issuer:</td><td>' . self::h($info['issuer']) . '</td></tr>' .
 			'<tr><td>Names:</td><td>' . self::h(implode(', ', $info['sans'])) . '</td></tr>' .
@@ -230,9 +230,9 @@ class phoromatic_tls_web
 			'<tr><td>SHA-256:</td><td><code>' . self::h(phoromatic_tls::fingerprint_display($info['sha256'])) . '</code></td></tr></table>';
 		foreach($warnings as $w)
 		{
-			$h .= '<p style="color: #b60;"><strong>Warning:</strong> ' . self::h($w) . '</p>';
+			$h .= phoromatic_ui::message('warn', self::h($w), 'Warning:', null, true);
 		}
-		$h .= '<form action="?' . self::h(defined('PAGE_REQUEST') ? PAGE_REQUEST : 'settings') . '" method="post">' . write_token_in_form() . '<input type="hidden" name="https_action" value="confirm" /><input type="submit" value="Use this certificate" /></form>' .
+		$h .= '<form action="?' . self::h(defined('PAGE_REQUEST') ? PAGE_REQUEST : 'settings') . '" method="post">' . write_token_in_form() . '<input type="hidden" name="https_action" value="confirm" /><input type="submit" value="Use this certificate" class="bx-btn bx-btn--primary" /></form>' .
 			'<form action="?' . self::h(defined('PAGE_REQUEST') ? PAGE_REQUEST : 'settings') . '" method="post">' . write_token_in_form() . '<input type="hidden" name="https_action" value="cancel" /><input type="submit" value="Cancel" /></form></div>';
 		return $h;
 	}
@@ -300,7 +300,7 @@ class phoromatic_tls_web
 		self::sweep_staged();
 		$s = phoromatic_tls::settings();
 		$secure = self::channel_secure();
-		$h = '<hr /><h2>HTTPS</h2>' . $message;
+		$h = '<section class="bx-card" aria-label="HTTPS"><h2>HTTPS</h2>' . $message;
 		$h .= '<p>Mode: <strong>' . self::h($s['mode'] == 'off' ? 'off (plain HTTP)' : $s['mode']) . '</strong>';
 		if($s['mode'] != 'off')
 		{
@@ -340,11 +340,11 @@ class phoromatic_tls_web
 		else
 		{
 			$target = $s['mode'] != 'off' && !empty($s['names']) ? 'https://' . self::h(phoromatic_tls::sni_name($s)) . ':' . (int)$s['https_port'] : 'https://HOST:' . (int)$s['https_port'];
-			$h .= '<p style="color: #b60;"><strong>Upload needs HTTPS so the private key isn\'t sent in plain text.</strong> Turn on HTTPS with the built-in CA first (button above), restart the service, open this page at ' . $target . ', then upload.</p>' .
+			$h .= phoromatic_ui::message('warn', '<strong>Upload needs HTTPS so the private key isn\'t sent in plain text.</strong> Turn on HTTPS with the built-in CA first (button above), restart the service, open this page at ' . $target . ', then upload.', '', null, false) .
 				'<form><fieldset disabled="disabled"><p>Certificate chain (PEM): <input type="file" /> Private key (PEM): <input type="file" /> <input type="submit" value="Check the certificate" /></p></fieldset></form>';
 		}
 		// The root login also gets the facts only the server's own commands change (one HTTPS section, not a status box and a form section)
-		return $h . (isset($_SESSION['AdminLevel']) && $_SESSION['AdminLevel'] == -40 ? self::status_extra() : '');
+		return $h . (isset($_SESSION['AdminLevel']) && $_SESSION['AdminLevel'] == -40 ? self::status_extra() : '') . '</section>';
 	}
 	protected static function status_extra()
 	{

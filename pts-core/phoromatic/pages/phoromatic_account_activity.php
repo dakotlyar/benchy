@@ -36,16 +36,25 @@ class phoromatic_account_activity implements pts_webui_interface
 	}
 	public static function render_page_process($PATH)
 	{
-		$main = '<h1>Recent Account Activity</h1>';
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Recent Account Activity</h1><p class="bx-lede">What people and systems changed in this account, newest first. Audited changes, with more detail, are on the Audit log page for account administrators.</p></div></div>';
 		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_activity_stream WHERE AccountID = :account_id ORDER BY ActivityTime DESC');
 		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 		$result = $stmt->execute();
 		$row = $result->fetchArray();
 		$prev_date = null;
+		$lookup = function($sql, $key) use ($h)
+		{
+			$q = phoromatic_server::$db->prepare($sql);
+			$q->bindValue(':account_id', $_SESSION['AccountID']);
+			$q->bindValue(':id', $key);
+			$r = $q->execute();
+			return $r ? $r->fetchArray() : false;
+		};
 
 		if(empty($row))
 		{
-			$main .= '<p>No activity found.</p>';
+			$main .= '<div class="bx-empty"><p class="bx-empty__title">No activity found</p><p>Changes to systems, schedules, benchmarks, suites and settings in this account are listed here as they happen.</p></div>';
 		}
 		else
 		{
@@ -54,27 +63,29 @@ class phoromatic_account_activity implements pts_webui_interface
 				if($prev_date != substr($row['ActivityTime'], 0, 10))
 				{
 					if($prev_date != null)
-						$main .= '</p><hr />';
+						$main .= '</ul></section>';
 
 					$prev_date = substr($row['ActivityTime'], 0, 10);
 					$new_date = strtotime($row['ActivityTime']);
 
 					if(date('Y-m-d') == $prev_date)
 					{
-						$main .= '<h2>Today</h2>';
+						$day = 'Today';
 					}
 					else if($new_date > (time() - (60 * 60 * 24 * 6)))
 					{
-						$main .= '<h2>' . date('l', $new_date) . '</h2>';
+						$day = date('l', $new_date);
 					}
 					else
 					{
-						$main .= '<h2>' . date('j F Y', $new_date) . '</h2>';
+						$day = date('j F Y', $new_date);
 					}
-					$main .= '<p>';
+					$main .= '<section class="bx-card" aria-label="' . $h($day) . '"><h2>' . $h($day) . '</h2><ul class="bx-feed">';
 				}
 
-				$id_link_format = $row['ActivityEventID'];
+				// Everything below is text a user or a client supplied: escaped here. The ids go into addresses only as numbers or encoded.
+				$id_link_format = $h($row['ActivityEventID']);
+				$eid = $row['ActivityEventID'];
 				switch($row['ActivityEvent'])
 				{
 					case 'settings':
@@ -85,41 +96,26 @@ class phoromatic_account_activity implements pts_webui_interface
 						break;
 					case 'benchmark':
 						$event_link_format = '<a href="?benchmark">benchmark</a>';
-
-						$stmt1 = phoromatic_server::$db->prepare('SELECT Title FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND TicketID = :ticket_id');
-						$stmt1->bindValue(':account_id', $_SESSION['AccountID']);
-						$stmt1->bindValue(':ticket_id', $row['ActivityEventID']);
-						$result1 = $stmt1->execute();
-						$row1 = $result1->fetchArray();
+						$row1 = ctype_digit((string)$eid) ? $lookup('SELECT Title FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND TicketID = :id', $eid) : false;
 						if($row1)
 						{
-							$id_link_format = '<a href="?benchmark/' . $row['ActivityEventID'] . '">' . $row1['Title'] . '</a>';
+							$id_link_format = '<a href="?benchmark/' . (int)$eid . '">' . $h($row1['Title']) . '</a>';
 						}
 						break;
 					case 'schedule':
 						$event_link_format = '<a href="?schedules">schedule</a>';
-
-						$stmt1 = phoromatic_server::$db->prepare('SELECT Title FROM phoromatic_schedules WHERE AccountID = :account_id AND ScheduleID = :schedule_id');
-						$stmt1->bindValue(':account_id', $_SESSION['AccountID']);
-						$stmt1->bindValue(':schedule_id', $row['ActivityEventID']);
-						$result1 = $stmt1->execute();
-						$row1 = $result1->fetchArray();
+						$row1 = ctype_digit((string)$eid) ? $lookup('SELECT Title FROM phoromatic_schedules WHERE AccountID = :account_id AND ScheduleID = :id', $eid) : false;
 						if($row1)
 						{
-							$id_link_format = '<a href="?schedules/' . $row['ActivityEventID'] . '">' . $row1['Title'] . '</a>';
+							$id_link_format = '<a href="?schedules/' . (int)$eid . '">' . $h($row1['Title']) . '</a>';
 						}
 						break;
 					case 'tests_for_schedule':
 						$event_link_format = 'a test for a schedule';
-
-						$stmt1 = phoromatic_server::$db->prepare('SELECT Title FROM phoromatic_schedules WHERE AccountID = :account_id AND ScheduleID = :schedule_id');
-						$stmt1->bindValue(':account_id', $_SESSION['AccountID']);
-						$stmt1->bindValue(':schedule_id', $row['ActivityEventID']);
-						$result1 = $stmt1->execute();
-						$row1 = $result1->fetchArray();
+						$row1 = ctype_digit((string)$eid) ? $lookup('SELECT Title FROM phoromatic_schedules WHERE AccountID = :account_id AND ScheduleID = :id', $eid) : false;
 						if($row1)
 						{
-							$id_link_format = '<a href="?schedules/' . $row['ActivityEventID'] . '">' . $row1['Title'] . '</a>';
+							$id_link_format = '<a href="?schedules/' . (int)$eid . '">' . $h($row1['Title']) . '</a>';
 						}
 						break;
 					case 'groups':
@@ -127,33 +123,31 @@ class phoromatic_account_activity implements pts_webui_interface
 						break;
 					case 'suite':
 						$event_link_format = '<a href="build_suite">test suite</a>';
-						$id_link_format = '<a href="?local_suites#' . $row['ActivityEventID'] . '">' . $row['ActivityEventID'] . '</a>';
+						$id_link_format = '<a href="?local_suites#' . $h(rawurlencode((string)$eid)) . '">' . $h($eid) . '</a>';
 						break;
 					default:
-						$event_link_format = $row['ActivityEvent'];
+						$event_link_format = $h($row['ActivityEvent']);
 						break;
 				}
 
 				if($row['ActivityCreatorType'] == 'USER')
 				{
-					$main .= '<em>' . date('H:i', strtotime($row['ActivityTime'])) . '</em> &nbsp; <strong>' . $row['ActivityCreator'] . '</strong> <strong> ' . $row['ActivityEventType'] . '</strong> <strong>' . $event_link_format . '</strong>';
+					$main .= '<li><em class="bx-muted">' . $h(date('H:i', strtotime($row['ActivityTime']))) . '</em> &nbsp; <strong>' . $h($row['ActivityCreator']) . '</strong> <strong> ' . $h($row['ActivityEventType']) . '</strong> <strong>' . $event_link_format . '</strong>';
 
-					if($id_link_format != null)
+					if($row['ActivityEventID'] != null)
 						$main .= ': ' . $id_link_format;
 
-					$main .= '<br />' . PHP_EOL;
+					$main .= '</li>' . PHP_EOL;
 				}
-
-				//$main .= '<p>' .  $row['ActivityCreator'] . ' ' . $row['ActivityCreatorType'] . ' ' . $row['ActivityEvent'] . ' ' . $row['ActivityEventID'] . ' ' . $row['ActivityEventType'] . '</p>';
 			}
 			while($row = $result->fetchArray());
 
 			if($prev_date != null)
-				$main .= '</p>';
+				$main .= '</ul></section>';
 		}
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main);
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

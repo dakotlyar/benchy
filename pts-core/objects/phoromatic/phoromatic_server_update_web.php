@@ -76,15 +76,17 @@ class phoromatic_server_update_web
 		}
 		if(strpos($f['message'], "\n") === false)
 		{
-			return '<p' . ($f['ok'] ? '' : ' style="color: #b00020;"') . '><strong>' . self::h($f['message']) . '</strong></p>';
+			return phoromatic_ui::message($f['ok'] ? 'ok' : 'error', '<strong>' . self::h($f['message']) . '</strong>', '', null, true);
 		}
 		$li = '';
+		$any_bad = false;
 		foreach(explode("\n", $f['message']) as $line)
 		{
 			$red = $f['ok'] && strpos($line, '! ') === 0 || !$f['ok'];
-			$li .= '<li' . ($red ? ' style="color: #b00020;"' : '') . '>' . self::h(strpos($line, '! ') === 0 ? substr($line, 2) : $line) . '</li>';
+			$any_bad = $any_bad || $red;
+			$li .= '<li' . ($red ? ' class="bx-bad"' : '') . '>' . self::h(strpos($line, '! ') === 0 ? substr($line, 2) : $line) . '</li>';
 		}
-		return '<ul>' . $li . '</ul>';
+		return phoromatic_ui::message($any_bad ? 'error' : 'ok', '<ul>' . $li . '</ul>', '', null, true);
 	}
 
 	// Systems that are running a test and have checked in within the last BUSY_MINUTES minutes: array of titles
@@ -172,12 +174,17 @@ class phoromatic_server_update_web
 
 	public static function render_section($page)
 	{
+		$inner = self::render_section_inner($page);
+		return $inner === '' ? '' : '<section class="bx-card" aria-labelledby="server-update">' . $inner . '</section>';
+	}
+	protected static function render_section_inner($page)
+	{
 		if(!phoromatic_auth::is_server_admin())
 		{
 			return '';
 		}
 		$running = phoromatic_server_update::running_version();
-		$out = '<hr /><h2 id="server-update">Server updates</h2>
+		$out = '<h2 id="server-update">Server updates</h2>
 <p>This server runs version <strong>' . self::h($running) . '</strong>. A server update is a signed bundle with the new Benchy and benchy-server packages. The server checks the signature against its own key table and the update service then installs it as root, takes a copy of the database first, and puts everything back by itself if the new version does not start.</p>' . self::take_flash();
 		$a = phoromatic_server_update::availability();
 		if(!$a['ok'])
@@ -196,7 +203,7 @@ class phoromatic_server_update_web
 		{
 			$rows[] = '<tr><td>' . self::h($h['version']) . '</td><td>' . self::h(substr($h['issued'], 0, 10)) . '</td><td>' . self::h($h['notes']) . '</td><td>' . (phoromatic_server_update::compare($h['version'], $running) > 0 ? 'Newer' : ($h['version'] === $running ? 'Running version (the way back)' : 'Older')) . '</td></tr>';
 		}
-		$out .= empty($rows) ? '<p>No server update is held yet.</p>' : '<div style="overflow-x: auto;"><table><tr><th>Version</th><th>Issued</th><th>Notes</th><th></th></tr>' . implode('', $rows) . '</table></div>';
+		$out .= empty($rows) ? '<p>No server update is held yet.</p>' : '<div class="bx-table-wrap" role="region" aria-label="Held server updates" tabindex="0"><table class="bx-table"><tr><th>Version</th><th>Issued</th><th>Notes</th><th></th></tr>' . implode('', $rows) . '</table></div>';
 		$view = phoromatic_server_update::view();
 		$busy_now = $view['running'];
 		$out .= '<form action="/?r_server_update" method="post" enctype="multipart/form-data">' . $token . '<input type="hidden" name="page" value="' . $p . '" />
@@ -206,17 +213,17 @@ class phoromatic_server_update_web
 		$newer = phoromatic_server_update::newer();
 		if($newer !== null && !phoromatic_server_update::has_base())
 		{
-			$out .= '<p style="color: #b00020;"><strong>The bundle for the running version ' . self::h($running) . ' is not held, so there is nothing to go back to if the update fails. Press Check GitHub, or upload benchy-server-update-' . self::h($running) . '.zip, first.</strong></p>';
+			$out .= phoromatic_ui::message('warn', '<strong>The bundle for the running version ' . self::h($running) . ' is not held, so there is nothing to go back to if the update fails. Press Check GitHub, or upload benchy-server-update-' . self::h($running) . '.zip, first.</strong>', '', null, false);
 		}
 		else if($newer !== null)
 		{
 			$busy = self::busy_systems();
 			$out .= '<form action="/?r_server_update" method="post">' . $token . '<input type="hidden" name="page" value="' . $p . '" /><input type="hidden" name="action" value="update" /><input type="hidden" name="signed_sha256" value="' . self::h($newer['sha']) . '" />
 <p><strong>Update to ' . self::h($newer['version']) . '</strong>. The server restarts and is unavailable for a few minutes. Enter your password to confirm: <input type="password" name="password" autocomplete="current-password" required /></p>' .
-				(empty($busy) ? '' : '<p style="color: #b00020;"><strong>Running tests now: ' . self::h(implode(', ', array_slice($busy, 0, 10))) . '.</strong> <label><input type="checkbox" name="busy_ack" value="1" /> Update anyway; their results upload when the server is back.</label></p>') .
+				(empty($busy) ? '' : phoromatic_ui::message('warn', '<strong>Running tests now: ' . self::h(implode(', ', array_slice($busy, 0, 10))) . '.</strong> <label class="bx-check"><input type="checkbox" name="busy_ack" value="1" /> Update anyway; their results upload when the server is back.</label>', '', null, false)) .
 				'<p><button type="submit"' . ($busy_now ? ' disabled' : '') . '>Update server</button></p></form>';
 		}
-		$out .= '<div id="server-update-status" style="margin-top: 1em;"></div>';
+		$out .= '<div id="server-update-status" class="bx-act"></div>';
 		$st = $view['status'];
 		phoromatic_server_update::audit_result_once($st);
 		return $out . '<script type="text/javascript">' . self::script() . '</script>' . self::noscript($view);
@@ -238,7 +245,7 @@ class phoromatic_server_update_web
     lines.forEach(function(l, i) {
       var p = document.createElement(i === 0 ? "p" : "div");
       p.textContent = l;
-      if (i > 0) { p.style.fontFamily = "monospace"; p.style.fontSize = "0.85em"; } else { p.style.fontWeight = "bold"; }
+      p.className = i > 0 ? "bx-mono" : "bx-strong";
       box.appendChild(p);
     });
   }

@@ -97,7 +97,7 @@ class phoromatic_component_web
 						round($t['size'] / 1048576, 1) . ' MB</td><td>' . implode(', ', $req) . '</td><td>' . self::h(substr($t['notes'], 0, 200)) . '</td></tr>';
 				}
 			}
-			$out .= '<div style="overflow-x: auto;"><table><tr><th>Component</th><th>Track</th><th>Version</th><th>Status</th><th>Size</th><th>Needs</th><th>Notes</th></tr>' . implode('', $rows) . '</table></div><p>Signed by ' .
+			$out .= '<div class="bx-table-wrap" role="region" aria-label="Components" tabindex="0"><table class="bx-table"><tr><th>Component</th><th>Track</th><th>Version</th><th>Status</th><th>Size</th><th>Needs</th><th>Notes</th></tr>' . implode('', $rows) . '</table></div><p>Signed by ' .
 				phoromatic_catalog_web::signed_by($c['generation'], $c['retired_below']) . ', sequence ' . (int)$c['sequence'] . ', issued ' . self::h(substr($c['issued'], 0, 10)) . ', imported ' . self::h(substr((string)$c['imported_on'], 0, 16)) . '.</p>';
 			$withdrawn = array();
 			foreach($store::rows() as $r)
@@ -138,7 +138,7 @@ class phoromatic_component_web
 		{
 			$events[] = '<tr><td>' . self::h($row['EventTime']) . '</td><td>' . self::h(self::event_text($row)) . '</td></tr>';
 		}
-		return $out . (empty($events) ? '' : '<h3>Recent component events</h3><div style="overflow-x: auto;"><table>' . implode('', $events) . '</table></div>');
+		return $out . (empty($events) ? '' : '<h3>Recent component events</h3><div class="bx-table-wrap" role="region" aria-label="Component events" tabindex="0"><table class="bx-table">' . implode('', $events) . '</table></div>');
 	}
 
 	public static function event_text($row)

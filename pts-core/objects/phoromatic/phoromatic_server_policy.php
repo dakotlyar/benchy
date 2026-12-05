@@ -32,15 +32,15 @@ class phoromatic_server_policy
 		{
 			if(!is_string($_POST['tenant_auto_approve']) || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
 			{
-				return '<p style="color: red;"><strong>The form expired or was not submitted from this site; the auto-approve policy was not changed. Please try again.</strong></p>';
+				return phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; the auto-approve policy was not changed. Please try again.', 'Warning:', null, true);
 			}
 			list($actor_account, $actor_type, $actor, $actor_detail) = phoromatic_auth::audit_actor();
 			if(($error = phoromatic_server::set_tenant_auto_approve_policy($_POST['tenant_auto_approve'], $actor_account, $actor_type, $actor, $actor_detail)) !== null)
 			{
-				return '<p style="color: red;"><strong>' . htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p>';
+				return phoromatic_ui::message('error', htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), 'Error:', null, true);
 			}
 			phoromatic_add_activity_stream_event('settings', null, 'modified');
-			return '<p><strong>Saved. The new auto-approve policy applies to the next system that registers.</strong></p>';
+			return phoromatic_ui::message('ok', '<strong>Saved. The new auto-approve policy applies to the next system that registers.</strong>', '', null, true);
 		}
 		if(phoromatic_discovery::is_post())
 		{
@@ -52,15 +52,15 @@ class phoromatic_server_policy
 		}
 		if(!is_string($_POST['client_phone_home']) || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
 		{
-			return '<p style="color: red;"><strong>The form expired or was not submitted from this site; the phone-home policy was not changed. Please try again.</strong></p>';
+			return phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; the phone-home policy was not changed. Please try again.', 'Warning:', null, true);
 		}
 		list($actor_account, $actor_type, $actor, $actor_detail) = phoromatic_auth::audit_actor();
 		if(($error = phoromatic_server::set_client_phone_home_policy($_POST['client_phone_home'], $actor_account, $actor_type, $actor, $actor_detail)) !== null)
 		{
-			return '<p style="color: red;"><strong>' . htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p>';
+			return phoromatic_ui::message('error', htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), 'Error:', null, true);
 		}
 		phoromatic_add_activity_stream_event('settings', null, 'modified');
-		return '<p><strong>Saved. Clients pick up the new policy at their next check-in.</strong></p>';
+		return phoromatic_ui::message('ok', '<strong>Saved. Clients pick up the new policy at their next check-in.</strong>', '', null, true);
 	}
 	public static function render_all($page, $policy_message, $https_message)
 	{
@@ -87,31 +87,31 @@ class phoromatic_server_policy
 		$message = isset($_POST['tenant_auto_approve']) ? '' : $message;
 		$action = htmlspecialchars($page, ENT_QUOTES);
 		return '<form name="tenant_auto_approve_form" id="tenant_auto_approve_form" action="?' . $action . '" method="post">' . write_token_in_form() . '
-<hr /><h2>New systems, all accounts</h2>' . $message_auto . '
-				<p><label><input type="radio" name="tenant_auto_approve" value="forbidden"' . ($auto_forbidden ? ' checked="checked"' : '') . ' /> Every new system waits for approval (default)</label><br />
-				<label><input type="radio" name="tenant_auto_approve" value="allowed"' . ($auto_forbidden ? '' : ' checked="checked"') . ' /> Each account decides</label></p>
+<section class="bx-card" aria-labelledby="sv-auto"><h2 id="sv-auto">New systems, all accounts</h2>' . $message_auto . '
+				<p class="bx-opt"><label class="bx-check"><input type="radio" name="tenant_auto_approve" value="forbidden"' . ($auto_forbidden ? ' checked="checked"' : '') . ' /> Every new system waits for approval (default)</label></p>
+				<p class="bx-opt"><label class="bx-check"><input type="radio" name="tenant_auto_approve" value="allowed"' . ($auto_forbidden ? '' : ' checked="checked"') . ' /> Each account decides</label></p>
 				<p>Choosing &quot;waits for approval&quot; also switches off every account\'s own auto-approve. Systems enrolled with a code are always approved.</p>
-				<p><input type="submit" value="Save" /></p>
-				</form>
-				<form name="client_phone_home_form" id="client_phone_home_form" action="?' . $action . '" method="post">' . write_token_in_form() . '
-<hr /><h2>Contact with OpenBenchmarking.org</h2>' . $message . '
-				<p><label><input type="radio" name="client_phone_home" value="forbidden"' . ($forbidden ? ' checked="checked"' : '') . ' /> Clients never contact OpenBenchmarking.org (default)</label><br />
-				<label><input type="radio" name="client_phone_home" value="client_choice"' . ($forbidden ? '' : ' checked="checked"') . ' /> Each client decides</label></p>
+				<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p>
+				</form></section>
+				<section class="bx-card" aria-labelledby="sv-oab"><form name="client_phone_home_form" id="client_phone_home_form" action="?' . $action . '" method="post">' . write_token_in_form() . '
+<h2 id="sv-oab">Contact with OpenBenchmarking.org</h2>' . $message . '
+				<p class="bx-opt"><label class="bx-check"><input type="radio" name="client_phone_home" value="forbidden"' . ($forbidden ? ' checked="checked"' : '') . ' /> Clients never contact OpenBenchmarking.org (default)</label></p>
+				<p class="bx-opt"><label class="bx-check"><input type="radio" name="client_phone_home" value="client_choice"' . ($forbidden ? '' : ' checked="checked"') . ' /> Each client decides</label></p>
 				<p>Covers usage reports, OpenBenchmarking system IDs, automatic comparisons and automatic uploads, for local runs too. With &quot;each client decides&quot; a client follows its own NoPhoneHome setting, which is on unless set to FALSE. Clients pick up a change at their next check-in.</p>
-				<p><input type="submit" value="Save" /></p>
-				</form>';
+				<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p>
+				</form></section>';
 	}
 	public static function render_cache_link()
 	{
-		return '<hr /><h2>Shared download cache</h2><p>Add files on the <a href="?caches">Download cache</a> page.</p>';
+		return '<section class="bx-card" aria-labelledby="sv-cache"><h2 id="sv-cache">Shared download cache</h2><p>Add files on the <a href="?caches">Download cache</a> page.</p></section>';
 	}
 	public static function render_server_only()
 	{
-		return '<hr /><h2>Set on the server only</h2><p>Run these on the server as the service user.</p>
+		return '<section class="bx-card" aria-labelledby="sv-only"><h2 id="sv-only">Set on the server only</h2><p>Run these on the server as the service user.</p>
 <p>Accounts: <code>benchy server-account-create --user NAME</code><br />
 Welcome message: <code>benchy server-registration closed --message TEXT</code><br />
 Server administrators: <code>benchy server-admin-list</code>, <code>server-admin-grant</code>, <code>server-admin-revoke</code><br />
-Server audit: entries go to <code>phoromatic-server-audit.log</code></p>';
+Server audit: entries go to <code>phoromatic-server-audit.log</code></p></section>';
 	}
 }
 

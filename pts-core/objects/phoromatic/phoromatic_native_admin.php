@@ -70,7 +70,7 @@ class phoromatic_native_admin
 	}
 	protected static function notice($text, $bad = false)
 	{
-		return '<p style="text-align: center;' . ($bad ? ' color: var(--ph-bad);' : '') . '"><strong>' . self::h($text) . '</strong></p>';
+		return phoromatic_ui::message($bad ? 'error' : 'ok', '<strong>' . self::h($text) . '</strong>', '', null, true);
 	}
 	protected static function one($sql, $params)
 	{
@@ -1379,14 +1379,14 @@ class phoromatic_native_admin
 		$notice = self::settings_post();
 		$mirrors = phoromatic_server::read_setting('v2_mirrors');
 		$allow = phoromatic_api_v2::allow_http();
-		return $notice . self::form('<input type="hidden" name="v2_settings" value="1" />
-<hr /><h2>Native agent connections</h2>
+		return $notice . '<section class="bx-card" aria-labelledby="sv-native">' . self::form('<input type="hidden" name="v2_settings" value="1" />
+<h2 id="sv-native">Native agent connections</h2>
 <p>Native agents talk to <code>/api/v2</code> and send a bearer token with every call, so the API insists on HTTPS.</p>' .
-			($allow ? '<p style="color: var(--ph-bad);"><strong>Plain HTTP is allowed for the agent API. Agents send their token in the clear. Use this for a test rig only.</strong></p>' : '') .
-			'<p><label><input type="checkbox" name="v2_allow_http" value="1"' . ($allow ? ' checked="checked"' : '') . ' /> Allow plain HTTP (test rigs only; agents\' tokens travel unencrypted)</label></p>
+			($allow ? phoromatic_ui::message('error', '<strong>Plain HTTP is allowed for the agent API. Agents send their token in the clear. Use this for a test rig only.</strong>', '', null, false) : '') .
+			'<p class="bx-opt"><label class="bx-check"><input type="checkbox" name="v2_allow_http" value="1"' . ($allow ? ' checked="checked"' : '') . ' /> Allow plain HTTP (test rigs only; agents\' tokens travel unencrypted)</label></p>
 <p>Download mirrors offered to agents, one https:// address per line (this server\'s own host name only; an agent never uses others).</p>
-<p><textarea name="v2_mirrors" rows="3" style="width: 60%;">' . self::h(implode("\n", is_array($mirrors) ? $mirrors : array())) . '</textarea></p>
-<p><input type="submit" value="Save" /></p>', $page);
+<p><textarea name="v2_mirrors" rows="3" class="bx-narrow" aria-label="Download mirrors">' . self::h(implode("\n", is_array($mirrors) ? $mirrors : array())) . '</textarea></p>
+<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p>', $page) . '</section>';
 	}
 }
 

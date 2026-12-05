@@ -50,7 +50,7 @@ class phoromatic_server_tenants implements pts_webui_interface
 		$first = isset($PATH[0]) ? $PATH[0] : '';
 		if(!phoromatic_server::tenancy_ready())
 		{
-			$main .= '<p>' . self::h(phoromatic_server_roles::UNAVAILABLE) . '</p>';
+			$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Accounts</h1></div></div>' . phoromatic_ui::message('info', self::h(phoromatic_server_roles::UNAVAILABLE), '', null, false);
 		}
 		else if($first === 'new')
 		{
@@ -65,7 +65,7 @@ class phoromatic_server_tenants implements pts_webui_interface
 			$main .= self::detail($first, isset($PATH[1]) ? $PATH[1] : '');
 		}
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 	protected static function state_label($row)
@@ -82,8 +82,8 @@ class phoromatic_server_tenants implements pts_webui_interface
 		{
 			$links[] = $key === $filter ? '<strong>' . $f[0] . '</strong>' : '<a href="?server_tenants/show/' . $key . '">' . $f[0] . '</a>';
 		}
-		$h = '<h1>Accounts</h1><p>' . implode(' &middot; ', $links) . ' &nbsp; <a href="?server_tenants/new">Create an account</a></p>';
-		$h .= '<div style="overflow-x: auto;"><table><tr><th>Name</th><th>Account ID</th><th>State</th><th>Users</th><th>Systems</th><th>Created</th></tr>';
+		$h = '<div class="bx-pagehead"><div><h1 class="bx-title">Accounts</h1><p class="bx-lede">' . implode(' &middot; ', $links) . '</p></div><div class="bx-actions"><a class="bx-btn bx-btn--primary" href="?server_tenants/new">Create an account</a></div></div>';
+		$h .= '<section class="bx-card bx-card--flush" aria-labelledby="ac-h"><h2 class="bx-vh" id="ac-h">Accounts</h2><div class="bx-table-wrap" role="region" aria-labelledby="ac-h" tabindex="0"><table class="bx-table"><tr><th>Name</th><th>Account ID</th><th>State</th><th>Users</th><th>Systems</th><th>Created</th></tr>';
 		$shown = 0;
 		foreach($rows as $row)
 		{
@@ -96,17 +96,16 @@ class phoromatic_server_tenants implements pts_webui_interface
 				'</td><td>' . (int)$c['users'] . '</td><td>' . (int)$c['systems'] . '</td><td>' . self::h(phoromatic_server::user_friendly_timedate($row['CreatedOn'])) . '</td></tr>';
 			$shown++;
 		}
-		$h .= '</table></div>';
+		$h .= '</table></div></section>';
 		if($shown === 0)
 		{
-			$h .= '<p>No accounts to show here.</p>';
+			$h .= '<div class="bx-empty"><p class="bx-empty__title">No accounts to show here</p><p>Try another filter above, or create an account.</p></div>';
 		}
 		return $h;
 	}
 	protected static function create_form()
 	{
-		return '<h1>Create an account</h1>
-			<p>An account is a separate workspace with its own systems, schedules, results and private test repository. Its first user is its administrator.</p>' .
+		return '<div class="bx-pagehead"><div><h1 class="bx-title">Create an account</h1><p class="bx-lede">An account is a separate workspace with its own systems, schedules, results and private test repository. Its first user is its administrator.</p></div></div><section class="bx-card bx-narrow">' .
 			phoromatic_server_console::form('tenant_create', '
 			<p><label>Account name<br /><input type="text" name="tenant_name" maxlength="' . phoromatic_tenant_admin::NAME_MAX . '" /></label></p>
 			<p><label>First user name<br /><input type="text" name="register_username" /></label></p>
@@ -114,14 +113,14 @@ class phoromatic_server_tenants implements pts_webui_interface
 			<p><label>Password again<br /><input type="password" name="register_password_confirm" autocomplete="new-password" /></label></p>
 			<p><label>Email address<br /><input type="text" name="register_email" /></label></p>
 			<p><label>Account ID (optional, six letters or digits)<br /><input type="text" name="seed_accountid" maxlength="6" /></label><br />Only to bring back an account whose ID clients already use.</p>', 'Create account') .
-			'<p><a href="?server_tenants">Back to the accounts</a></p>';
+			'</section><p><a href="?server_tenants">Back to the accounts</a></p>';
 	}
 	protected static function detail($account_id, $action)
 	{
 		$row = phoromatic_tenant_admin::get($account_id);
 		if(!$row)
 		{
-			return '<h1>Accounts</h1><p>There is no such account.</p><p><a href="?server_tenants">Back to the accounts</a></p>';
+			return '<div class="bx-pagehead"><div><h1 class="bx-title">Accounts</h1></div></div><div class="bx-empty"><p class="bx-empty__title">There is no such account.</p><p><a href="?server_tenants">Back to the accounts</a></p></div>';
 		}
 		$aid = $row['AccountID'];
 		$name = phoromatic_tenant_admin::display_name($row);
@@ -132,30 +131,31 @@ class phoromatic_server_tenants implements pts_webui_interface
 		if($action === 'suspend' && $state === 'active')
 		{
 			$running = phoromatic_tenant_admin::running_systems($aid);
-			return '<h1>Suspend ' . self::h($name) . '</h1><p>While an account is suspended its users cannot sign in, its systems and agents are turned away, and its results feed, triggers and schedules do nothing. Nothing is deleted, and resuming puts everything back.</p>' .
+			return '<section class="bx-confirm"><h1 class="bx-title">Suspend ' . self::h($name) . '</h1><p>While an account is suspended its users cannot sign in, its systems and agents are turned away, and its results feed, triggers and schedules do nothing. Nothing is deleted, and resuming puts everything back.</p>' .
 				phoromatic_server_console::form('tenant_suspend', $hidden . ($running > 0 ? '<p><label><input type="checkbox" name="confirm_running" value="1" /> ' . (int)$running . ' system(s) are running a task now. A run that finishes while the account is suspended cannot upload its result; I understand.</label></p>' : '') .
-				'<p><label>Reason (optional)<br /><input type="text" name="reason" maxlength="' . phoromatic_tenant_admin::REASON_MAX . '" /></label></p>', 'Suspend account') . $back;
+				'<p><label>Reason (optional)<br /><input type="text" name="reason" maxlength="' . phoromatic_tenant_admin::REASON_MAX . '" /></label></p>', 'Suspend account') . $back . '</section>';
 		}
 		if($action === 'delete' && $state === 'suspended')
 		{
-			return '<h1>Delete ' . self::h($name) . '</h1><p>This account has ' . (int)$counts['users'] . ' user(s), ' . (int)$counts['systems'] . ' system(s), ' . (int)$counts['schedules'] . ' schedule(s) and ' . (int)$counts['results'] . ' result(s). Its users will not be able to sign in. ' .
+			return '<section class="bx-confirm"><h1 class="bx-title">Delete ' . self::h($name) . '</h1><p>This account has ' . (int)$counts['users'] . ' user(s), ' . (int)$counts['systems'] . ' system(s), ' . (int)$counts['schedules'] . ' schedule(s) and ' . (int)$counts['results'] . ' result(s). Its users will not be able to sign in. ' .
 				'Deleting keeps all the data on disk, and you can restore the account later.</p>' .
 				phoromatic_server_console::form('tenant_delete', $hidden . '<p><label>Type the account name to confirm: <strong>' . self::h($name) . '</strong><br /><input type="text" name="confirm_name" autocomplete="off" /></label></p>
-				<p><label>Reason (optional)<br /><input type="text" name="reason" maxlength="' . phoromatic_tenant_admin::REASON_MAX . '" /></label></p>', 'Delete account') . $back;
+				<p><label>Reason (optional)<br /><input type="text" name="reason" maxlength="' . phoromatic_tenant_admin::REASON_MAX . '" /></label></p>', 'Delete account') . $back . '</section>';
 		}
 		if($action === 'purge' && $state === 'deleted')
 		{
-			return '<h1>Purge ' . self::h($name) . '</h1><p><strong>This destroys the account\'s data for good.</strong> Its ' . (int)$counts['systems'] . ' system(s), ' . (int)$counts['schedules'] . ' schedule(s), ' . (int)$counts['results'] . ' result(s), its private repository and every other row and file it owns are removed, and there is no way back. ' .
+			return '<section class="bx-confirm"><h1 class="bx-title">Purge ' . self::h($name) . '</h1><p><strong>This destroys the account\'s data for good.</strong> Its ' . (int)$counts['systems'] . ' system(s), ' . (int)$counts['schedules'] . ' schedule(s), ' . (int)$counts['results'] . ' result(s), its private repository and every other row and file it owns are removed, and there is no way back. ' .
 				'Its users stay on the server but have no account. The audit keeps the record that it was purged, and the account ID is never used again.</p>' .
 				phoromatic_server_console::form('tenant_purge', $hidden . '<p><label>Type the account name: <strong>' . self::h($name) . '</strong><br /><input type="text" name="confirm_name" autocomplete="off" /></label></p>
-				<p><label>Type the account ID: <strong>' . self::h($aid) . '</strong><br /><input type="text" name="confirm_id" autocomplete="off" /></label></p>', 'Purge account permanently') . $back;
+				<p><label>Type the account ID: <strong>' . self::h($aid) . '</strong><br /><input type="text" name="confirm_id" autocomplete="off" /></label></p>', 'Purge account permanently') . $back . '</section>';
 		}
-		$h = '<h1>' . self::h($name) . '</h1><p><strong>State:</strong> ' . self::h($state) . '<br /><strong>Account ID:</strong> ' . self::h($aid) . '<br /><strong>Created:</strong> ' . self::h(phoromatic_server::user_friendly_timedate($row['CreatedOn'])) .
+		$h = '<div class="bx-pagehead"><div><h1 class="bx-title">' . self::h($name) . '</h1></div></div><section class="bx-card"><p><strong>State:</strong> ' . self::h($state) . '<br /><strong>Account ID:</strong> ' . self::h($aid) . '<br /><strong>Created:</strong> ' . self::h(phoromatic_server::user_friendly_timedate($row['CreatedOn'])) .
 			($row['CreatedBy'] ? ' by ' . self::h($row['CreatedBy']) : '') . '<br /><strong>Users:</strong> ' . (int)$counts['users'] . ' &middot; <strong>Systems:</strong> ' . (int)$counts['systems'] . ' &middot; <strong>Schedules:</strong> ' . (int)$counts['schedules'] . ' &middot; <strong>Results:</strong> ' . (int)$counts['results'] . '</p>';
 		if($row['StateChangedOn'] && $state !== 'active')
 		{
 			$h .= '<p>Last changed ' . self::h(phoromatic_server::user_friendly_timedate($row['StateChangedOn'])) . ' by ' . self::h($row['StateChangedBy']) . ($row['StateReason'] ? ': ' . self::h($row['StateReason']) : '') . '</p>';
 		}
+		$h .= '</section><section class="bx-card">';
 		if($state !== 'purged')
 		{
 			$h .= '<h2>Rename</h2>' . phoromatic_server_console::form('tenant_rename', $hidden . '<p><input type="text" name="tenant_name" value="' . self::h(phoromatic_tenant_admin::display_name($row)) . '" maxlength="' . phoromatic_tenant_admin::NAME_MAX . '" /></p>', 'Rename');
@@ -177,9 +177,10 @@ class phoromatic_server_tenants implements pts_webui_interface
 		{
 			$h .= '<p>This account was purged on ' . self::h(phoromatic_server::user_friendly_timedate($row['PurgedOn'])) . '. Nothing is left to change.</p>';
 		}
+		$h .= '</section>';
 		if($state !== 'purged' && $state !== 'deleted')
 		{
-			$h .= self::members_section($row, $state, $hidden);
+			$h .= '<section class="bx-card">' . self::members_section($row, $state, $hidden) . '</section>';
 		}
 		return $h . '<p><a href="?server_tenants">Back to the accounts</a></p>';
 	}
@@ -202,12 +203,12 @@ class phoromatic_server_tenants implements pts_webui_interface
 			return $h . '<p>' . self::h(phoromatic_server_roles::UNAVAILABLE) . '</p>';
 		}
 		$mine = false;
-		$h .= '<div style="overflow-x: auto;"><table><tr><th>User</th><th>Level</th><th>Last used</th><th></th></tr>';
+		$h .= '<div class="bx-table-wrap" role="region" aria-label="Members" tabindex="0"><table class="bx-table"><tr><th>User</th><th>Level</th><th>Last used</th><th></th></tr>';
 		foreach(phoromatic_memberships::members($aid) as $m)
 		{
 			$uid = '<input type="hidden" name="user_id" value="' . self::h($m['UserID']) . '" />';
 			$mine = $mine || (isset($_SESSION['UserID']) && (string)$_SESSION['UserID'] === (string)$m['UserID']);
-			$h .= '<tr><td>' . self::h($m['UserName']) . ($m['ServerAdmin'] ? ' <em>(server administrator)</em>' : '') . ($m['IsHome'] ? '' : ' <em>(from another account)</em>') . ($m['DisabledOn'] !== null ? ' <em>(turned off on the server)</em>' : '') . '</td><td>' .
+			$h .= '<tr><td>' . self::h($m['UserName']) . ($m['ServerAdmin'] ? ' ' . phoromatic_ui::pill('info', 'server administrator', true) : '') . ($m['IsHome'] ? '' : ' ' . phoromatic_ui::pill('neutral', 'from another account', true)) . ($m['DisabledOn'] !== null ? ' ' . phoromatic_ui::pill('warn', 'turned off on the server', true) : '') . '</td><td>' .
 				phoromatic_server_console::form('member_level', $hidden . $uid . '<select name="level">' . self::level_options($m['AdminLevel'] > 0 ? $m['AdminLevel'] : 'off', true) . '</select>', 'Change') . '</td><td>' .
 				self::h(empty($m['LastUsed']) ? 'Never' : phoromatic_server::user_friendly_timedate($m['LastUsed'])) . '</td><td>' . phoromatic_server_console::form('member_remove', $hidden . $uid, 'Remove from account') . '</td></tr>';
 		}

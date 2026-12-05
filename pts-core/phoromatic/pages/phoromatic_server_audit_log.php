@@ -46,18 +46,22 @@ class phoromatic_server_audit_log implements pts_webui_interface
 		$total = phoromatic_server_audit::count_all();
 		$pages = max(1, (int)ceil($total / self::PER_PAGE));
 		$page = isset($PATH[0]) && ctype_digit($PATH[0]) ? min($pages, max(1, (int)$PATH[0])) : 1;
-		$main = phoromatic_server_console::nav('audit') . '<h1>Server audit</h1><p>Everything done to the server and its accounts, newest first. Rows cannot be changed or removed. ' . (int)$total . ' row(s).</p>';
-		$main .= '<div style="overflow-x: auto;"><table><tr><th>Time</th><th>Who</th><th>Action</th><th>Account</th><th>About</th><th>Detail</th></tr>';
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Server audit</h1><p class="bx-lede">Everything done to the server and its accounts, newest first. Rows cannot be changed or removed. ' . (int)$total . ' row(s).</p></div></div>';
+		if($total == 0)
+		{
+			$main .= '<div class="bx-empty"><p class="bx-empty__title">Nothing recorded yet</p><p>Changes to the server and its accounts appear here.</p></div>';
+		}
+		$main .= '<section class="bx-card bx-card--flush" aria-labelledby="sa-h"' . ($total == 0 ? ' hidden="hidden"' : '') . '><h2 class="bx-vh" id="sa-h">Server audit, page ' . (int)$page . '</h2><div class="bx-table-wrap" role="region" aria-labelledby="sa-h" tabindex="0"><table class="bx-table"><tr><th>Time</th><th>Who</th><th>Action</th><th>Account</th><th>About</th><th>Detail</th></tr>';
 		foreach(phoromatic_server_audit::page(($page - 1) * self::PER_PAGE, self::PER_PAGE) as $row)
 		{
 			$main .= '<tr><td>' . $h($row['EventTime']) . '</td><td>' . $h($row['ActorType'] . ' ' . $row['Actor']) . ($row['SourceIP'] ? '<br />' . $h($row['SourceIP']) : '') . '</td><td>' . $h($row['Action']) . '</td><td>' . $h($row['TenantID']) .
 				'</td><td>' . $h(trim($row['SubjectType'] . ' ' . $row['SubjectID'] . ' ' . $row['SubjectLabel'])) . '</td><td>' . $h($row['Detail']) . '</td></tr>';
 		}
-		$main .= '</table></div><p>';
-		$main .= $page > 1 ? '<a href="?server_audit/' . ($page - 1) . '">Newer</a> &middot; ' : '';
-		$main .= 'Page ' . $page . ' of ' . $pages . ($page < $pages ? ' &middot; <a href="?server_audit/' . ($page + 1) . '">Older</a>' : '') . '</p>';
+		$main .= '</table></div></section><nav class="bx-pager" aria-label="Pages">';
+		$main .= $page > 1 ? '<a href="?server_audit/' . ($page - 1) . '" rel="prev">Newer</a> &middot; ' : '';
+		$main .= '<span>Page ' . $page . ' of ' . $pages . '</span>' . ($page < $pages ? ' &middot; <a href="?server_audit/' . ($page + 1) . '" rel="next">Older</a>' : '') . '</nav>';
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

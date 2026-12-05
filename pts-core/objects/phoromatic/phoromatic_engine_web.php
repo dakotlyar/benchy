@@ -87,7 +87,7 @@ class phoromatic_engine_web
 		}
 		else
 		{
-			$out .= '<div style="overflow-x: auto;"><table><tr><th>Engine</th><th>Status</th><th>Platforms</th><th>Signed by</th><th>Issued</th><th>Imported</th></tr><tr><td>' . self::h($c['version']) . '</td><td>Offered</td><td>' .
+			$out .= '<div class="bx-table-wrap" role="region" aria-label="Engines" tabindex="0"><table class="bx-table"><tr><th>Engine</th><th>Status</th><th>Platforms</th><th>Signed by</th><th>Issued</th><th>Imported</th></tr><tr><td>' . self::h($c['version']) . '</td><td>Offered</td><td>' .
 				self::h(implode(', ', array_keys($c['artifacts']))) . '</td><td>' . phoromatic_catalog_web::signed_by($c['generation'], $c['retired_below']) . ', sequence ' . (int)$c['sequence'] . '</td><td>' . self::h(substr($c['issued'], 0, 10)) .
 				'</td><td>' . self::h(substr((string)$c['imported_on'], 0, 16)) . '</td></tr></table></div>';
 			if($c['notes'] !== '')
@@ -112,7 +112,7 @@ class phoromatic_engine_web
 		{
 			$events[] = '<tr><td>' . self::h($row['EventTime']) . '</td><td>' . self::h(self::event_text($row)) . '</td></tr>';
 		}
-		return $out . (empty($events) ? '' : '<h3>Recent engine events</h3><div style="overflow-x: auto;"><table>' . implode('', $events) . '</table></div>');
+		return $out . (empty($events) ? '' : '<h3>Recent engine events</h3><div class="bx-table-wrap" role="region" aria-label="Engine events" tabindex="0"><table class="bx-table">' . implode('', $events) . '</table></div>');
 	}
 
 	public static function event_text($row)

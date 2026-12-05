@@ -36,6 +36,7 @@ class phoromatic_password implements pts_webui_interface
 	}
 	public static function render_page_process($PATH)
 	{
+		$updated = '';
 		if(isset($_POST['register_password']) && isset($_POST['register_password_confirm']) && isset($_POST['old_password']))
 		{
 			// (the password belongs to the user, not to the account they are in: its salt is the one of their own, home, account)
@@ -85,7 +86,7 @@ class phoromatic_password implements pts_webui_interface
 						phoromatic_error_page('Oops!', 'The password could not be changed (the database is busy or could not be written); nothing was changed. Please try again.');
 						return false;
 					}
-					echo '<h1>Password Updated!</h1>';
+					$updated = phoromatic_ui::message('ok', 'Your password was changed.', 'Password Updated!', null, true);
 				}
 				else
 				{
@@ -101,25 +102,15 @@ class phoromatic_password implements pts_webui_interface
 		}
 
 		echo phoromatic_webui_header_logged_in();
-		$main = '<h1>Change Password</h1>
-		<form name="reset_password" id="reset_password" action="?password" method="post" onsubmit="return phoromatic_password_reset(this);">
-		<div style="clear: both;">
-			<div style="float: left; font-weight: bold; padding-right: 10px;">
-			<p style="height: 50px;">Password</p>
-			<p style="height: 50px;">New Password</p>
-			<p style="height: 50px;">Confirm New Password</p>
-			</div>
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Change Password</h1><p class="bx-lede">Your password belongs to you, not to the account you are in.</p></div></div>' . $updated . '
+		<section class="bx-card bx-narrow"><form name="reset_password" id="reset_password" action="?password" method="post" onsubmit="return phoromatic_password_reset(this);">
+			<div class="bx-field"><label class="bx-label" for="pw-old">Password</label><input type="password" name="old_password" id="pw-old" /></div>
+			<div class="bx-field"><label class="bx-label" for="pw-new">New Password</label><input type="password" name="register_password" id="pw-new" aria-describedby="pw-help" /></div>
+			<div class="bx-field"><label class="bx-label" for="pw-new2">Confirm New Password</label><input type="password" name="register_password_confirm" id="pw-new2" /><p class="bx-help" id="pw-help">Passwords shall be at least six characters long.</p></div>
+			<p><input type="submit" value="Change Password" class="bx-btn bx-btn--primary" /></p>
+		</form></section>';
 
-			<div style="float: left;">
-			<p style="height: 50px;"><input type="password" name="old_password" /></p>
-			<p style="height: 50px;"><input type="password" name="register_password" /> <sup>1</sup></p>
-			<p style="height: 50px;"><input type="password" name="register_password_confirm" /></p>
-			<p style="height: 50px;"><input type="submit" value="Change Password" /></p>
-			</div>
-		</div>
-		<p style="clear: both;"><sup>1</sup> Passwords shall be at least six characters long.</p>';
-
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in());
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

@@ -41,12 +41,12 @@ class phoromatic_admin_config implements pts_webui_interface
 			header('Location: /?main');
 			return;
 		}
-		$main = null;
+		$main = '';
 		if(phoromatic_post_rejected())
 		{
 			// a change needs the CSRF token and a same-origin request; without them nothing below sees the submitted fields
 			$_POST = array();
-			$main = '<h2 style="color: red;">The form expired or was not submitted from this site; nothing was changed. Please try again.</h2>';
+			$main = phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; nothing was changed. Please try again.', 'Warning:', null, true);
 		}
 		$https_message = phoromatic_tls_web::process_post();
 		$phone_home_message = phoromatic_server_policy::process_post();
@@ -65,7 +65,7 @@ class phoromatic_admin_config implements pts_webui_interface
 		{
 			if(isset($_POST[$field]))
 			{
-				$main .= '<h2 style="color: red;">Nothing was changed. This is set on the server now, not here. To change ' . htmlspecialchars($command, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h2>';
+				$main .= phoromatic_ui::message('error', 'Nothing was changed. This is set on the server now, not here. To change ' . htmlspecialchars($command, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), 'Error:', null, true);
 			}
 		}
 		if(isset($_POST['account_creation_alt']))
@@ -126,38 +126,37 @@ class phoromatic_admin_config implements pts_webui_interface
 		}
 
 		$self = htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES);
-		$main .= '<h1>Server configuration (root)</h1>
-<p>The first sections are the same as the Server settings page that server administrators see. Below them are the settings only root has, then the ones that are set on the server.</p>';
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Server configuration (root)</h1><p class="bx-lede">The first sections are the same as the Server settings page that server administrators see. Below them are the settings only root has, then the ones that are set on the server.</p></div></div>' . $main;
 		$main .= phoromatic_server_policy::render_all('admin_config', $phone_home_message, $https_message);
 		$main .= phoromatic_catalog_web::render_section('admin_config', phoromatic_catalog_web::process_post());
 
-		$main .= '<hr /><h2>Root only</h2>';
+		$main .= '<section class="bx-card" aria-labelledby="ro-h"><h2 id="ro-h">Root only</h2>';
 		$main .= '<form action="' . $self . '" name="account_creation_text" method="post">' . write_token_in_form() . '';
 		$main .= '<p><strong>Welcome-page message</strong><br />Shown on the welcome page where a sign-up form would be. There is no sign-up; accounts are made on the server with <em>benchy server-account-create</em>, or by the root login on the <a href="?admin">Admin</a> page.<br /><textarea name="account_creation_alt" cols="50" rows="4">' . htmlspecialchars(phoromatic_accounts::registration_message(), ENT_QUOTES | ENT_SUBSTITUTE) . '</textarea></p>';
-		$main .= '<p><input name="submit" value="Save" type="submit" /></p>';
+		$main .= '<p><input name="submit" value="Save" type="submit" class="bx-btn bx-btn--primary" /></p>';
 		$main .= '</form>';
 
 		$main .= '<form action="' . $self . '" name="main_page_message" method="post">' . write_token_in_form() . '';
-		$main .= '<p><strong>Main-page message (HTML)</strong><br />Shown on the main page of every account after log-in.<br /><textarea name="main_page_message" cols="50" rows="4">' . htmlspecialchars((string)phoromatic_server::read_setting('main_page_message'), ENT_QUOTES | ENT_SUBSTITUTE) . '</textarea></p>';
-		$main .= '<p><input name="submit" value="Save" type="submit" /></p>';
+		$main .= '<p><strong>Main-page message (plain text)</strong><br />Shown on the main page of every account after log-in.<br /><textarea name="main_page_message" cols="50" rows="4">' . htmlspecialchars((string)phoromatic_server::read_setting('main_page_message'), ENT_QUOTES | ENT_SUBSTITUTE) . '</textarea></p>';
+		$main .= '<p><input name="submit" value="Save" type="submit" class="bx-btn bx-btn--primary" /></p>';
 		$main .= '</form>';
 
 		$main .= '<form action="' . $self . '" name="show_local_tests_only" method="post">' . write_token_in_form() . '';
 		$main .= '<p><input type="hidden" name="show_local_tests_only" value="0" /><label><input type="checkbox" name="show_local_tests_only" value="1"' . (phoromatic_server::read_setting('show_local_tests_only') ? ' checked="checked"' : '') . ' /> Only show tests whose files are in the download cache</label><br />Test lists on the Tests, Build Suite and Schedules pages then leave out tests with files that are missing from this server\'s cache. Useful where the test systems have no Internet access.</p>';
-		$main .= '<p><input name="submit" value="Save" type="submit" /></p>';
+		$main .= '<p><input name="submit" value="Save" type="submit" class="bx-btn bx-btn--primary" /></p>';
 		$main .= '</form>';
 
 		$main .= '<form action="' . $self . '" name="support_email" method="post">' . write_token_in_form() . '';
 		$main .= '<p><strong>Reply-to address for server emails</strong><br />Shown as the reply-to address of emails the server sends, and as a support address if a user has a problem.<br /><input type="text" name="new_admin_support_email" value="' . htmlspecialchars((string)phoromatic_server::read_setting('admin_support_email'), ENT_QUOTES | ENT_SUBSTITUTE) . '" /></p>';
-		$main .= '<p><input name="submit" value="Save" type="submit" /></p>';
+		$main .= '<p><input name="submit" value="Save" type="submit" class="bx-btn bx-btn--primary" /></p>';
 		$main .= '</form>';
 
 		$main .= '<form action="' . $self . '" name="rebuild_results_db" method="post">' . write_token_in_form() . '';
 		$main .= '<p><strong>Rebuild the result index</strong><br />Re-reads every stored result. Use it after restoring files by hand. Safe to repeat; may take minutes.</p>';
-		$main .= '<p><input type="hidden" name="rebuild_results_db" value="1" /><input name="submit" value="Rebuild now" type="submit" /></p>';
+		$main .= '<p><input type="hidden" name="rebuild_results_db" value="1" /><input name="submit" value="Rebuild now" type="submit" class="bx-btn" /></p>';
 		$main .= '</form>';
 
-		$main .= '<hr /><h2>Managed by benchy-server-setup (read-only)</h2>';
+		$main .= '</section><section class="bx-card" aria-labelledby="ms-h"><h2 id="ms-h">Managed by benchy-server-setup (read-only)</h2>';
 		$tls = phoromatic_tls::settings();
 		list($http_port, $http_source) = phoromatic_server_info::http_port_setting();
 		// The package's drop-in sets PHOROMATIC_HTTP_PORT for the service; this page is served by that service, so it normally sees it too
@@ -179,10 +178,10 @@ class phoromatic_admin_config implements pts_webui_interface
 		$main .= 'Ports: HTTPS ' . (int)$tls['https_port'] . ' (mode ' . htmlspecialchars($tls['mode'], ENT_QUOTES | ENT_SUBSTITUTE) . ', <code>benchy-server-setup --https-port N</code>), plain HTTP ' . htmlspecialchars((string)$http_port, ENT_QUOTES | ENT_SUBSTITUTE) . ' (' . $http_note . '; HTTP mode ' . htmlspecialchars($tls['http_mode'], ENT_QUOTES | ENT_SUBSTITUTE) . '), PHP ' . ((int)$tls['php_port'] > 0 ? (int)$tls['php_port'] : 'not set') . ' (loopback only)<br />';
 		$proxy = trim((string)pts_config::read_user_config('PhoronixTestSuite/Options/Networking/ProxyAddress'));
 		$main .= 'Proxy: ' . ($proxy === '' ? 'none' : htmlspecialchars($proxy . ':' . pts_config::read_user_config('PhoronixTestSuite/Options/Networking/ProxyPort'), ENT_QUOTES | ENT_SUBSTITUTE)) . ' (<code>sudo -u phoromatic env HOME=/var/lib/phoromatic benchy user-config-set ProxyAddress=ADDRESS ProxyPort=PORT</code>)</p>';
-		$main .= '<p>Change these on the server, then restart the service. The admin guide has the details.</p>';
+		$main .= '<p>Change these on the server, then restart the service. The admin guide has the details.</p></section>';
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in());
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

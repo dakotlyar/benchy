@@ -47,16 +47,16 @@ class phoromatic_users implements pts_webui_interface
 		}
 		if(!$member || $member['AdminLevel'] == 1)
 		{
-			return '<p style="color: red;"><strong>That user cannot be removed here; nothing was changed.</strong></p>';
+			return phoromatic_ui::message('error', 'That user cannot be removed here; nothing was changed.', 'Error:', null, true);
 		}
 		if($member['IsHome'])
 		{
-			return '<p style="color: red;"><strong>This is ' . htmlspecialchars((string)$member['UserName']) . '\'s own account, so a server administrator has to take them out of it; nothing was changed.</strong></p>';
+			return phoromatic_ui::message('error', 'This is ' . htmlspecialchars((string)$member['UserName']) . '\'s own account, so a server administrator has to take them out of it; nothing was changed.', 'Error:', null, true);
 		}
 		$label = htmlspecialchars((string)$member['UserName']);
 		if(@phoromatic_server::$db->exec('BEGIN IMMEDIATE') === false)
 		{
-			return '<p style="color: red;"><strong>' . $label . ' was not removed: the database is busy. Please try again.</strong></p>';
+			return phoromatic_ui::message('error', $label . ' was not removed: the database is busy. Please try again.', 'Error:', null, true);
 		}
 		if(!phoromatic_admin_audit::record($_SESSION['AccountID'], 'user', isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', 'member_removed', array('actor_detail' => 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?'),
 			'subject_type' => 'user', 'subject_id' => $user_id, 'subject_label' => $member['UserName'], 'detail' => array('level' => (int)$member['AdminLevel']))))
@@ -64,15 +64,15 @@ class phoromatic_users implements pts_webui_interface
 			$why = phoromatic_admin_audit::last_error();
 			@phoromatic_server::$db->exec('ROLLBACK');
 			phoromatic_admin_audit::mirror_note('member_removed rolled back, nothing changed: ' . $why);
-			return '<p style="color: red;"><strong>' . $label . ' was not removed: the change could not be recorded in the audit log.</strong></p>';
+			return phoromatic_ui::message('error', $label . ' was not removed: the change could not be recorded in the audit log.', 'Error:', null, true);
 		}
 		if(!phoromatic_memberships::remove($user_id, $_SESSION['AccountID']) || @phoromatic_server::$db->exec('COMMIT') === false)
 		{
 			@phoromatic_server::$db->exec('ROLLBACK');
 			phoromatic_admin_audit::mirror_note('member_removed rolled back, nothing changed: the membership could not be removed');
-			return '<p style="color: red;"><strong>' . $label . ' was not removed: the database refused the change.</strong></p>';
+			return phoromatic_ui::message('error', $label . ' was not removed: the database refused the change.', 'Error:', null, true);
 		}
-		return '<p><strong>' . $label . ' was removed from this account.</strong></p>';
+		return phoromatic_ui::message('ok', '<strong>' . $label . ' was removed from this account.</strong>', '', null, true);
 	}
 	public static function render_page_process($PATH)
 	{
@@ -87,7 +87,7 @@ class phoromatic_users implements pts_webui_interface
 		$rejected = '';
 		if($_SERVER['REQUEST_METHOD'] === 'POST' && !$post_ok && (isset($_POST['username']) || isset($_POST['update_user_levels'])))
 		{
-			$rejected = '<p style="color: red;"><strong>The form expired or was not submitted from this site; nothing was changed. Please try again.</strong></p>';
+			$rejected = phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; nothing was changed. Please try again.', 'Warning:', null, true);
 		}
 		if(isset($_POST['username']) && isset($_POST['password']) && isset($_POST['confirm_password']) && isset($_POST['email']) && $post_ok)
 		{
@@ -100,7 +100,7 @@ class phoromatic_users implements pts_webui_interface
 			}
 			if(phoromatic_accounts::reserved_user_name($_POST['username']))
 			{
-				phoromatic_error_page('Oops!', $_POST['username'] . ' is a reserved and common username that may be used for other purposes, please make a different selection.');
+				phoromatic_error_page('Oops!', htmlspecialchars($_POST['username']) . ' is a reserved and common username that may be used for other purposes, please make a different selection.');
 				return false;
 			}
 			if(strlen($_POST['password']) < 6)
@@ -124,7 +124,7 @@ class phoromatic_users implements pts_webui_interface
 			{
 				if(strpos($valid_user_name_chars, substr($_POST['username'], $i, 1)) === false)
 				{
-					phoromatic_error_page('Oops!', 'Please go back and ensure a valid user-name. The character <em>' . substr($_POST['username'], $i, 1) . '</em> is not allowed.');
+					phoromatic_error_page('Oops!', 'Please go back and ensure a valid user-name. The character <em>' . htmlspecialchars(substr($_POST['username'], $i, 1)) . '</em> is not allowed.');
 					return false;
 				}
 			}
@@ -236,7 +236,7 @@ class phoromatic_users implements pts_webui_interface
 					$level_label = htmlspecialchars((string)$user_name);
 					if(@phoromatic_server::$db->exec('BEGIN IMMEDIATE') === false)
 					{
-						$role_notice .= '<p style="color: red;"><strong>The level change for ' . $level_label . ' was not made: the database is busy. Please try again.</strong></p>';
+						$role_notice .= phoromatic_ui::message('error', 'The level change for ' . $level_label . ' was not made: the database is busy. Please try again.', 'Error:', null, true);
 						continue;
 					}
 					if(!phoromatic_admin_audit::record($_SESSION['AccountID'], 'user', isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', 'member_level_changed', array('actor_detail' => 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?'),
@@ -245,20 +245,20 @@ class phoromatic_users implements pts_webui_interface
 						$why = phoromatic_admin_audit::last_error();
 						@phoromatic_server::$db->exec('ROLLBACK');
 						phoromatic_admin_audit::mirror_note('member_level_changed rolled back, nothing changed: ' . $why);
-						$role_notice .= '<p style="color: red;"><strong>The level change for ' . $level_label . ' could not be recorded in the audit log; it was not made.</strong></p>';
+						$role_notice .= phoromatic_ui::message('error', 'The level change for ' . $level_label . ' could not be recorded in the audit log; it was not made.', 'Error:', null, true);
 						continue;
 					}
 					if(!phoromatic_memberships::set_level($user_id, $_SESSION['AccountID'], $new_level) || @phoromatic_server::$db->exec('COMMIT') === false)
 					{
 						@phoromatic_server::$db->exec('ROLLBACK');
 						phoromatic_admin_audit::mirror_note('member_level_changed rolled back, nothing changed: the level could not be written');
-						$role_notice .= '<p style="color: red;"><strong>The level change for ' . $level_label . ' was not made: the database refused the change.</strong></p>';
+						$role_notice .= phoromatic_ui::message('error', 'The level change for ' . $level_label . ' was not made: the database refused the change.', 'Error:', null, true);
 						continue;
 					}
 					if((int)$old_level !== (int)$_POST['admin_level_' . $user_id] && phoromatic_server_roles::has($user_id))
 					{
 						// A tenant level does not carry the server role either way, so say what a demotion or removal here leaves in place
-						$role_notice .= '<p style="color: red;"><strong>' . htmlspecialchars((string)$user_name) . ' is still a server administrator; this page does not change that. Revoke it on the server with: server-admin-revoke USERNAME</strong></p>';
+						$role_notice .= phoromatic_ui::message('warn', '<strong>' . htmlspecialchars((string)$user_name) . ' is still a server administrator; this page does not change that. Revoke it on the server with: server-admin-revoke USERNAME</strong>', 'Warning:', null, true);
 					}
 				}
 			}
@@ -268,20 +268,17 @@ class phoromatic_users implements pts_webui_interface
 		{
 			$role_notice .= self::remove_member($_POST['remove_member']);
 		}
-		$main = $role_notice . $rejected . '<h2>Users</h2>
-			<p>People who can sign in to this account, and what each level can do:</p>
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Users</h1><p class="bx-lede">People who can sign in to this account, and what each level can do.</p></div></div>' . $role_notice . $rejected . '
+			<section class="bx-card" aria-labelledby="lv-h"><h2 class="bx-h2" id="lv-h">Levels</h2>
 			<ul>
 				<li><strong>Group Administrator (level 1):</strong> everything in the account, including changing other users\' levels. Usually the account\'s first user.</li>
 				<li><strong>Administrator (level 2):</strong> like a Group Administrator, except changing levels and creating other Administrators.</li>
 				<li><strong>Power User (level 3):</strong> runs the account day to day (systems, schedules, settings) and can add Viewers. Can run commands on the account\'s test machines, through schedule scripts (&quot;set context&quot;), system variables and test options. Can\'t delete or adopt systems, manage the private repository, bench tokens or native enrollment codes, or set the client update script (only Group Administrators and Administrators can).</li>
 				<li><strong>Viewer (level 10):</strong> sees everything in the account and changes only their own notifications and password.</li>
 			</ul>
-			<p><strong>Server administrator</strong> is a role on the server, not a level here. Changing a level on this page doesn\'t add or remove it.</p>
-			<div class="pts_phoromatic_info_box_area">
-
-				<div style="margin: 0 1%;"><form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="edit_user" id="edit_user" method="post">
-					<ul>
-						<li><h1>All Users</h1></li>';
+			<p class="bx-muted"><strong>Server administrator</strong> is a role on the server, not a level here. Changing a level on this page doesn\'t add or remove it.</p></section>
+			<section class="bx-card" aria-labelledby="au-h"><h2 class="bx-h2" id="au-h">All users</h2><form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="edit_user" id="edit_user" method="post">
+			<div class="bx-table-wrap" role="region" aria-labelledby="au-h" tabindex="0"><table class="bx-table"><thead><tr><th>User</th><th>Level</th><th>Last used</th></tr></thead><tbody>';
 
 					$members = phoromatic_memberships::members($_SESSION['AccountID']);
 					$user_ids = array();
@@ -289,15 +286,15 @@ class phoromatic_users implements pts_webui_interface
 					foreach($members as $row)
 					{
 						$level = phoromatic_memberships::level_name($row['AdminLevel']);
-						$badges = ($row['ServerAdmin'] ? ' <em>(server administrator)</em>' : '') . ($row['IsHome'] ? '' : ' <em>(member from another account)</em>') . ($row['DisabledOn'] !== null ? ' <em>(turned off on the server)</em>' : '');
+						$badges = ($row['ServerAdmin'] ? ' ' . phoromatic_ui::pill('info', 'server administrator', true) : '') . ($row['IsHome'] ? '' : ' ' . phoromatic_ui::pill('neutral', 'member from another account', true)) . ($row['DisabledOn'] !== null ? ' ' . phoromatic_ui::pill('warn', 'turned off on the server', true) : '');
 
-						$main .= '<a href="#"><li>' . htmlspecialchars((string)$row['UserName']) . $badges . '<br /><table><tr><td>';
+						$main .= '<tr><td>' . htmlspecialchars((string)$row['UserName']) . $badges . '</td><td>';
 
 						if($row['AdminLevel'] == 1 || $_SESSION['AdminLevel'] != 1)
 							$main .= '<strong>' . $level . '</strong>';
 						else
 						{
-							$main .= '<select name="admin_level_' . htmlspecialchars((string)$row['UserID'], ENT_QUOTES) . '">';
+							$main .= '<select name="admin_level_' . htmlspecialchars((string)$row['UserID'], ENT_QUOTES) . '" aria-label="Level of ' . htmlspecialchars((string)$row['UserName'], ENT_QUOTES) . '">';
 
 							foreach(array(-1 => 'Disabled', 2 => 'Administrator', 3 => 'Power User', 10 => 'Viewer') as $level_id => $level_string)
 							{
@@ -308,29 +305,21 @@ class phoromatic_users implements pts_webui_interface
 							array_push($user_ids, $row['UserID']);
 							if(phoromatic_memberships::ready())
 							{
-								$main .= ' <button type="submit" name="remove_member" value="' . htmlspecialchars((string)$row['UserID'], ENT_QUOTES) . '" onclick="return confirm(\'Remove this user from the account? They keep their own login but lose access here, and only a server administrator can add them back.\');">Remove from account</button>';
+								$main .= ' <button type="submit" name="remove_member" value="' . htmlspecialchars((string)$row['UserID'], ENT_QUOTES) . '" onclick="return confirm(\'Remove this user from the account? They keep their own login but lose access here, and only a server administrator can add them back.\');" class="bx-btn bx-btn--danger">Remove from account</button>';
 							}
 						}
-						$main .= '</td><td>Last used: ' . (empty($row['LastUsed']) ? 'Never' : date('j F Y H:i', strtotime($row['LastUsed']))) . '</td></tr></table></li></a>';
+						$main .= '</td><td>Last used: ' . (empty($row['LastUsed']) ? 'Never' : date('j F Y H:i', strtotime($row['LastUsed']))) . '</td></tr>';
 					}
 
+			$main .= '</tbody></table></div><input type="hidden" name="update_user_levels" value="' . implode(',', $user_ids) . '" />' . write_token_in_form() . '<p class="bx-act"><input name="submit" value="Update User Levels" type="submit" class="bx-btn bx-btn--primary" /></p></form></section>';
 
-			$main .= '</ul> &nbsp; <input type="hidden" name="update_user_levels" value="' . implode(',', $user_ids) . '" />' . write_token_in_form() . ' <input name="submit" value="Update User Levels" type="submit" /></form>
-				</div>
-			</div>';
-
-		$main .= '<hr /><form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="add_user" id="add_user" method="post" onsubmit="return validate_new_user();"><h2>Add a user</h2>' . write_token_in_form() . '
+		$main .= '<section class="bx-card bx-narrow" aria-labelledby="add-h"><form action="' . htmlspecialchars($_SERVER['REQUEST_URI'], ENT_QUOTES) . '" name="add_user" id="add_user" method="post"><h2 class="bx-h2" id="add-h">Add a user</h2>' . write_token_in_form() . '
 			<p>A new user signs in to this account and works with its systems, schedules and results at the level you pick. You can add users up to your own level: Group Administrators add Administrators, Power Users and Viewers; Administrators add Power Users and Viewers; Power Users add Viewers.</p>
-			<h3>User</h3>
-			<p><input type="text" name="username" /></p>
-			<h3>Password</h3>
-			<p><input type="password" name="password" /></p>
-			<h3>Confirm Password</h3>
-			<p><input type="password" name="confirm_password" /></p>
-			<h3>Email</h3>
-			<p><input type="text" name="email" /></p>
-			<h3>Administration Level</h3>
-			<p><select name="admin_level">';
+			<div class="bx-field"><label class="bx-label" for="nu-name">User</label><input type="text" name="username" id="nu-name" /></div>
+			<div class="bx-field"><label class="bx-label" for="nu-pw">Password</label><input type="password" name="password" id="nu-pw" /></div>
+			<div class="bx-field"><label class="bx-label" for="nu-pw2">Confirm Password</label><input type="password" name="confirm_password" id="nu-pw2" /></div>
+			<div class="bx-field"><label class="bx-label" for="nu-mail">Email</label><input type="text" name="email" id="nu-mail" /></div>
+			<div class="bx-field"><label class="bx-label" for="nu-level">Administration Level</label><select name="admin_level" id="nu-level">';
 
 		if($_SESSION['AdminLevel'] == 1)
 			$main .= '<option value="2">Administrator</option>';
@@ -341,14 +330,14 @@ class phoromatic_users implements pts_webui_interface
 			$main .= '<option value="10">Viewer</option>';
 
 		$main .= '
-			</select></p>
-			<p><input name="submit" value="Add user" type="submit" /></p>
-			</form>';
+			</select></div>
+			<p><input name="submit" value="Add user" type="submit" class="bx-btn bx-btn--primary" /></p>
+			</form></section>';
 
-		$main .= '<hr /><h2>Account name</h2><p>This account\'s name, shown in the title of the Settings page, is set by a server administrator.</p>';
+		$main .= '<section class="bx-card" aria-labelledby="an-h"><h2 class="bx-h2" id="an-h">Account name</h2><p>This account\'s name, shown in the title of the Settings page, is set by a server administrator.</p></section>';
 
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

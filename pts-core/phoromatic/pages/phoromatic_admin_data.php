@@ -41,12 +41,12 @@ class phoromatic_admin_data implements pts_webui_interface
 			header('Location: /?main');
 			return;
 		}
-		$notice = null;
+		$notice = '';
 		$token_missing = !isset($_SESSION['Token']) || !is_string($_SESSION['Token']) || $_SESSION['Token'] === '';
 		if($token_missing)
 		{
 			// A root session opened before root sessions carried a CSRF token
-			$notice = '<p style="color: red; text-align: center;"><strong>This session has no security token yet, so nothing on this page can be changed. Log out and log in again as root.</strong></p>';
+			$notice = phoromatic_ui::message('error', 'This session has no security token yet, so nothing on this page can be changed. Log out and log in again as root.', 'Error:', null, true);
 		}
 		if(!$token_missing && isset($PATH[0]) && isset($PATH[1]))
 		{
@@ -56,7 +56,7 @@ class phoromatic_admin_data implements pts_webui_interface
 					if(in_array($PATH[1], array('result', 'schedule', 'ticket', 'trigger'), true) && ($_SERVER['REQUEST_METHOD'] != 'POST' || !verify_submission_token() || !phoromatic_private_repo_web::origin_ok()))
 					{
 						// Same rule as removing a system below: POST + CSRF token + same-origin only, so a link or image tag cannot delete anything
-						$notice = '<p style="color: red; text-align: center;"><strong>Nothing was changed: removing this needs the Remove button on this page.</strong></p>';
+						$notice = phoromatic_ui::message('warn', 'Nothing was changed: removing this needs the Remove button on this page.', 'Warning:', null, true);
 						break;
 					}
 					if($PATH[1] == 'result')
@@ -127,12 +127,12 @@ class phoromatic_admin_data implements pts_webui_interface
 						// (only a disabled system, audited). A GET link or image tag does nothing.
 						if($_SERVER['REQUEST_METHOD'] != 'POST' || !verify_submission_token() || !phoromatic_private_repo_web::origin_ok() || !isset($PATH[3]))
 						{
-							$notice = '<p style="color: red; text-align: center;"><strong>Nothing was changed: removing a system needs the Remove button on this page.</strong></p>';
+							$notice = phoromatic_ui::message('warn', 'Nothing was changed: removing a system needs the Remove button on this page.', 'Warning:', null, true);
 						}
 						else
 						{
 							$outcome = phoromatic_system_admin::delete($PATH[2], $PATH[3], $_SESSION['UserName'], 'RootAdmin');
-							$notice = '<p style="' . ($outcome['ok'] ? '' : 'color: red; ') . 'text-align: center;"><strong>' . $outcome['message'] . '</strong></p>';
+							$notice = phoromatic_ui::message($outcome['ok'] ? 'ok' : 'error', '<strong>' . phoromatic_ui::h($outcome['message']) . '</strong>', '', null, true);
 						}
 					}
 					else if($PATH[1] == 'ticket')
@@ -154,165 +154,89 @@ class phoromatic_admin_data implements pts_webui_interface
 			}
 		}
 
-		$main = $notice . '<h1>Phoromatic Server Data</h1>';
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Phoromatic Server Data</h1><p class="bx-lede">Everything stored on this server, across accounts. Removing a row here is permanent.</p></div></div>' . $notice;
 		// Deleting selected results is a POST with the CSRF token (the selection lives in localStorage, as for the comparison)
 		$main .= '<script type="text/javascript">function phoromatic_admin_delete_results() { if(typeof(Storage) === "undefined" || !localStorage.comparison_pprids) { return; } var ids = []; try { ids = JSON.parse(localStorage.comparison_pprids); } catch(e) { ids = []; } if(Array.isArray(ids) && ids.length > 0 && confirm("Press OK to delete the " + ids.length + " selected results.")) { localStorage.removeItem("comparison_pprids"); var f = document.createElement("form"); f.method = "post"; f.action = "?admin_data/delete/result/" + ids.map(encodeURIComponent).join(","); var t = document.createElement("input"); t.type = "hidden"; t.name = "token_submit"; t.value = ' . json_encode((string)(isset($_SESSION['Token']) ? $_SESSION['Token'] : '')) . '; f.appendChild(t); document.body.appendChild(f); f.submit(); } }</script>';
-		$main .= '<h1>Test Results</h1>';
-	$main .= '<div id="phoromatic_result_compare_info_box"></div> <a onclick="javascript:phoromatic_admin_delete_results(); return false;"><div id="phoromatic_result_delete_box" style="background: #1976d2; border: 1px solid #000;">Delete Selected Results</div></a>';
-		$main .= '<div class="pts_phoromatic_info_box_area">';
-		$main .= '<div style="height: 500px;"><ul style="max-height: 100%;"><li><h1>Recent Test Results</h1></li>';
+		// one card per list: $rows are already-escaped table cells
+		$card = function($id, $title, $heads, $rows, $empty, $extra = '') use ($h)
+		{
+			$out = '<section class="bx-card bx-card--flush" aria-labelledby="' . $id . '"><div class="bx-card__head"><h2 class="bx-h2" id="' . $id . '">' . $h($title) . ' <span class="bx-count">' . count($rows) . '</span></h2>' . $extra . '</div>';
+			if(empty($rows))
+			{
+				return $out . '<div class="bx-empty"><p class="bx-empty__title">' . $h($empty) . '</p></div></section>';
+			}
+			$out .= '<div class="bx-table-wrap" role="region" aria-labelledby="' . $id . '" tabindex="0"><table class="bx-table"><thead><tr>';
+			foreach($heads as $head)
+			{
+				$out .= '<th>' . $h($head) . '</th>';
+			}
+			return $out . '</tr></thead><tbody>' . implode('', $rows) . '</tbody></table></div></section>';
+		};
+		$remove = function($path, $confirm, $label = 'Permanently Remove') use ($h)
+		{
+			return '<form method="post" action="/?admin_data/delete/' . $path . '" onsubmit="return confirm(\'' . $confirm . '\');">' . write_token_in_form() . '<input type="submit" value="' . $h($label) . '" class="bx-btn bx-btn--danger" /></form>';
+		};
+		$account_name = function($account_id) use ($h) { return $h((string)phoromatic_server::account_id_to_group_name($account_id)); };
+
+		// Test results: the checkbox ids are the ones phoromatic.js looks for (selection for the comparison and for the removal button)
+		$rows = array();
 		$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, ScheduleID, PPRID, UploadTime, TimesViewed, AccountID, UploadID FROM phoromatic_results ORDER BY UploadTime DESC LIMIT 100');
 		$test_result_result = $stmt->execute();
-		$results = 0;
 		while($test_result_row = $test_result_result->fetchArray())
 		{
-			$main .= '<a onclick=""><li id="result_select_' . $test_result_row['PPRID'] . '"><input type="checkbox" id="result_compare_checkbox_' . $test_result_row['PPRID'] . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $test_result_row['PPRID'] . '\');" onchange="return false;"></input> <span>' . htmlspecialchars($test_result_row['Title']) . '</span><br /><table><tr><td>' . phoromatic_server::system_id_to_name($test_result_row['SystemID'], $test_result_row['AccountID']) . '</td><td>' . phoromatic_server::user_friendly_timedate($test_result_row['UploadTime']) .  '</td><td>' . $test_result_row['TimesViewed'] . ' Times Viewed</td></table></li></a>';
-			$results++;
-
+			$pprid = (string)$test_result_row['PPRID'];
+			$box = preg_match('/^[A-Za-z0-9_-]+$/', $pprid) ? '<input type="checkbox" id="result_compare_checkbox_' . $pprid . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $pprid . '\');" onchange="return false;" aria-label="Select this result" />' : '';
+			$rows[] = '<tr id="result_select_' . $h($pprid) . '"><td>' . $box . '</td><td>' . $h($test_result_row['Title']) . '</td><td>' . $h(phoromatic_server::system_id_to_name($test_result_row['SystemID'], $test_result_row['AccountID'])) . '</td><td>' . $h(phoromatic_server::user_friendly_timedate($test_result_row['UploadTime'])) . '</td><td>' . (int)$test_result_row['TimesViewed'] . ' Times Viewed</td></tr>';
 		}
-		if($results == 0)
+		$main .= '<div id="phoromatic_result_compare_info_box" hidden="hidden"></div>';
+		$main .= $card('ad-results', 'Recent Test Results', array('', 'Title', 'System', 'Uploaded', 'Views'), $rows, 'No Results Found', '<a onclick="javascript:phoromatic_admin_delete_results(); return false;" href="#"><div id="phoromatic_result_delete_box" hidden="hidden">Delete Selected Results</div></a>');
+
+		foreach(array(array('ad-sched', 'Active Test Schedules', 'State >= 1'), array('ad-sched-off', 'Inactive Test Schedules', 'State < 1')) as $def)
 		{
-			$main .= '<li class="light" style="text-align: center;">No Results Found</li>';
+			$rows = array();
+			$stmt = phoromatic_server::$db->prepare('SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE ' . $def[2] . ' ORDER BY Title ASC');
+			$result = $stmt->execute();
+			while($row = $result->fetchArray())
+			{
+				$rows[] = '<tr><td>' . $h($row['Title']) . '</td><td>' . $account_name($row['AccountID']) . '</td><td>' . $h(pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($row['AccountID'], $row['ScheduleID'])), 'System')) . '</td><td><strong>' . $h(phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt'])) . '</strong></td><td>' . $remove('schedule/' . $h($row['AccountID']) . '/' . $h($row['ScheduleID']), 'Permanently remove this schedule?') . '</td></tr>';
+			}
+			$main .= $card($def[0], $def[1], array('Schedule', 'Account', 'Systems', 'Runs', ''), $rows, 'No Schedules Found');
 		}
-		$main .= '</ul></div>';
-		$main .= '</div>';
-		$main .= '<hr /><h1>Schedules</h1>';
-		$main .= '<h2>Active Test Schedules</h2>';
-		$main .= '<div class="pts_phoromatic_info_box_area">
-				<ul>
-					<li><h1>Active Test Schedules</h1></li>';
-					$stmt = phoromatic_server::$db->prepare('SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE State >= 1 ORDER BY Title ASC');
-					$result = $stmt->execute();
-					$row = $result->fetchArray();
 
-					if($row == false)
-					{
-						$main .= '<li class="light" style="text-align: center;">No Schedules Found</li>';
-					}
-					else
-					{
-						do
-						{
+		$rows = array();
+		$stmt = phoromatic_server::$db->prepare('SELECT Trigger, TriggeredOn, AccountID, ScheduleID FROM phoromatic_schedules_triggers ORDER BY TriggeredOn DESC');
+		$result = $stmt->execute();
+		while($row = $result->fetchArray())
+		{
+			$rows[] = '<tr><td>' . $h($row['Trigger']) . '</td><td>' . $h($row['TriggeredOn']) . '</td><td>' . $account_name($row['AccountID']) . '</td><td>' . $remove('trigger/' . $h($row['AccountID']) . '/' . $h($row['ScheduleID']) . '/' . $h((string)$row['Trigger']), 'Permanently remove this trigger?') . '</td></tr>';
+		}
+		$main .= $card('ad-trig', 'Schedule Triggers', array('Trigger', 'Triggered', 'Account', ''), $rows, 'No Triggers Found');
 
-							$main .= '<a onclick=""><li>' . htmlspecialchars((string)$row['Title']) . '<br /><table><tr><td>' . htmlspecialchars((string)phoromatic_server::account_id_to_group_name($row['AccountID'])) . '</td><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($row['AccountID'], $row['ScheduleID'])), 'System') . '</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td><td><form method="post" style="display: inline;" action="/?admin_data/delete/schedule/' . htmlspecialchars($row['AccountID']) . '/' . htmlspecialchars($row['ScheduleID']) . '" onsubmit="return confirm(\'Permanently remove this schedule?\');">' . write_token_in_form() . '<input type="submit" value="Permanently Remove" /></form></td></tr></table></li></a>';
-						}
-						while($row = $result->fetchArray());
-					}
-		$main .= '</ul></div>';
-		$main .= '<hr /><h2>Inactive Test Schedules</h2>';
-		$main .= '<div class="pts_phoromatic_info_box_area">
-				<ul>
-					<li><h1>Active Test Schedules</h1></li>';
-					$stmt = phoromatic_server::$db->prepare('SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE State < 1 ORDER BY Title ASC');
-					$result = $stmt->execute();
-					$row = $result->fetchArray();
+		foreach(array(array('ad-sys', 'Active Systems', 'State >= 0'), array('ad-sys-off', 'Inactive Systems', 'State < 0 AND DeletedOn IS NULL')) as $def)
+		{
+			$rows = array();
+			$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, LocalIP, CurrentTask, LastCommunication, EstimatedTimeForTask, TaskPercentComplete, AccountID FROM phoromatic_systems WHERE ' . $def[2] . ' ORDER BY LastCommunication DESC');
+			$result = $stmt->execute();
+			while($row = $result->fetchArray())
+			{
+				$last = strtotime((string)$row['LastCommunication']);
+				$rows[] = '<tr><td>' . $h($row['Title']) . '</td><td>' . $account_name($row['AccountID']) . '</td><td class="bx-mono">' . $h($row['LocalIP']) . '</td><td>' . phoromatic_task_html($row['CurrentTask']) . '</td><td>' . ($last ? $h(date('j F Y H:i', $last)) : 'Never') . '</td><td>' . $remove('system/' . $h($row['AccountID']) . '/' . $h($row['SystemID']), 'Remove this disabled system? Its results are kept and the record stays as a deleted system.', 'Remove (disabled systems only)') . '</td></tr>';
+			}
+			$main .= $card($def[0], $def[1], array('System', 'Account', 'Address', 'Doing', 'Last communication', ''), $rows, 'No Systems Found');
+		}
 
-					if($row == false)
-					{
-						$main .= '<li class="light" style="text-align: center;">No Schedules Found</li>';
-					}
-					else
-					{
-						do
-						{
-
-							$main .= '<a onclick=""><li>' . htmlspecialchars((string)$row['Title']) . '<br /><table><tr><td>' . htmlspecialchars((string)phoromatic_server::account_id_to_group_name($row['AccountID'])) . '</td><td>' . pts_strings::plural_handler(count(phoromatic_server::systems_associated_with_schedule($row['AccountID'], $row['ScheduleID'])), 'System') . '</td><td><strong>' . phoromatic_schedule_activeon_string($row['ActiveOn'], $row['RunAt']) . '</strong></td><td><form method="post" style="display: inline;" action="/?admin_data/delete/schedule/' . htmlspecialchars($row['AccountID']) . '/' . htmlspecialchars($row['ScheduleID']) . '" onsubmit="return confirm(\'Permanently remove this schedule?\');">' . write_token_in_form() . '<input type="submit" value="Permanently Remove" /></form></td></tr></table></li></a>';
-						}
-						while($row = $result->fetchArray());
-					}
-		$main .= '</ul></div>';
-
-		$main .= '<hr /><h2>Schedule Triggers</h2>';
-		$main .= '<div class="pts_phoromatic_info_box_area">
-				<ul>
-					<li><h1>Triggers</h1></li>';
-					$stmt = phoromatic_server::$db->prepare('SELECT Trigger, TriggeredOn, AccountID, ScheduleID FROM phoromatic_schedules_triggers ORDER BY TriggeredOn DESC');
-					$result = $stmt->execute();
-					$row = $result->fetchArray();
-
-					if($row == false)
-					{
-						$main .= '<li class="light" style="text-align: center;">No Triggers Found</li>';
-					}
-					else
-					{
-						do
-						{
-
-							$main .= '<a onclick=""><li>' . htmlspecialchars((string)$row['Trigger']) . '<br /><table><tr><td>' . $row['TriggeredOn'] . '</td><td>' . htmlspecialchars((string)phoromatic_server::account_id_to_group_name($row['AccountID'])) . '</td><td><form method="post" style="display: inline;" action="/?admin_data/delete/trigger/' . htmlspecialchars($row['AccountID']) . '/' . htmlspecialchars($row['ScheduleID']) . '/' . htmlspecialchars((string)$row['Trigger']) . '" onsubmit="return confirm(\'Permanently remove this trigger?\');">' . write_token_in_form() . '<input type="submit" value="Permanently Remove" /></form></td></tr></table></li></a>';
-						}
-						while($row = $result->fetchArray());
-					}
-		$main .= '</ul></div>';
-
-		$main .= '<hr /><h1>Systems</h1>
-			<h2>Active Systems</h2>
-			<div class="pts_phoromatic_info_box_area">
-
-					<ul>
-						<li><h1>Active Systems</h1></li>';
-
-					$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, LocalIP, CurrentTask, LastCommunication, EstimatedTimeForTask, TaskPercentComplete, AccountID FROM phoromatic_systems WHERE State >= 0 ORDER BY LastCommunication DESC');
-					$result = $stmt->execute();
-					$row = $result->fetchArray();
-					$active_system_count = 0;
-
-					if($row == false)
-					{
-						$main .= '<li class="light" style="text-align: center;">No Systems Found</li>';
-					}
-					else
-					{
-						do
-						{
-							$main .= '<a onclick=""><li>' . htmlspecialchars((string)$row['Title']) . '<br /><table><tr><td>' . htmlspecialchars((string)phoromatic_server::account_id_to_group_name($row['AccountID'])) . '</td><td>' . htmlspecialchars((string)$row['LocalIP']) . '</td><td><strong>' . phoromatic_task_html($row['CurrentTask']) . '</strong></td><td><strong>Last Communication:</strong> ' . date('j F Y H:i', strtotime($row['LastCommunication'])) . '</td><td><form method="post" action="/?admin_data/delete/system/' . htmlspecialchars($row['AccountID']) . '/' . htmlspecialchars($row['SystemID']) . '" onsubmit="return confirm(\'Remove this disabled system? Its results are kept and the record stays as a deleted system.\');">' . write_token_in_form() . '<input type="submit" value="Remove (disabled systems only)" /></form></td></tr></table></li></a>';
-							$active_system_count++;
-						}
-						while($row = $result->fetchArray());
-					}
-
-
-			$main .= '</ul></div>';
-			$main .= '<h2>Inactive Systems</h2>
-			<div class="pts_phoromatic_info_box_area">
-					<ul>
-						<li><h1>Inactive Systems</h1></li>';
-
-					$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, LocalIP, CurrentTask, LastCommunication, EstimatedTimeForTask, TaskPercentComplete, AccountID FROM phoromatic_systems WHERE State < 0 AND DeletedOn IS NULL ORDER BY LastCommunication DESC');
-					$result = $stmt->execute();
-					$row = $result->fetchArray();
-					$active_system_count = 0;
-
-					if($row == false)
-					{
-						$main .= '<li class="light" style="text-align: center;">No Systems Found</li>';
-					}
-					else
-					{
-						do
-						{
-							$main .= '<a onclick=""><li>' . htmlspecialchars((string)$row['Title']) . '<br /><table><tr><td>' . htmlspecialchars((string)phoromatic_server::account_id_to_group_name($row['AccountID'])) . '</td><td>' . htmlspecialchars((string)$row['LocalIP']) . '</td><td><strong>' . phoromatic_task_html($row['CurrentTask']) . '</strong></td><td><strong>Last Communication:</strong> ' . date('j F Y H:i', strtotime($row['LastCommunication'])) . '</td><td><form method="post" action="/?admin_data/delete/system/' . htmlspecialchars($row['AccountID']) . '/' . htmlspecialchars($row['SystemID']) . '" onsubmit="return confirm(\'Remove this disabled system? Its results are kept and the record stays as a deleted system.\');">' . write_token_in_form() . '<input type="submit" value="Remove (disabled systems only)" /></form></td></tr></table></li></a>';
-							$active_system_count++;
-						}
-						while($row = $result->fetchArray());
-					}
-
-
-			$main .= '</ul></div>';
-
+		$rows = array();
 		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets ORDER BY TicketIssueTime DESC');
 		$result = $stmt->execute();
-
-		$main .= '<hr /><h1>Benchmark Tickets</h1>
-			<div class="pts_phoromatic_info_box_area"><ul><li><h1>Tickets</h1></li>';
 		while($result && $row = $result->fetchArray())
 		{
-				$main .= '<a onclick=""><li>' . htmlspecialchars((string)$row['Title']) . '<br /><table><tr><td><form method="post" style="display: inline;" action="/?admin_data/delete/ticket/' . htmlspecialchars($row['AccountID']) . '/' . htmlspecialchars($row['TicketID']) . '" onsubmit="return confirm(\'Permanently remove this ticket?\');">' . write_token_in_form() . '<input type="submit" value="Permanently Remove" /></form></td></tr></table></li></a>';
+			$rows[] = '<tr><td>' . $h($row['Title']) . '</td><td>' . $remove('ticket/' . $h($row['AccountID']) . '/' . $h($row['TicketID']), 'Permanently remove this ticket?') . '</td></tr>';
 		}
-		$main .= '</ul></div>';
+		$main .= $card('ad-tickets', 'Benchmark Tickets', array('Ticket', ''), $rows, 'No Tickets Found');
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in());
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

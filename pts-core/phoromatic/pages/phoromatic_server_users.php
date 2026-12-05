@@ -49,12 +49,12 @@ class phoromatic_server_users implements pts_webui_interface
 		$main = phoromatic_server_console::nav('users') . phoromatic_server_console::take_flash();
 		if(!phoromatic_memberships::ready())
 		{
-			$main .= '<p>' . self::h(phoromatic_server_roles::UNAVAILABLE) . '</p>';
+			$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Users</h1></div></div>' . phoromatic_ui::message('info', self::h(phoromatic_server_roles::UNAVAILABLE), '', null, false);
 		}
 		else
 		{
-			$main .= '<h1>Users</h1><p>Everyone who can sign in to this server. Turning a user off stops them signing in to any account, and ends a session they have at its next click. Add a user to an account, or change what they can do there, on the account\'s page under Accounts.</p>';
-			$main .= '<div style="overflow-x: auto;"><table><tr><th>User</th><th>Own account</th><th>Belongs to</th><th>Last sign-in</th><th>State</th><th>Set a new password</th></tr>';
+			$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Users</h1><p class="bx-lede">Everyone who can sign in to this server. Turning a user off stops them signing in to any account, and ends a session they have at its next click. Add a user to an account, or change what they can do there, on the account\'s page under Accounts.</p></div></div>';
+			$main .= '<section class="bx-card bx-card--flush" aria-labelledby="su-h"><h2 class="bx-vh" id="su-h">All users</h2><div class="bx-table-wrap" role="region" aria-labelledby="su-h" tabindex="0"><table class="bx-table"><tr><th>User</th><th>Own account</th><th>Belongs to</th><th>Last sign-in</th><th>State</th><th>Set a new password</th></tr>';
 			foreach(phoromatic_server_members::listing() as $u)
 			{
 				$accounts = array();
@@ -64,15 +64,15 @@ class phoromatic_server_users implements pts_webui_interface
 				}
 				$hidden = '<input type="hidden" name="user_id" value="' . self::h($u['UserID']) . '" />';
 				$own = phoromatic_tenant_admin::get($u['AccountID']);
-				$main .= '<tr><td>' . self::h($u['UserName']) . ($u['ServerAdmin'] ? ' <em>(server administrator)</em>' : '') . '</td><td>' . self::h($own ? phoromatic_tenant_admin::display_name($own) : $u['AccountID']) . '</td><td>' . (empty($accounts) ? 'No account' : implode('<br />', $accounts)) . '</td><td>' .
+				$main .= '<tr><td>' . self::h($u['UserName']) . ($u['ServerAdmin'] ? ' ' . phoromatic_ui::pill('info', 'server administrator', true) : '') . '</td><td>' . self::h($own ? phoromatic_tenant_admin::display_name($own) : $u['AccountID']) . '</td><td>' . (empty($accounts) ? 'No account' : implode('<br />', $accounts)) . '</td><td>' .
 					self::h(empty($u['LastLogin']) ? 'Never' : phoromatic_server::user_friendly_timedate($u['LastLogin'])) . '</td><td>' .
 					($u['DisabledOn'] !== null ? 'Turned off<br />' . phoromatic_server_console::form('user_enable', $hidden, 'Turn on') : 'On<br />' . phoromatic_server_console::form('user_disable', $hidden, 'Turn off')) . '</td><td>' .
 					phoromatic_server_console::form('user_password_reset', $hidden . '<input type="password" name="new_password" autocomplete="new-password" placeholder="New password" /><br /><input type="password" name="new_password_again" autocomplete="new-password" placeholder="Again" />', 'Set password') . '</td></tr>';
 			}
-			$main .= '</table></div>';
+			$main .= '</table></div></section>';
 		}
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }

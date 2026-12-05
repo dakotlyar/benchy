@@ -396,13 +396,13 @@ class phoromatic_discovery
 		}
 		if(!is_string($_POST['discovery_form']) || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
 		{
-			return '<p style="color: red;"><strong>The form expired or was not submitted from this site; the announce setting was not changed. Please try again.</strong></p>';
+			return phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; the announce setting was not changed. Please try again.', 'Warning:', null, true);
 		}
 		$announce = isset($_POST['discovery_announce']) && $_POST['discovery_announce'] === 'on' ? 'on' : (isset($_POST['discovery_announce']) && $_POST['discovery_announce'] === 'off' ? 'off' : null);
 		$name = isset($_POST['discovery_name']) && is_string($_POST['discovery_name']) ? trim($_POST['discovery_name']) : null;
 		if($announce === null)
 		{
-			return '<p style="color: red;"><strong>Choose on or off; nothing was changed.</strong></p>';
+			return phoromatic_ui::message('error', 'Choose on or off; nothing was changed.', 'Error:', null, true);
 		}
 		// A name equal to the one in use is no change; an empty box means "use the host name"
 		if($name !== null && $name === self::network_name() && self::custom_name() === '')
@@ -412,10 +412,10 @@ class phoromatic_discovery
 		list($actor_account, $actor_type, $actor, $actor_detail) = phoromatic_auth::audit_actor();
 		if(($error = self::change($announce, $name, $actor_account, $actor_type, $actor, $actor_detail, 'web')) !== null)
 		{
-			return '<p style="color: red;"><strong>' . self::h($error) . '</strong></p>';
+			return phoromatic_ui::message('error', self::h($error), 'Error:', null, true);
 		}
 		phoromatic_add_activity_stream_event('settings', null, 'modified');
-		return '<p><strong>Saved.</strong> A running server follows within a few seconds, the older <code>_http._tcp</code> and <code>_https._tcp</code> announcement included.</p>';
+		return phoromatic_ui::message('ok', '<strong>Saved.</strong> A running server follows within a few seconds, the older <code>_http._tcp</code> and <code>_https._tcp</code> announcement included.', '', null, true);
 	}
 	public static function render_section($page, $message = '')
 	{
@@ -427,10 +427,10 @@ class phoromatic_discovery
 		$st = self::state();
 		$srv = self::srv_line($s);
 		$cfg_note = !self::explicit() && !self::enabled() ? '<p>It is off because <code>AdvertiseServiceZeroConf</code> is FALSE in the server\'s configuration file. Saving this form replaces that.</p>' : '';
-		$h = '<form name="discovery_form" id="discovery_form" action="?' . self::h($page) . '" method="post">' . write_token_in_form() . '<input type="hidden" name="discovery_form" value="1" />' .
-			'<hr /><h2>Finding this server on the network</h2>' . $message .
-			'<p><label><input type="radio" name="discovery_announce" value="on"' . (self::enabled() ? ' checked="checked"' : '') . ' /> Announce this server on the local network (default)</label><br />' .
-			'<label><input type="radio" name="discovery_announce" value="off"' . (self::enabled() ? '' : ' checked="checked"') . ' /> Do not announce it</label></p>' . $cfg_note .
+		$h = '<section class="bx-card" aria-labelledby="sv-disc"><form name="discovery_form" id="discovery_form" action="?' . self::h($page) . '" method="post">' . write_token_in_form() . '<input type="hidden" name="discovery_form" value="1" />' .
+			'<h2 id="sv-disc">Finding this server on the network</h2>' . $message .
+			'<p class="bx-opt"><label class="bx-check"><input type="radio" name="discovery_announce" value="on"' . (self::enabled() ? ' checked="checked"' : '') . ' /> Announce this server on the local network (default)</label></p>' .
+			'<p class="bx-opt"><label class="bx-check"><input type="radio" name="discovery_announce" value="off"' . (self::enabled() ? '' : ' checked="checked"') . ' /> Do not announce it</label></p>' . $cfg_note .
 			'<p>Network name: <input type="text" name="discovery_name" size="30" maxlength="' . self::NAME_MAX_BYTES . '" value="' . self::h(self::network_name()) . '" /> (what machines show for this server; up to ' . self::NAME_MAX_BYTES . ' bytes; clear the box to use the host name)</p>' .
 			'<p id="discovery_state"><strong>' . self::h($st[1]) . '</strong></p>' .
 			'<p>The announcement says only that a Benchy server is here, its network name and its HTTPS port. Machines on other VLANs do not see it; they need the DNS record below, or a typed address.</p>';
@@ -442,7 +442,7 @@ class phoromatic_discovery
 				$h .= '<p>None of this server\'s names is a dotted host name, so the two <code>YOUR-SEARCH-DOMAIN</code> parts are yours to fill in.</p>';
 			}
 		}
-		return $h . '<p><input type="submit" value="Save" /></p></form>';
+		return $h . '<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p></form></section>';
 	}
 }
 

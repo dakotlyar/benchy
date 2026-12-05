@@ -40,7 +40,7 @@ class phoromatic_server_settings implements pts_webui_interface
 		{
 			// Nothing below runs for anyone else, so a forged POST changes nothing
 			echo phoromatic_webui_header_logged_in();
-			echo '<div id="pts_phoromatic_main_area"><h1>Server settings</h1><p>Server settings are for server administrators.</p></div>';
+			echo phoromatic_webui_bare('<div class="bx-pagehead"><div><h1 class="bx-title">Server settings</h1></div></div><div class="bx-empty"><p class="bx-empty__title">Server settings are for server administrators.</p></div>');
 			echo phoromatic_webui_footer();
 			return;
 		}
@@ -49,15 +49,14 @@ class phoromatic_server_settings implements pts_webui_interface
 		$policy_message = phoromatic_server_policy::process_post();
 		$https_message = phoromatic_tls_web::process_post();
 
-		$main = '<h1>Server settings</h1>
-			<p>These apply to every account on this server. Changes go to the server audit (<code>phoromatic-server-audit.log</code>). Account options are on the <a href="?settings">Settings</a> page.</p>' .
-			'<p><a href="?server_catalog">Test catalog</a>: the signed tests every account shares.</p>' . (count(phoromatic_catalog::notices()) > 0 ? '<p style="color: #b00020; font-weight: bold;">The test catalog needs attention. See the <a href="?server_catalog">Test catalog</a> page.</p>' : '') .
-			(phoromatic_passwords::dropped() && ($old_copies = phoromatic_passwords::old_copies()) > 0 ? '<p style="color: #b00020; font-weight: bold;">' . $old_copies . ' older database cop' . ($old_copies == 1 ? 'y' : 'ies') .
-				' in <code>storage/backups/</code> still ' . ($old_copies == 1 ? 'holds' : 'hold') . ' the old password hashes. Delete ' . ($old_copies == 1 ? 'it' : 'them') . ' once you are sure you will not go back to 0.9.15 or older.</p>' : '') .
+		$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Server settings</h1><p class="bx-lede">These apply to every account on this server. Changes go to the server audit (<code>phoromatic-server-audit.log</code>). Account options are on the <a href="?settings">Settings</a> page.</p></div></div>' .
+			'<p><a href="?server_catalog">Test catalog</a>: the signed tests every account shares.</p>' . (count(phoromatic_catalog::notices()) > 0 ? phoromatic_ui::message('warn', 'The test catalog needs attention. See the <a href="?server_catalog">Test catalog</a> page.', 'Warning:', null, false) : '') .
+			(phoromatic_passwords::dropped() && ($old_copies = phoromatic_passwords::old_copies()) > 0 ? phoromatic_ui::message('warn', (int)$old_copies . ' older database cop' . ($old_copies == 1 ? 'y' : 'ies') .
+				' in <code>storage/backups/</code> still ' . ($old_copies == 1 ? 'holds' : 'hold') . ' the old password hashes. Delete ' . ($old_copies == 1 ? 'it' : 'them') . ' once you are sure you will not go back to 0.9.15 or older.', 'Warning:', null, false) : '') .
 			phoromatic_server_policy::render_all('server_settings', $policy_message, $https_message);
 
 		echo phoromatic_webui_header_logged_in();
-		echo '<div id="pts_phoromatic_main_area">' . $main . '</div>';
+		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}
 }
