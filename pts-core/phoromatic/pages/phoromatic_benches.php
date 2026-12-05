@@ -63,7 +63,7 @@ class phoromatic_benches implements pts_webui_interface
 		{
 			return '';
 		}
-		return '<p style="' . ($outcome['ok'] ? '' : 'color: red; ') . 'text-align: center;"><strong>' . $outcome['message'] . '</strong></p>';
+		return phoromatic_ui::message($outcome['ok'] ? 'ok' : 'error', $outcome['message']);
 	}
 	protected static function post($name, $default = '')
 	{
@@ -282,12 +282,12 @@ class phoromatic_benches implements pts_webui_interface
 			}
 			else
 			{
-				$main .= '<h1>Bench not found</h1><p><a href="?benches">All benches</a></p>';
+				$main .= '<div class="bx-empty"><h1 class="bx-empty__title">Bench not found</h1><p><a href="?benches">All benches</a></p></div>';
 			}
 		}
 
 		echo phoromatic_webui_header_logged_in();
-		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in(self::right_panel()));
+		echo phoromatic_webui_main('<div class="bx-page">' . $main . '</div>', $P !== null && ($P === array() || $P[0] === '') ? null : phoromatic_webui_right_panel_logged_in(self::right_panel()));
 		echo phoromatic_webui_footer();
 	}
 	protected static function right_panel()
@@ -333,37 +333,152 @@ class phoromatic_benches implements pts_webui_interface
 		}
 		return array('testing', false);
 	}
+	// A member's own hold or notice state as a pill (the same short text member_state() gives)
+	protected static function state_pill($text)
+	{
+		if($text === 'testing')
+		{
+			$tone = 'good';
+		}
+		else if(strpos($text, 'notice') === 0)
+		{
+			$tone = 'info';
+		}
+		else if(strpos($text, 'on hold') === 0 && strpos($text, 'changed') !== false)
+		{
+			$tone = 'bad';
+		}
+		else if(strpos($text, 'retired') === 0)
+		{
+			$tone = 'na';
+		}
+		else
+		{
+			$tone = 'warn';
+		}
+		return phoromatic_ui::pill($tone, self::h($text), true);
+	}
+	// Member systems as small status pills (the classifier's label and tone) linking to each system
+	protected static function member_chips($members, $now)
+	{
+		$chips = array();
+		foreach($members as $m)
+		{
+			$st = phoromatic_status::system(self::$aid, $m, $now);
+			$family = phoromatic_bench::os_family($m);
+			$chips[] = '<a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a>' . ($family !== null ? ' <span class="bx-muted">(' . self::h($family) . ')</span>' : '') . ' ' . phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other');
+		}
+		return implode('<br />', $chips);
+	}
 	protected static function list_page()
 	{
-		$html = '<h1>Test Benches</h1><p>A bench tests one component at a time. Results are filed under the session that was open when the task was issued, and graphs label them by component. <a href="?benches/components">Component inventory</a> &middot; <a href="?benches/compare">Compare by component</a></p>';
-		$html .= '<p>To create a bench, open a system\'s page and choose <em>Promote to bench</em>' . (self::$can ? '' : ' (account administrators only)') . '. A dual-boot bench has one system per OS install: add the second one with <em>Add to bench</em>.</p>';
+		$now = time();
 		$benches = phoromatic_bench::benches(self::$aid, true);
-		if(empty($benches))
-		{
-			return $html . '<p><em>No benches yet.</em></p>';
-		}
-		$html .= '<table class="bench_list" style="width: 100%;"><tr><th>Bench</th><th>Systems</th><th>Component under test</th><th>State</th><th>Last check-in</th></tr>';
+		$live = 0;
+		$open_sessions = array();
+		$rows_all = '';
 		foreach($benches as $b)
 		{
 			$members = phoromatic_bench::members(self::$aid, $b['BenchID']);
 			$open = phoromatic_bench::open_session(self::$aid, $b['BenchID']);
-			list($state, $hold) = $b['RetiredOn'] !== null ? array('retired ' . $b['RetiredOn'], false) : self::bench_state($b, $open, $members);
-			$systems = array();
+			if($b['RetiredOn'] === null)
+			{
+				$live++;
+				if($open)
+				{
+					$open_sessions[] = $open['Label'];
+				}
+			}
 			$last = null;
 			foreach($members as $m)
 			{
-				$family = phoromatic_bench::os_family($m);
-				$systems[] = '<a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a>' . ($family !== null ? ' (' . self::h($family) . ')' : '');
 				$last = max($last, $m['LastCommunication']);
 			}
-			$html .= '<tr><td><a href="?benches/' . (int)$b['BenchID'] . '">' . self::h($b['Title']) . '</a> <small>B' . (int)$b['BenchID'] . '</small></td><td>' . implode(', ', $systems) . '</td><td>' .
-				($open ? self::h($open['Label']) . ' <small>(' . self::h(implode(' + ', $open['Classes'])) . ', S' . (int)$open['SessionID'] . ')</small>' : '&mdash;') . '</td><td>' . ($hold ? '<strong style="color: red;">' . self::h($state) . '</strong>' : self::h($state)) . '</td><td>' . self::h(self::ago($last)) . '</td></tr>';
+			$t = $last === null ? false : strtotime((string)$last);
+			$session = $b['RetiredOn'] !== null ? phoromatic_ui::pill('na', 'Retired') : ($open ? phoromatic_ui::pill('info', 'Session open') : phoromatic_ui::pill('warn', 'No session'));
+			$state = $b['RetiredOn'] !== null ? array('retired ' . $b['RetiredOn'], false) : self::bench_state($b, $open, $members);
+			$rows_all .= '<tr><td class="bx-trunc"><a href="?benches/' . (int)$b['BenchID'] . '">' . self::h($b['Title']) . '</a> <small class="bx-sub">B' . (int)$b['BenchID'] . '</small><br />' . self::state_pill($state[0]) . '</td><td>' . $session . '</td><td>' .
+				($open ? self::h($open['Label']) . '<br /><span class="bx-muted">' . self::h(implode(' + ', $open['Classes'])) . ', S' . (int)$open['SessionID'] . '</span>' : '&mdash;') . '</td><td>' . self::member_chips($members, $now) . '</td><td>' . phoromatic_ui::age($t === false ? null : max(0, $now - $t), false, $now) . '</td></tr>';
 		}
-		return $html . '</table>';
+		$hold_rows = '';
+		$notice_rows = '';
+		$hold_kinds = array('no_session' => 0, 'awaiting' => 0, 'drift' => 0);
+		$hold_benches = array();
+		$notice_benches = array();
+		foreach(phoromatic_bench::attention_items(self::$aid) as $item)
+		{
+			$b = $item['bench'];
+			$sys = $item['system'] ? self::h($item['system']['Title']) : '';
+			$link = '<a href="?benches/' . (int)$b['BenchID'] . '">' . self::h($b['Title']) . '</a>';
+			$count = pts_strings::plural_handler(count(phoromatic_bench::members(self::$aid, $b['BenchID'])), 'member');
+			if($item['kind'] === 'notice')
+			{
+				$notice_benches[(int)$b['BenchID']] = true;
+				$parts = array();
+				foreach(phoromatic_bench::notice_fields($item['drift']) as $f)
+				{
+					$parts[] = self::h(phoromatic_bench::class_name($f['key']));
+				}
+				$notice_rows .= '<tr><td class="bx-trunc">' . $link . '<br /><span class="bx-muted">' . $count . '</span></td><td>' . phoromatic_ui::pill('info', 'Notice', true) . ' ' . implode(', ', $parts) . ' changed on ' . $sys . '; tests keep running.</td><td>' . self::since_age($item['drift']['since'], $now) . '</td></tr>';
+				continue;
+			}
+			$hold_kinds[$item['kind']]++;
+			$hold_benches[(int)$b['BenchID']] = true;
+			if($item['kind'] === 'no_session')
+			{
+				$pill = phoromatic_ui::pill('warn', 'On hold') . ' ' . phoromatic_ui::pill('warn', 'No session', true);
+				$since = '<span class="bx-muted">no session</span>';
+				$action = self::$can ? '<a href="?benches/' . (int)$b['BenchID'] . '/swap">Start a session&hellip;</a>' : '';
+			}
+			else if($item['kind'] === 'awaiting')
+			{
+				$pill = phoromatic_ui::pill('warn', 'On hold') . ' ' . phoromatic_ui::pill('warn', 'Awaiting swap', true);
+				$since = self::since_age($item['session']['StartedOn'], $now);
+				$action = '<a href="?benches/' . (int)$b['BenchID'] . '">Open the bench</a>';
+			}
+			else
+			{
+				$pill = phoromatic_ui::pill('bad', 'Drift hold') . ' ' . phoromatic_ui::pill('bad', self::h(phoromatic_bench::class_names_text($item['session']['Classes'])) . ' changed', true);
+				$since = self::since_age($item['drift']['since'], $now);
+				$action = '<a href="?benches/' . (int)$b['BenchID'] . '/ack/' . self::h($item['system']['SystemID']) . '">Review drift</a>';
+			}
+			$hold_rows .= '<tr><td class="bx-trunc">' . $link . '<br /><span class="bx-muted">' . $count . ($sys !== '' ? ' &middot; ' . $sys : '') . '</span></td><td>' . $pill . '</td><td>' . $since . '</td><td>' . $action . '</td></tr>';
+		}
+		$hold_note = array();
+		foreach(array('no_session' => 'no session', 'awaiting' => 'awaiting swap', 'drift' => 'drift') as $k => $text)
+		{
+			if($hold_kinds[$k] > 0)
+			{
+				$hold_note[] = $hold_kinds[$k] . ' ' . $text;
+			}
+		}
+
+		$out = '<div class="bx-pagehead"><div><h1 class="bx-title">Test Benches</h1><p class="bx-lede">A bench tests one component at a time. Results are filed under the session that was open when the task was issued, and graphs label them by component.</p></div><div class="bx-actions"><a class="bx-btn" href="?benches/components">Components</a><a class="bx-btn" href="?benches/compare">Compare by component</a></div></div>';
+		$out .= '<p class="bx-muted-line">To create a bench, open a system\'s page and choose <em>Promote to bench</em>' . (self::$can ? '' : ' (account administrators only)') . '. A dual-boot bench has one system per OS install: add the second one with <em>Add to bench</em>.</p>';
+		if(empty($benches))
+		{
+			return $out . '<section class="bx-card"><div class="bx-empty"><h2 class="bx-empty__title">No benches yet</h2><p>A bench is a system whose components you swap and compare. Make one from a system\'s page.</p><p><a class="bx-btn bx-btn--primary" href="?systems">Open the systems</a></p></div></section>';
+		}
+		$out .= '<section class="bx-band" aria-label="Benches summary">';
+		$out .= phoromatic_ui::stat('plain', 'Benches', $live, null, '#bn-open');
+		$out .= phoromatic_ui::stat(count($hold_benches) > 0 ? 'attention' : 'plain', 'On hold', count($hold_benches), count($hold_benches) > 0 ? implode(' &middot; ', $hold_note) : 'Nothing on hold', '#bn-hold');
+		$out .= phoromatic_ui::stat('info', 'Notices', count($notice_benches), null, '#bn-notice');
+		$out .= phoromatic_ui::stat('info', 'Open sessions', count($open_sessions), count($open_sessions) === 1 ? $open_sessions[0] : null, '#bn-open');
+		$out .= '</section>';
+
+		$out .= '<section class="bx-group" id="bn-hold" aria-labelledby="bn-hold-h"><h2 class="bx-h2" id="bn-hold-h">On hold <span class="bx-count">' . count($hold_benches) . '</span></h2><div class="bx-card bx-card--flush">' .
+			($hold_rows === '' ? '<p class="bx-muted">No bench is on hold.</p>' : '<div class="bx-table-wrap" role="region" aria-labelledby="bn-hold-h" tabindex="0"><table class="bx-table bx-table--bench"><thead><tr><th>Bench</th><th>Hold</th><th>Since</th><th></th></tr></thead><tbody>' . $hold_rows . '</tbody></table></div>') . '</div></section>';
+		$out .= '<section class="bx-group" id="bn-notice" aria-labelledby="bn-notice-h"><h2 class="bx-h2" id="bn-notice-h">Notices <span class="bx-count">' . count($notice_benches) . '</span></h2><div class="bx-card bx-card--flush">' .
+			($notice_rows === '' ? '<p class="bx-muted">No notices.</p>' : '<div class="bx-table-wrap" role="region" aria-labelledby="bn-notice-h" tabindex="0"><table class="bx-table bx-table--bench"><thead><tr><th>Bench</th><th>Notice</th><th>Since</th></tr></thead><tbody>' . $notice_rows . '</tbody></table></div>') . '</div></section>';
+		$out .= '<section class="bx-group" id="bn-open" aria-labelledby="bn-open-h"><h2 class="bx-h2" id="bn-open-h">All benches <span class="bx-count">' . count($benches) . '</span></h2><div class="bx-card bx-card--flush"><div class="bx-table-wrap" role="region" aria-labelledby="bn-open-h" tabindex="0"><table class="bx-table bx-table--bench bench_list"><thead><tr><th>Bench</th><th>Session</th><th>Component under test</th><th>Systems</th><th>Last check-in</th></tr></thead><tbody>' . $rows_all . '</tbody></table></div></div></section>';
+		return $out;
 	}
-
-	// ---------------------------------------------------------------- bench page
-
+	// A stored local date-time ('Y-m-d H:i:s') as an age
+	protected static function since_age($time, $now)
+	{
+		$t = empty($time) ? false : strtotime((string)$time);
+		return phoromatic_ui::age($t === false ? null : max(0, $now - $t), false, $now);
+	}
 	protected static function member_state($m, $open)
 	{
 		// A member's own hold or notice state, as short text
@@ -393,16 +508,17 @@ class phoromatic_benches implements pts_webui_interface
 	}
 	protected static function systems_strip($bench, $members)
 	{
-		// One row per member: OS, last check-in, its own state, its own baseline of the class under test, its outstanding task
+		// One row per member: OS, last check-in, its status and bench state, its own baseline of the class under test, its outstanding task
 		$id = (int)$bench['BenchID'];
+		$now = time();
 		if(empty($members))
 		{
-			return '<p><strong>Systems in this bench:</strong> <em>none</em></p>';
+			return '<section class="bx-card"><p><strong>Systems in this bench:</strong> <em>none</em></p></section>';
 		}
 		$open = $bench['RetiredOn'] === null ? phoromatic_bench::open_session(self::$aid, $id) : false;
 		$class = $open ? phoromatic_bench::class_names_text($open['Classes']) : null;
 		$remove = self::$can && $bench['RetiredOn'] === null;
-		$html = '<h2>Systems in this bench</h2><table class="bench_members" style="width: 100%;"><tr><th>System</th><th>OS</th><th>Last check-in</th><th>State</th>' . ($open ? '<th>' . self::h($class) . ' baseline (S' . (int)$open['SessionID'] . ')</th>' : '') . '<th>Outstanding task</th>' . ($remove ? '<th></th>' : '') . '</tr>';
+		$html = '<section class="bx-card bx-card--flush" aria-labelledby="sib-h"><div class="bx-card__head"><h2 class="bx-h2" id="sib-h">Systems in this bench</h2></div><div class="bx-table-wrap" role="region" aria-labelledby="sib-h" tabindex="0"><table class="bx-table bx-table--bench bench_members"><thead><tr><th>System</th><th>OS</th><th>Last check-in</th><th>State</th>' . ($open ? '<th>' . self::h($class) . ' baseline (S' . (int)$open['SessionID'] . ')</th>' : '') . '<th>Outstanding task</th>' . ($remove ? '<th></th>' : '') . '</tr></thead><tbody>';
 		foreach($members as $m)
 		{
 			$base = '';
@@ -430,10 +546,12 @@ class phoromatic_benches implements pts_webui_interface
 				$task = (!empty($m['CurrentProcessSchedule']) ? self::h(phoromatic_server::schedule_id_to_name($m['CurrentProcessSchedule'])) : (!empty($m['CurrentProcessTicket']) ? self::h(phoromatic_server::ticket_id_to_name($m['CurrentProcessTicket'])) : 'a task')) . ' <small>(S' . (int)$m['BenchTaskSession'] . ', issued ' . self::h($m['BenchTaskIssuedOn']) . ')</small>';
 			}
 			$os = phoromatic_bench::os_name($m);
-			$html .= '<tr><td><a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a> <small>' . self::h($m['SystemID']) . '</small></td><td>' . ($os !== null ? self::h($os) : '&mdash;') . '</td><td>' . self::h(self::ago($m['LastCommunication'])) . '</td><td>' . self::h(self::member_state($m, $open)) . '</td>' . $base . '<td>' . $task . '</td>' .
+			$st = phoromatic_status::system(self::$aid, $m, $now);
+			$html .= '<tr><td><a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a> <small>' . self::h($m['SystemID']) . '</small></td><td>' . ($os !== null ? self::h($os) : '&mdash;') . '</td><td>' . phoromatic_ui::age($st['age_seconds'], $st['late'], $now) . '</td><td>' .
+				phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other') . ' ' . self::state_pill(self::member_state($m, $open)) . '</td>' . $base . '<td>' . $task . '</td>' .
 				($remove ? '<td><a href="?benches/' . $id . '/demote&amp;system=' . self::h($m['SystemID']) . '">Remove from bench&hellip;</a></td>' : '') . '</tr>';
 		}
-		return $html . '</table>';
+		return $html . '</tbody></table></div></section>';
 	}
 	protected static function drift_banners($bench, $open, $members)
 	{
@@ -441,12 +559,12 @@ class phoromatic_benches implements pts_webui_interface
 		$id = (int)$bench['BenchID'];
 		if($bench['RetiredOn'] !== null)
 		{
-			return '<div class="bench_banner"><h2>Retired bench</h2><p>Retired ' . self::h($bench['RetiredOn']) . ' by ' . self::h($bench['RetiredBy']) . '. Its sessions and results are kept.</p></div>';
+			return phoromatic_ui::message('info', '<strong>Retired bench</strong><p>Retired ' . self::h($bench['RetiredOn']) . ' by ' . self::h($bench['RetiredBy']) . '. Its sessions and results are kept.</p>', '', null, false);
 		}
 		if(!$open)
 		{
-			return '<div class="bench_banner" style="border: 2px solid #c00; padding: 4px 10px;"><h2 style="color: #c00;">Needs a component: tests are on hold</h2><p>No session is open, so ' . self::h($bench['Title']) . ' runs no tests.' .
-				(self::$can ? ' <a href="?benches/' . $id . '/swap">Declare the component under test&hellip;</a>' : '') . '</p></div>';
+			return phoromatic_ui::message('warn', phoromatic_ui::pill('warn', 'On hold', true) . ' <strong>Needs a component: tests are on hold</strong><p>No session is open, so ' . self::h($bench['Title']) . ' runs no tests.' .
+				(self::$can ? ' <a href="?benches/' . $id . '/swap">Declare the component under test&hellip;</a>' : '') . '</p>', '', null, false);
 		}
 		foreach($members as $m)
 		{
@@ -466,13 +584,13 @@ class phoromatic_benches implements pts_webui_interface
 					$still[] = (count($d['fields']) > 1 ? phoromatic_bench::class_name($f['key']) . ' ' : '') . ($f['detected'] !== null ? $f['detected'] : $f['baseline']);
 				}
 				$waiting = array_map(function($f) { return phoromatic_bench::class_name($f['key']); }, $d['fields']);
-				$html .= '<div class="bench_banner" style="border: 2px solid #c60; padding: 4px 10px;"><h2 style="color: #c60;">Waiting for the swap: tests are on hold</h2><p>Session S' . (int)$open['SessionID'] . ' (' . self::h($open['Label']) . ') started ' . self::h($open['StartedOn']) . '. ' . $sys . ' still reports ' . self::h(implode(', ', $still)) . '.</p><p>Power down and swap the ' . self::h(implode(' and ', $waiting)) . '; tests start by themselves once the new part is detected.' . (in_array('memory', $open['Classes'], true) ? ' Memory is told apart by its size only: a kit of the same size needs &quot;Use current hardware&quot;.' : '') .
-					($ack ? ' ' . $ack . 'Use current hardware&hellip;</a> <small>(only if detection cannot tell the two parts apart, e.g. two samples of one model)</small>' : '') . '</p></div>';
+				$html .= phoromatic_ui::message('warn', phoromatic_ui::pill('warn', 'On hold', true) . ' <strong>Waiting for the swap: tests are on hold</strong><p>Session S' . (int)$open['SessionID'] . ' (' . self::h($open['Label']) . ') started ' . self::h($open['StartedOn']) . '. ' . $sys . ' still reports ' . self::h(implode(', ', $still)) . '.</p><p>Power down and swap the ' . self::h(implode(' and ', $waiting)) . '; tests start by themselves once the new part is detected.' . (in_array('memory', $open['Classes'], true) ? ' Memory is told apart by its size only: a kit of the same size needs &quot;Use current hardware&quot;.' : '') .
+					($ack ? ' ' . $ack . 'Use current hardware&hellip;</a> <small>(only if detection cannot tell the two parts apart, e.g. two samples of one model)</small>' : '') . '</p>', '', null, false);
 			}
 			else if($d['kind'] == 'drift')
 			{
-				$html .= '<div class="bench_banner" style="border: 2px solid #c00; padding: 4px 10px;"><h2 style="color: #c00;">' . self::h(phoromatic_bench::class_names_text($open['Classes'])) . ' changed on ' . $sys . ' since this session\'s baseline: tests are on hold</h2><p>Seen ' . self::h($d['since']) . '. ' .
-					($ack ? $ack . 'Review&hellip;</a>' : 'An account administrator needs to review it.') . '</p>' . self::drift_table($d, $m, $open) . '</div>';
+				$html .= phoromatic_ui::message('error', phoromatic_ui::pill('bad', 'Drift hold', true) . ' <strong>' . self::h(phoromatic_bench::class_names_text($open['Classes'])) . ' changed on ' . $sys . ' since this session\'s baseline: tests are on hold</strong><p>Seen ' . self::h($d['since']) . '. ' .
+					($ack ? $ack . 'Review&hellip;</a>' : 'An account administrator needs to review it.') . '</p>' . self::drift_table($d, $m, $open), '', null, false);
 			}
 			else if($d['kind'] == 'notice')
 			{
@@ -481,8 +599,8 @@ class phoromatic_benches implements pts_webui_interface
 				{
 					$parts[] = self::h(phoromatic_bench::class_name($f['key'])) . ' ' . self::h($f['baseline']) . ' &rarr; ' . self::h($f['detected']);
 				}
-				$html .= '<div class="bench_banner" style="border: 2px solid #888; padding: 4px 10px;"><h2>Constant part changed on ' . $sys . '</h2><p>' . implode('; ', $parts) . ' since S' . (int)$open['SessionID'] . '\'s baseline (seen ' . self::h($d['since']) . '). Tests keep running; their results are marked &quot;constant part differed&quot;.' .
-					($ack ? ' ' . $ack . 'Update baseline and constant parts&hellip;</a> or put the old part back (the notice clears itself).' : '') . '</p></div>';
+				$html .= phoromatic_ui::message('info', phoromatic_ui::pill('info', 'Notice', true) . ' <strong>Constant part changed on ' . $sys . '</strong><p>' . implode('; ', $parts) . ' since S' . (int)$open['SessionID'] . '\'s baseline (seen ' . self::h($d['since']) . '). Tests keep running; their results are marked &quot;constant part differed&quot;.' .
+					($ack ? ' ' . $ack . 'Update baseline and constant parts&hellip;</a> or put the old part back (the notice clears itself).' : '') . '</p>', '', null, false);
 			}
 		}
 		return $html;
@@ -498,22 +616,31 @@ class phoromatic_benches implements pts_webui_interface
 		{
 			$changed[$f['key']] = !empty($f['holds']) ? 'changed: holds' : 'changed: notice';
 		}
-		$html = '<table><tr><th>Part</th><th>' . self::h($m['Title']) . ' baseline (S' . (int)$open['SessionID'] . ($base_row && $base_row['BaselineOn'] ? ', ' . self::h($base_row['BaselineOn']) : '') . ')</th><th>Detected now</th><th></th></tr>';
+		$html = '<div class="bx-table-wrap" role="region" aria-label="Baseline and detected hardware" tabindex="0"><table class="bx-table"><tr><th>Part</th><th>' . self::h($m['Title']) . ' baseline (S' . (int)$open['SessionID'] . ($base_row && $base_row['BaselineOn'] ? ', ' . self::h($base_row['BaselineOn']) : '') . ')</th><th>Detected now</th><th></th></tr>';
 		foreach(pts_hardware_summary::TRACKED as $key)
 		{
 			$html .= '<tr><td>' . self::h(phoromatic_bench::class_name($key)) . '</td><td>' . self::h(pts_hardware_summary::display_value($baseline, $key)) . '</td><td>' . self::h(pts_hardware_summary::display_value($detected, $key)) . '</td><td>' .
 				(isset($changed[$key]) ? '<strong>' . $changed[$key] . '</strong>' : 'same') . '</td></tr>';
 		}
-		return $html . '</table><p><small>Undetected values never trip anything; storage is not tracked; memory counts only beyond &plusmn;5%.</small></p>';
+		return $html . '</table></div><p><small>Undetected values never trip anything; storage is not tracked; memory counts only beyond &plusmn;5%.</small></p>';
 	}
 	protected static function bench_page($bench)
 	{
 		$id = (int)$bench['BenchID'];
+		$now = time();
 		$members = phoromatic_bench::members(self::$aid, $id);
 		$open = phoromatic_bench::open_session(self::$aid, $id);
 		$sessions = phoromatic_bench::sessions(self::$aid, $id);
-		$html = '<h1>' . self::h($bench['Title']) . ' <small>B' . $id . '</small></h1>' . self::systems_strip($bench, $members);
+		$state = $bench['RetiredOn'] !== null ? array('retired ' . $bench['RetiredOn'], false) : self::bench_state($bench, $open, $members);
+		$html = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?benches">Benches</a><span aria-current="page">' . self::h($bench['Title']) . '</span></nav>';
+		$actions = '';
+		if(self::$can && $bench['RetiredOn'] === null)
+		{
+			$actions = '<a class="bx-btn bx-btn--primary" href="?benches/' . $id . '/swap">' . ($open ? 'Swap component&hellip;' : 'Declare component&hellip;') . '</a>' . ($open ? ' <a class="bx-btn" href="?benches/' . $id . '/end">End session&hellip;</a>' : '') . ' <a class="bx-btn" href="?benches/' . $id . '/add">Add a system&hellip;</a> <a class="bx-btn" href="?benches/' . $id . '/demote">Remove a system&hellip;</a> <a class="bx-btn" href="?benches/' . $id . '/reassign">Reassign results&hellip;</a>';
+		}
+		$html .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . self::h($bench['Title']) . ' <small>B' . $id . '</small> ' . self::state_pill($state[0]) . '</h1><p class="bx-lede">' . pts_strings::plural_handler(count($members), 'system') . ($open ? ' &middot; component under test ' . self::h($open['Label']) : '') . '</p></div>' . ($actions !== '' ? '<div class="bx-actions">' . $actions . '</div>' : '') . '</div>';
 		$html .= self::drift_banners($bench, $open, $members);
+		$html .= self::systems_strip($bench, $members);
 		if($open)
 		{
 			$count = 0;
@@ -524,26 +651,24 @@ class phoromatic_benches implements pts_webui_interface
 					$count = (int)$s['TaskResults'] + (int)$s['AdhocResults'];
 				}
 			}
-			$html .= '<div class="pts_phoromatic_info_box_area"><ul><li><h1>Component under test</h1></li><li><strong style="font-size: 130%;">' . self::h($open['Label']) . '</strong> <em>' . self::h(implode(' + ', $open['Classes'])) . '</em><br />Session S' . (int)$open['SessionID'] . ' &middot; since ' . self::h($open['StartedOn']) . ' by ' . self::h($open['StartedBy']) . ' &middot; ' . pts_strings::plural_handler($count, 'result') .
-				($open['Config'] !== null ? '<br />Constant parts: ' . self::h($open['Config']) : '') . ($open['Notes'] !== null ? '<br /><em>' . nl2br(self::h($open['Notes'])) . '</em>' : '') . '</li></ul></div>';
-		}
-		if(self::$can && $bench['RetiredOn'] === null)
-		{
-			$html .= '<p><a href="?benches/' . $id . '/swap">' . ($open ? 'Swap component&hellip;' : 'Declare component&hellip;') . '</a>' . ($open ? ' &middot; <a href="?benches/' . $id . '/end">End session&hellip;</a>' : '') . ' &middot; <a href="?benches/' . $id . '/add">Add a system&hellip;</a> &middot; <a href="?benches/' . $id . '/demote">Remove a system&hellip;</a> &middot; <a href="?benches/' . $id . '/reassign">Reassign results&hellip;</a></p>';
+			$html .= '<section class="bx-card" aria-labelledby="cut-h"><div class="bx-card__head"><h2 class="bx-h2" id="cut-h">Component under test</h2></div><p><strong class="bx-big">' . self::h($open['Label']) . '</strong> <em>' . self::h(implode(' + ', $open['Classes'])) . '</em></p><p class="bx-muted-line">Session S' . (int)$open['SessionID'] . ' &middot; since ' . self::h($open['StartedOn']) . ' by ' . self::h($open['StartedBy']) . ' &middot; ' . pts_strings::plural_handler($count, 'result') .
+				($open['Config'] !== null ? '<br />Constant parts: ' . self::h($open['Config']) : '') . ($open['Notes'] !== null ? '<br /><em>' . nl2br(self::h($open['Notes'])) . '</em>' : '') . '</p></section>';
 		}
 
-		$html .= '<h2>Session history</h2><table style="width: 100%;"><tr><th>Session</th><th>Component</th><th>Class</th><th>Started</th><th>Ended</th><th>Results</th></tr>';
+		$rows = '';
 		foreach($sessions as $s)
 		{
 			$ended = $s['EndedOn'] === null ? 'open' : self::h(substr($s['EndedOn'], 0, 16)) . ' <small>(' . self::h($s['EndReason']) . ')</small>';
 			$results = (int)$s['TaskResults'] . ($s['AdhocResults'] > 0 ? ' + ' . (int)$s['AdhocResults'] . ' ad-hoc' : '');
-			$html .= '<tr><td>S' . (int)$s['SessionID'] . '</td><td>' . self::h($s['Label']) . '</td><td>' . self::h(implode(' + ', $s['Classes'])) . '</td><td>' . self::h(substr($s['StartedOn'], 0, 16)) . '</td><td>' . $ended . '</td><td>' .
+			$rows .= '<tr><td>S' . (int)$s['SessionID'] . '</td><td>' . self::h($s['Label']) . '</td><td>' . self::h(implode(' + ', $s['Classes'])) . '</td><td>' . self::h(substr($s['StartedOn'], 0, 16)) . '</td><td>' . $ended . '</td><td>' .
 				($s['TaskResults'] + $s['AdhocResults'] > 0 ? '<a href="?benches/' . $id . '/session/' . (int)$s['SessionID'] . '">' . $results . '</a>' : $results) . '</td></tr>';
 		}
-		$html .= '</table>';
+		$html .= '<section class="bx-card bx-card--flush" aria-labelledby="sh-h"><div class="bx-card__head"><h2 class="bx-h2" id="sh-h">Session history</h2></div><div class="bx-table-wrap" role="region" aria-labelledby="sh-h" tabindex="0"><table class="bx-table"><thead><tr><th>Session</th><th>Component</th><th>Class</th><th>Started</th><th>Ended</th><th>Results</th></tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
 
-		$html .= self::tickets_box($bench, $open);
-		$html .= self::tokens_box($bench, $members);
+		$tickets = self::tickets_box($bench, $open);
+		$html .= $tickets === '' ? '' : '<section class="bx-card bx-card--flush">' . $tickets . '</section>';
+		$tokens = self::tokens_box($bench, $members);
+		$html .= $tokens === '' ? '' : '<section class="bx-card">' . $tokens . '</section>';
 
 		// Latest result per component for each schedule the bench ran
 		foreach(phoromatic_result_access::bench_schedules(self::$aid, $id) as $schedule_id => $title)
@@ -553,7 +678,7 @@ class phoromatic_benches implements pts_webui_interface
 			{
 				continue;
 			}
-			$html .= '<h2>Latest result per component &middot; ' . self::h($title) . '</h2>' . self::compare_table($rows, false);
+			$html .= '<section class="bx-card bx-card--flush"><h2 class="bx-h2 bx-pad">Latest result per component &middot; ' . self::h($title) . '</h2>' . self::compare_table($rows, false) . '</section>';
 		}
 		return $html;
 	}
@@ -568,7 +693,7 @@ class phoromatic_benches implements pts_webui_interface
 		}
 		$form_id = 'cmp' . substr(md5(serialize(array_keys($rows)) . mt_rand()), 0, 6);
 		$html = '<form id="' . $form_id . '" onsubmit="var ids = []; var boxes = this.querySelectorAll(\'input[name=bench_compare]:checked\'); for(var i = 0; i < boxes.length; i++) { ids.push(boxes[i].value); } if(ids.length) { window.location.href = \'?result/\' + ids.join(\',\'); } return false;">';
-		$html .= '<table style="width: 100%;"><tr><th></th><th>Component</th>' . ($show_bench ? '<th>Bench</th>' : '') . ($show_system ? '<th>System</th>' : '') . '<th>Session</th><th>Uploaded</th><th>Result</th><th>Note</th></tr>';
+		$html .= '<div class="bx-table-wrap" role="region" aria-label="Results by component" tabindex="0"><table class="bx-table"><thead><tr><th></th><th>Component</th>' . ($show_bench ? '<th>Bench</th>' : '') . ($show_system ? '<th>System</th>' : '') . '<th>Session</th><th>Uploaded</th><th>Result</th><th>Note</th></tr></thead><tbody>';
 		foreach($rows as $r)
 		{
 			$note = array();
@@ -584,7 +709,7 @@ class phoromatic_benches implements pts_webui_interface
 			$html .= '<tr><td><input type="checkbox" name="bench_compare" value="' . self::h($r['PPRID']) . '" /></td><td>' . self::h($r['Label']) . '</td>' . ($show_bench ? '<td>B' . (int)$r['BenchID'] . ' ' . self::h($r['BenchTitle']) . '</td>' : '') .
 				($show_system ? '<td>' . self::h($r['SystemTitle']) . '</td>' : '') . '<td>S' . (int)$r['SessionID'] . '</td><td>' . self::h(substr($r['UploadTime'], 0, 16)) . '</td><td><a href="?result/' . self::h($r['PPRID']) . '">' . self::h($r['Title']) . '</a></td><td>' . self::h(implode(', ', $note)) . '</td></tr>';
 		}
-		return $html . '</table><p><input type="submit" value="Compare selected" /> <small>Opens the normal result viewer, runs labelled by component.</small></p></form>';
+		return $html . '</tbody></table></div><p class="bx-pad"><input type="submit" value="Compare selected" class="bx-btn" /> <small>Opens the normal result viewer, runs labelled by component.</small></p></form>';
 	}
 	protected static function session_page($bench, $session_id)
 	{
@@ -666,11 +791,11 @@ class phoromatic_benches implements pts_webui_interface
 		$session = $open ? 'S' . (int)$open['SessionID'] : 'the session';
 		if($mode == 'free')
 		{
-			return array('<div class="bench_banner" style="border: 2px solid #888; padding: 4px 10px;"><h3>A task was issued but the bench has set it aside</h3><p>The bench reports that it is idling since the task was issued (a crash, a failed upload or a restart), so the change can go ahead. Should a late result of that task still arrive, it is filed under the session it was issued for.</p><table>' . $rows . '</table></div>', $mode);
+			return array(phoromatic_ui::message('info', '<strong>A task was issued but the bench has set it aside</strong><p>The bench reports that it is idling since the task was issued (a crash, a failed upload or a restart), so the change can go ahead. Should a late result of that task still arrive, it is filed under the session it was issued for.</p><table>' . $rows . '</table>', '', null, false), $mode);
 		}
-		$html = '<div class="bench_banner" style="border: 2px solid #c00; padding: 4px 10px;"><h2 style="color: #c00;">Not now: ' . self::h($bench['Title']) . ' has a task outstanding</h2><p>Ending ' . $session . ' now could file a run that is still going under the wrong component. Wait until the run finishes and uploads its result; this then unlocks.</p><table>' . $rows . '</table><p>To stop the run, use Halt Testing on the system page.</p>';
+		$html = '<strong>Not now: ' . self::h($bench['Title']) . ' has a task outstanding</strong><p>Ending ' . $session . ' now could file a run that is still going under the wrong component. Wait until the run finishes and uploads its result; this then unlocks.</p><table>' . $rows . '</table><p>To stop the run, use Halt Testing on the system page.</p>';
 		$html .= '<h3>Force (only when the bench is off)</h3><p>Unlocks when the bench has not checked in for 2 hours. A late upload from the outstanding task still goes to the session it was issued for.</p>';
-		return array($html . '</div>', $mode);
+		return array(phoromatic_ui::message('error', $html, '', null, false), $mode);
 	}
 	protected static function session_change_page($bench, $what)
 	{
@@ -678,7 +803,7 @@ class phoromatic_benches implements pts_webui_interface
 		$open = phoromatic_bench::open_session(self::$aid, $id);
 		$members = phoromatic_bench::members(self::$aid, $id);
 		$titles = array('swap' => ($open ? 'Swap component on ' : 'Declare component on ') . $bench['Title'], 'end' => 'End the session on ' . $bench['Title'], 'demote' => 'Remove a system from ' . $bench['Title']);
-		$html = '<h1>' . self::h($titles[$what]) . '</h1>' . self::systems_strip($bench, $members);
+		$html = '<h1 class="bx-title">' . self::h($titles[$what]) . '</h1>' . self::systems_strip($bench, $members);
 		if(!self::$can)
 		{
 			return $html . '<p>Only account administrators (levels 1 and 2) can do this.</p>';
@@ -714,18 +839,18 @@ class phoromatic_benches implements pts_webui_interface
 		$ending = $open ? '<p><strong>Ending:</strong> S' . (int)$open['SessionID'] . ' &middot; ' . self::h($open['Label']) . ' (' . self::h(implode(' + ', $open['Classes'])) . ') &middot; since ' . self::h($open['StartedOn']) . ' &middot; ' . pts_strings::plural_handler(isset($counts[$open['SessionID']]) ? $counts[$open['SessionID']] : 0, 'result') . ' stay with it</p>' : '';
 		if($what == 'end')
 		{
-			return $html . $ending . self::form_open('benches/' . $id, 'end') . $force_field . '<p>The bench then runs no tests until a new component is declared.</p><p><input type="submit" value="End S' . (int)$open['SessionID'] . '" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
+			return $html . '<section class="bx-confirm" aria-labelledby="c-h"><h2 class="bx-h2" id="c-h">End S' . (int)$open['SessionID'] . '?</h2>' . $ending . phoromatic_ui::message('warn', 'The bench then runs no tests until a new component is declared.', '', null, false) . self::form_open('benches/' . $id, 'end') . $force_field . '<div class="bx-actions"><input type="submit" value="End S' . (int)$open['SessionID'] . '" class="bx-btn bx-btn--danger" /> <a class="bx-btn" href="?benches/' . $id . '">Cancel</a></div></form></section>';
 		}
 		if($what == 'demote')
 		{
-			$html .= '<p>The system becomes an ordinary system again and keeps its results. The bench and its open session stay while it has another system; when its last system leaves, ' . ($open ? 'S' . (int)$open['SessionID'] . ' ends and ' : '') . 'the bench retires. Its sessions, components and result labels stay.</p>';
-			$html .= self::form_open('benches/' . $id, 'demote') . $force_field . '<p>System: <select name="system_id">';
+			$html .= '<section class="bx-confirm" aria-labelledby="c-h"><h2 class="bx-h2" id="c-h">Remove a system from this bench?</h2>' . phoromatic_ui::message('warn', 'The system becomes an ordinary system again and keeps its results. The bench and its open session stay while it has another system; when its last system leaves, ' . ($open ? 'S' . (int)$open['SessionID'] . ' ends and ' : '') . 'the bench retires. Its sessions, components and result labels stay.', '', null, false);
+			$html .= self::form_open('benches/' . $id, 'demote') . $force_field . '<div class="bx-field"><label for="f-sys">System</label><select name="system_id" id="f-sys">';
 			$selected = isset($_GET['system']) && is_string($_GET['system']) ? $_GET['system'] : null;
 			foreach($members as $m)
 			{
 				$html .= '<option value="' . self::h($m['SystemID']) . '"' . ($m['SystemID'] === $selected ? ' selected="selected"' : '') . '>' . self::h($m['Title']) . ' (' . self::h($m['SystemID']) . ')</option>';
 			}
-			return $html . '</select></p><p><input type="submit" value="Remove from bench" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
+			return $html . '</select></div><div class="bx-actions"><input type="submit" value="Remove from bench" class="bx-btn bx-btn--danger" /> <a class="bx-btn" href="?benches/' . $id . '">Cancel</a></div></form></section>';
 		}
 
 		// swap: prefilled from a system's detected hardware (the drift page links here with &prefill=<SystemID>)
@@ -794,26 +919,26 @@ class phoromatic_benches implements pts_webui_interface
 			return '';
 		}
 		$id = (int)$bench['BenchID'];
-		$html = '<h2>Bench tokens</h2><p>A bench token lets <code>bench-swap</code> and <code>bench-end</code> run on the bench itself (after <code>bench-login</code>). It acts only on this bench, and only from the system it is bound to if it is bound to one. It is revoked automatically when the bench retires or its system leaves the bench or is deleted.</p>';
+		$html = '<h2 class="bx-h2">Bench tokens</h2><p>A bench token lets <code>bench-swap</code> and <code>bench-end</code> run on the bench itself (after <code>bench-login</code>). It acts only on this bench, and only from the system it is bound to if it is bound to one. It is revoked automatically when the bench retires or its system leaves the bench or is deleted.</p>';
 		$rows = '';
 		foreach(phoromatic_bench_token::tokens(self::$aid, $id) as $t)
 		{
 			$rows .= '<tr><td>BT' . (int)$t['TokenID'] . '</td><td>' . self::h($t['Label']) . '</td><td>' . ($t['SystemID'] === null ? 'any system' : self::h($t['SystemID'])) . '</td><td>' . self::h(substr($t['CreatedOn'], 0, 16)) . ' by ' . self::h($t['CreatedBy']) . '</td><td>' .
 				($t['LastUsedOn'] !== null ? self::h($t['LastUsedOn']) . ' &middot; ' . self::h($t['LastUsedIP']) . ' &middot; ' . self::h($t['LastUsedSystem']) : 'never') . '</td><td>' .
-				($t['RevokedOn'] !== null ? 'revoked ' . self::h(substr($t['RevokedOn'], 0, 16)) . ' (' . self::h($t['RevokeReason']) . ')' : self::form_open('benches/' . $id, 'token_revoke', ' style="display: inline;"') . '<input type="hidden" name="token_id" value="' . (int)$t['TokenID'] . '" /><input type="submit" value="Revoke" onclick="return confirm(\'Revoke this bench token? The bench can no longer use it.\');" /></form>') . '</td></tr>';
+				($t['RevokedOn'] !== null ? 'revoked ' . self::h(substr($t['RevokedOn'], 0, 16)) . ' (' . self::h($t['RevokeReason']) . ')' : self::form_open('benches/' . $id, 'token_revoke', ' class="bx-form-inline"') . '<input type="hidden" name="token_id" value="' . (int)$t['TokenID'] . '" /><input type="submit" value="Revoke" class="bx-btn" onclick="return confirm(\'Revoke this bench token? The bench can no longer use it.\');" /></form>') . '</td></tr>';
 		}
 		if($rows !== '')
 		{
-			$html .= '<table class="bench_tokens" style="width: 100%;"><tr><th>Token</th><th>Label</th><th>Bound to</th><th>Created</th><th>Last used</th><th></th></tr>' . $rows . '</table>';
+			$html .= '<div class="bx-table-wrap" role="region" aria-label="Bench tokens" tabindex="0"><table class="bx-table bench_tokens"><thead><tr><th>Token</th><th>Label</th><th>Bound to</th><th>Created</th><th>Last used</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>';
 		}
 		if($bench['RetiredOn'] === null)
 		{
-			$html .= self::form_open('benches/' . $id, 'token_create') . '<p>Label <input type="text" name="label" maxlength="64" style="width: 250px;" /> for <select name="system_id"><option value="any">any system of this bench</option>';
+			$html .= self::form_open('benches/' . $id, 'token_create') . '<p>Label <input type="text" name="label" maxlength="64" /> for <select name="system_id"><option value="any">any system of this bench</option>';
 			foreach($members as $m)
 			{
 				$html .= '<option value="' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . ' only</option>';
 			}
-			$html .= '</select> <input type="submit" value="Create bench token" /></p></form>';
+			$html .= '</select> <input type="submit" value="Create bench token" class="bx-btn" /></p></form>';
 		}
 		return $html;
 	}
@@ -827,7 +952,7 @@ class phoromatic_benches implements pts_webui_interface
 			return '';
 		}
 		$hold = phoromatic_bench::class_hold(self::$aid, $bench['BenchID']);
-		$html = '<h2>Tickets</h2><table class="bench_tickets" style="width: 100%;"><tr><th>Ticket</th><th>Issued</th><th>' . ($open ? 'Ran in S' . (int)$open['SessionID'] : 'Ran') . '</th><th></th></tr>';
+		$html = '<h2 class="bx-h2 bx-pad" id="tk-h">Tickets</h2><div class="bx-table-wrap" role="region" aria-labelledby="tk-h" tabindex="0"><table class="bx-table bench_tickets"><thead><tr><th>Ticket</th><th>Issued</th><th>' . ($open ? 'Ran in S' . (int)$open['SessionID'] : 'Ran') . '</th><th></th></tr></thead><tbody>';
 		foreach($tickets as $t)
 		{
 			$ran = array();
@@ -858,11 +983,11 @@ class phoromatic_benches implements pts_webui_interface
 			}
 			else if(self::$can)
 			{
-				$button = self::form_open('benches/' . (int)$bench['BenchID'], 'ticket_rerun', ' style="display: inline;"') . '<input type="hidden" name="ticket_id" value="' . (int)$t['TicketID'] . '" /><input type="submit" value="Run again on the current component" /></form>';
+				$button = self::form_open('benches/' . (int)$bench['BenchID'], 'ticket_rerun', ' class="bx-form-inline"') . '<input type="hidden" name="ticket_id" value="' . (int)$t['TicketID'] . '" /><input type="submit" value="Run again on the current component" class="bx-btn" /></form>';
 			}
 			$html .= '<tr><td><a href="?benchmark/' . (int)$t['TicketID'] . '">' . self::h($t['Title']) . '</a></td><td>' . self::h(date('Y-m-d H:i', (int)$t['TicketIssueTime'])) . '</td><td>' . implode('; ', $ran) . '</td><td>' . $button . '</td></tr>';
 		}
-		return $html . '</table>';
+		return $html . '</tbody></table></div>';
 	}
 	protected static function target_options($bench, $selected = null)
 	{

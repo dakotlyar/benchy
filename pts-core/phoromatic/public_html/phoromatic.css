@@ -1951,3 +1951,8 @@ details.bx-details[open] > summary { margin-bottom: 8px; }
 .bx-center { text-align: center; }
 .bx-error { color: var(--ph-bad-ink); }
 .bx-card > hr:first-child { display: none; }
+.bx-pad { padding: 14px 18px 4px; margin: 0; }
+.bx-card--flush > p.bx-pad { padding: 10px 18px 14px; }
+.bx-big { font-size: 1.25em; }
+.bx-msg__body > p { margin: 6px 0 0; }
+.bx-msg__body table { margin: 8px 0 0; }
