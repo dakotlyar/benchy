@@ -233,7 +233,7 @@ class LintsFailWhereTheyShould(unittest.TestCase):
         self.assertFails('lint_gates', r'queries over phoromatic_systems but \d+ use phoromatic_tenant::active_clause')
 
     def test_gates_a_token_in_a_link_fails(self):
-        self.edit('pts-core/phoromatic/pages/phoromatic_local_suites.php', lambda s: s.replace("phoromatic_post_button('?local_suites/delete/' . $id, 'Delete Suite')", "'<a href=\"?local_suites/delete/' . $id . '&token_submit=' . $_SESSION['Token'] . '\">Delete Suite</a>'"))
+        self.edit('pts-core/phoromatic/pages/phoromatic_local_suites.php', lambda s: s.replace("phoromatic_post_button($action, 'Delete Suite')", "'<a href=\"' . $action . '&token_submit=' . $_SESSION['Token'] . '\">Delete Suite</a>'"))
         self.assertFails('lint_gates', r'phoromatic_local_suites.php:\d+ a link with the CSRF token in the address')
 
     def test_gates_the_folder_test_for_an_account_must_not_come_back(self):
