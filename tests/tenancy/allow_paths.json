@@ -103,6 +103,10 @@
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
   "snippet": "phoromatic_server::phoromatic_account_result_path($row['AccountID'], $row['UploadID']) . 'composite.xml'"
  },
+ "pts-core/phoromatic/pages/phoromatic_result.php::phoromatic_account_result_path::0d0087ef8f": {
+  "reason": "$local_row is one of the rows the page read with the signed-in account's AccountID in the WHERE (the other account's result is not found), and UploadID is an id the server made; nothing from the request goes into the path",
+  "snippet": "phoromatic_server::phoromatic_account_result_path($local_row['AccountID'], $local_row['UploadID']) . 'native-events.jsonl'"
+ },
  "pts-core/phoromatic/pages/phoromatic_results.php::phoromatic_account_result_path::9798007b86": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
   "snippet": "phoromatic_server::phoromatic_account_result_path($_SESSION['AccountID'], $row['UploadID']), null, true"
