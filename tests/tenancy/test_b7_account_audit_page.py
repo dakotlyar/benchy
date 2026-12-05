@@ -1,6 +1,6 @@
 """B7 W6c: the account audit page (?account_audit), driven over HTTP on the two-account scratch server. Test only; written to be read.
 
-WHAT IT PROVES (design D8, Kallus K1 and K2):
+WHAT IT PROVES (design D8, security notes K1 and K2):
   1. Scoping.   An account administrator sees the rows of their own account and nothing else: no row of another account, no row with AccountID = ''.
   2. K1.        A source IP is printed only when it is the account's own business (an agent, a machine, a user of the account). The IP of a root row,
                 of a server-console member action and of a SERVER_WIDE setting change is NOT printed; the page says "in the server audit" in its place.
@@ -319,7 +319,7 @@ class TestServerAdminSwitchedIn(AuditBase):
 
 
 class TestLevelChangeTakesEffectInTheSameSession(AuditBase):
-    """The gate re-reads the membership on every request (Kallus): an administrator who is demoted, or taken out of the account, through the real
+    """The gate re-reads the membership on every request: an administrator who is demoted, or taken out of the account, through the real
     pages while their browser stays logged in is refused on the very next GET, with no rows and no addresses. No raw SQL changes a level here."""
     REFUSAL = 'This page is for account administrators.'
 

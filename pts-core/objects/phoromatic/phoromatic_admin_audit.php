@@ -206,7 +206,7 @@ class phoromatic_admin_audit
 	}
 	public static function ip_visible_on_account_page($row)
 	{
-		// The render-time rule (Kallus K1): an operator's address must not reach a tenant admin. False for root rows, the operator member actions
+		// The render-time rule (K1): an operator's address must not reach a tenant admin. False for root rows, the operator member actions
 		// and server-wide setting changes (those IPs stay on the server audit); true for everything else.
 		$row = is_array($row) ? $row : array();
 		$actor_type = isset($row['ActorType']) ? $row['ActorType'] : '';
