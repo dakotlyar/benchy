@@ -713,11 +713,11 @@ class TestDashboardEscaping(WebBase):
         sql_exec("UPDATE phoromatic_systems SET CurrentTask='&lt;b&gt;%s &amp; done', LastIP='<i>%s-ip</i>' WHERE MachineSelfID='%s'" % (tag, tag, stored_escaped))
         sql_exec("UPDATE phoromatic_systems SET CurrentTask='<u>%s-raw</u>' WHERE MachineSelfID='%s'" % (tag, raw))
         page = self.admin.get('/?dashboard')[2]
-        self.assertIn('<h2>&lt;b&gt;%s &amp; done</h2>' % tag, page)
+        self.assertIn('<p class="bx-tile__task">&lt;b&gt;%s &amp; done</p>' % tag, page)
         self.assertNotIn('&amp;lt;b', page)
         self.assertNotIn('&amp;amp; done', page)
-        self.assertIn('<h2>&lt;i&gt;%s-ip&lt;/i&gt;</h2>' % tag, page)
-        self.assertIn('<h2>&lt;u&gt;%s-raw&lt;/u&gt;</h2>' % tag, page)
+        self.assertIn('<span class="bx-mono">&lt;i&gt;%s-ip&lt;/i&gt;</span>' % tag, page)
+        self.assertIn('<p class="bx-tile__task">&lt;u&gt;%s-raw&lt;/u&gt;</p>' % tag, page)
         self.assertNotIn('<u>%s-raw</u>' % tag, page)
         self.assertNotIn('<i>%s-ip</i>' % tag, page)
         # the same rule on the other pages that print a system's task

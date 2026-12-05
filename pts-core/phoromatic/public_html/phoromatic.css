@@ -1884,7 +1884,7 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 .bx-tile__title { margin: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bx-tile__title a { color: var(--ph-text); }
 .bx-tile__pills { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0; }
-.bx-tile h2 { margin: 6px 0 0; font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
+.bx-tile__task { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .bx-tile__link, .bx-tile__note, .bx-tile__foot { margin: 4px 0 0; font-size: 12px; color: var(--ph-text-muted); }
-.bx-tile > h2:last-child { font-family: var(--ph-mono); font-size: 12px; color: var(--ph-text-muted); }
+.bx-tile__ip { margin: 4px 0 0; font-size: 12px; color: var(--ph-text-muted); }
 .bx-tile--bad { border-color: var(--ph-bad-edge); }

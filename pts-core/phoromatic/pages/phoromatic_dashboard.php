@@ -78,8 +78,7 @@ class phoromatic_dashboard implements pts_webui_interface
 				$working = $st['state'] === 'running';
 				$out .= '<article class="bx-tile bx-tile--' . $st['tone'] . '"><div class="bx-tile__head"><h2 class="bx-tile__title"><a href="?systems/' . $id . '">' . phoromatic_ui::h($t['title']) . '</a></h2>' . phoromatic_ui::age($t['age_seconds'], $t['late'], $now) . '</div>';
 				$out .= '<div class="bx-tile__pills">' . $pills . '</div>';
-				// the task and the address are headings on purpose-built markup the escaping tests read: styled as plain tile text
-				$out .= '<h2>' . phoromatic_task_html($t['doing']) . '</h2>';
+				$out .= '<p class="bx-tile__task">' . phoromatic_task_html($t['doing']) . '</p>';
 				if($t['schedule'] !== null)
 				{
 					$out .= '<p class="bx-tile__link"><a href="/?schedules/' . (int)$t['schedule']['id'] . '">' . phoromatic_task_html($t['schedule']['name']) . '</a></p>';
@@ -100,7 +99,7 @@ class phoromatic_dashboard implements pts_webui_interface
 				$out .= '<p class="bx-tile__foot"><span class="bx-mono">' . phoromatic_ui::h($t['engine']) . '</span></p>';
 				if($ip !== '')
 				{
-					$out .= '<h2>' . phoromatic_ui::h($ip) . '</h2>';
+					$out .= '<p class="bx-tile__ip"><span class="bx-mono">' . phoromatic_ui::h($ip) . '</span></p>';
 				}
 				$out .= '</article>';
 			}
