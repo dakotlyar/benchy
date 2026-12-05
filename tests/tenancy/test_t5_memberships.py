@@ -86,7 +86,10 @@ class T5(Console):
 
     def own_page(self, aid):
         """A page of the account that shows its own canary text (the systems list does not show the seeded title)."""
-        return '/?systems/%s' % self.st['T1' if aid == self.t1 else 'T2']['system']
+        if aid == self.t1:
+            # t2 deletes the T1SYS row, and the systems page no longer draws a stub with its results: use a result page
+            return '/?result/TN1PPRA'
+        return '/?systems/%s' % self.st['T2']['system']
 
     def mails(self):
         return tn.srv_sh('cat /tmp/tn-mail.log 2>/dev/null')
