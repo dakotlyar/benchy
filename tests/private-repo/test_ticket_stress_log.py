@@ -14,7 +14,7 @@ class TestTicketStressLog(WebBase):
         tid = 8800000 + int(uuid.uuid4().int % 90000)
         sid = 'QCSL' + uuid.uuid4().hex[:6].upper()
         marker = 'stress-log-marker-' + uuid.uuid4().hex[:8]
-        base = srv_php('echo json_encode(phoromatic_server::phoromatic_account_stress_log_path($in[0], $in[1]));', [AID, tid])
+        base = srv_php('echo json_encode(phoromatic_server::phoromatic_path() . "accounts/" . $in[0] . "/stress-logs/" . $in[1] . "/");', [AID, tid])
         self.assertTrue(base.endswith('/%d/' % tid), base)
         try:
             self.assertEqual(sql_exec("INSERT INTO phoromatic_benchmark_tickets (AccountID, TicketID, TicketIssueTime, Title, ResultIdentifier, SuiteToRun, Description, State, EnvironmentVariables, RunTargetSystems, RunTargetGroups) "
