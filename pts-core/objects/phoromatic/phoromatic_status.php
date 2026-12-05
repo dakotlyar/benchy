@@ -177,11 +177,11 @@ class phoromatic_status
 		return array('state' => $state, 'tone' => $tone, 'label' => $label, 'card' => self::card_of($state, $attention_flag), 'age_seconds' => $age, 'late' => $late, 'flags' => $flags);
 	}
 	// Every approved or waiting system of the account (State >= 0, not deleted) with its status, attention first, then newest check-in first:
-	// a list of array('row' => the phoromatic_systems row plus CandidateTitle, 'status' => system()'s result)
+	// a list of array('row' => the phoromatic_systems row plus CandidateTitle and CandidateLastCommunication, 'status' => system()'s result)
 	public static function classify_all($account_id, $now = null)
 	{
 		$now = $now === null ? time() : (int)$now;
-		$stmt = phoromatic_server::$db->prepare('SELECT s.*, (SELECT c.Title FROM phoromatic_systems c WHERE c.AccountID = s.AccountID AND c.SystemID = s.AdoptionCandidate AND c.DeletedOn IS NULL) AS CandidateTitle FROM phoromatic_systems s WHERE s.AccountID = :a AND s.State >= 0 AND s.DeletedOn IS NULL ORDER BY s.LastCommunication DESC');
+		$stmt = phoromatic_server::$db->prepare('SELECT s.*, (SELECT c.Title FROM phoromatic_systems c WHERE c.AccountID = s.AccountID AND c.SystemID = s.AdoptionCandidate AND c.DeletedOn IS NULL) AS CandidateTitle, (SELECT c.LastCommunication FROM phoromatic_systems c WHERE c.AccountID = s.AccountID AND c.SystemID = s.AdoptionCandidate AND c.DeletedOn IS NULL) AS CandidateLastCommunication FROM phoromatic_systems s WHERE s.AccountID = :a AND s.State >= 0 AND s.DeletedOn IS NULL ORDER BY s.LastCommunication DESC');
 		$stmt->bindValue(':a', $account_id);
 		$result = $stmt->execute();
 		$items = array();
