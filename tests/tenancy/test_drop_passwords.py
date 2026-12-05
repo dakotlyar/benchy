@@ -266,7 +266,7 @@ class Notice(Drop):
         tn.srv_sh('mkdir -p %s && touch %s' % (folder, ' '.join(planted + [later])))
         self.assertEqual(self.count(), base + 2)
         page = self.sa.get('/?server_settings')[2]
-        self.assertIn('color: #b00020', page)
+        self.assertRegex(page, r'(?s)bx-msg--warn(?:(?!bx-msg ).)*?older database cop')   # the warning notice carries it
         self.assertIn('you will not go back to 0.9.15 or older.', page)
         tn.srv_sh('rm -f ' + ' '.join(planted[:1]))
         self.assertEqual(self.count(), base + 1)
