@@ -114,7 +114,7 @@ class phoromatic_main implements pts_webui_interface
 		{
 			$actions = '<div class="bx-actions">' . ($empty ? '' : '<a class="bx-btn" href="?benchmark">Run a benchmark</a>') . '<a class="bx-btn bx-btn--primary" href="?schedules">New schedule</a></div>';
 		}
-		$lede = $empty ? 'Welcome to ' . phoromatic_ui::h($group_name) . '. Nothing has checked in yet.' : 'What your systems are doing right now. <time datetime="' . date('Y-m-d\TH:i:s', $now) . '">As of ' . date('H:i', $now) . '</time>.';
+		$lede = $empty ? 'Welcome' . ($group_name ? ' to ' . phoromatic_ui::h($group_name) : '') . '. Nothing has checked in yet.' : 'What your systems are doing right now. <time datetime="' . date('Y-m-d\TH:i:s', $now) . '">As of ' . date('H:i', $now) . '</time>.';
 		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">Main</h1><p class="bx-lede" id="bx-lede">' . $lede . '</p></div>' . $actions . '</div>';
 		$out .= '<p class="bx-refresh" id="bx-refresh-opt" hidden="hidden"><label class="bx-check"><input type="checkbox" id="bx-refresh" data-page="main" data-default="off" /> Auto-refresh every 60 s</label></p>';
 
