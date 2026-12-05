@@ -92,7 +92,7 @@ class phoromatic_server_policy
 				<p class="bx-opt"><label class="bx-check"><input type="radio" name="tenant_auto_approve" value="allowed"' . ($auto_forbidden ? '' : ' checked="checked"') . ' /> Each account decides</label></p>
 				<p>Choosing &quot;waits for approval&quot; also switches off every account\'s own auto-approve. Systems enrolled with a code are always approved.</p>
 				<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p>
-				</form></section>
+				</section></form>
 				<section class="bx-card" aria-labelledby="sv-oab"><form name="client_phone_home_form" id="client_phone_home_form" action="?' . $action . '" method="post">' . write_token_in_form() . '
 <h2 id="sv-oab">Contact with OpenBenchmarking.org</h2>' . $message . '
 				<p class="bx-opt"><label class="bx-check"><input type="radio" name="client_phone_home" value="forbidden"' . ($forbidden ? ' checked="checked"' : '') . ' /> Clients never contact OpenBenchmarking.org (default)</label></p>

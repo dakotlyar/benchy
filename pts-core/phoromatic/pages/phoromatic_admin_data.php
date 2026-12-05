@@ -147,7 +147,7 @@ class phoromatic_admin_data implements pts_webui_interface
 						$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_schedules_triggers WHERE AccountID = :account_id AND ScheduleID = :schedule_id AND Trigger = :trigger');
 						$stmt->bindValue(':account_id', $PATH[2]);
 						$stmt->bindValue(':schedule_id', $PATH[3]);
-						$stmt->bindValue(':trigger', $PATH[4]);
+						$stmt->bindValue(':trigger', rawurldecode((string)$PATH[4]));   // (the link carries it rawurlencoded; PHP leaves the request path as it came)
 						$result = $stmt->execute();
 					}
 					break;
@@ -209,7 +209,7 @@ class phoromatic_admin_data implements pts_webui_interface
 		$result = $stmt->execute();
 		while($row = $result->fetchArray())
 		{
-			$rows[] = '<tr><td>' . $h($row['Trigger']) . '</td><td>' . $h($row['TriggeredOn']) . '</td><td>' . $account_name($row['AccountID']) . '</td><td>' . $remove('trigger/' . $h($row['AccountID']) . '/' . $h($row['ScheduleID']) . '/' . $h((string)$row['Trigger']), 'Permanently remove this trigger?') . '</td></tr>';
+			$rows[] = '<tr><td>' . $h($row['Trigger']) . '</td><td>' . $h($row['TriggeredOn']) . '</td><td>' . $account_name($row['AccountID']) . '</td><td>' . $remove('trigger/' . $h($row['AccountID']) . '/' . $h($row['ScheduleID']) . '/' . rawurlencode((string)$row['Trigger']), 'Permanently remove this trigger?') . '</td></tr>';
 		}
 		$main .= $card('ad-trig', 'Schedule Triggers', array('Trigger', 'Triggered', 'Account', ''), $rows, 'No Triggers Found');
 

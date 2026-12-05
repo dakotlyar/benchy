@@ -90,7 +90,7 @@ class phoromatic_settings implements pts_webui_interface
 			$account_row = $stmt->execute()->fetchArray();
 			$account_name = $account_row && trim((string)$account_row['GroupName']) != '' ? $account_row['GroupName'] : 'this account';
 
-			$main = '<div class="bx-pagehead"><div><h1>Settings: ' . $h($account_name) . '</h1><p class="bx-lede">Your own notifications come first, then the options that apply to everyone in this account. Server-wide options live on a separate page for server administrators.</p></div></div>' . $form_rejected . '<!--AUDIT_NOTICES-->';
+			$main = '<div class="bx-pagehead"><div><h1 class="bx-title">Settings: ' . $h($account_name) . '</h1><p class="bx-lede">Your own notifications come first, then the options that apply to everyone in this account. Server-wide options live on a separate page for server administrators.</p></div></div>' . $form_rejected . '<!--AUDIT_NOTICES-->';
 
 			// ---- Your notifications (this user's own row, every level)
 			$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_user_settings WHERE AccountID = :account_id AND UserID = :user_id');
