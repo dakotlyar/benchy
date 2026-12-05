@@ -247,7 +247,7 @@ class TestNativeTestsBox(Pages):
         post(self.admin, self.path, {'native_test_add': 'benchy/stream', 'opt[threads]': '8'})
         self.assertEqual(len(sql("SELECT * FROM phoromatic_schedules_native_tests WHERE ScheduleID=%d" % self.sched)), 2)
         # refusals: unknown test, a value that is not a choice, no token, a viewer-level user
-        self.assertIn('None of the systems this schedule runs on has reported that test', post(self.admin, self.path, {'native_test_add': 'benchy/not-reported'}))
+        self.assertIn('none of the systems this schedule runs on has reported it; nothing was added', post(self.admin, self.path, {'native_test_add': 'benchy/not-reported'}))
         self.assertIn('not one of the choices', post(self.admin, self.path, {'native_test_add': 'benchy/stream', 'opt[threads]': '3'}))
         post(self.admin, self.path, {'native_test_add': 'benchy/stream', 'opt[threads]': '4'}, token=None)
         viewer = self.as_user(10)
@@ -280,7 +280,7 @@ class TestNativeTestsBox(Pages):
         page = self.admin.get(self.path)[2]
         self.assertIn('Linux Only Test', page)
         self.assertNotIn('Windows Only Test', page, 'a test no target system reported is not offered')
-        self.assertIn('None of the systems this schedule runs on has reported that test', post(self.admin, self.path, {'native_test_add': 'benchy/win-only', 'opt[threads]': '4'}))
+        self.assertIn('none of the systems this schedule runs on has reported it; nothing was added', post(self.admin, self.path, {'native_test_add': 'benchy/win-only', 'opt[threads]': '4'}))
         self.assertEqual(sql("SELECT * FROM phoromatic_schedules_native_tests WHERE ScheduleID=%d" % self.sched), [])
         # with both as targets each test says which systems can run it
         self.target(a, b)
