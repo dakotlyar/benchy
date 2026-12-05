@@ -345,6 +345,97 @@ class phoromatic_status
 		}
 		return $out;
 	}
+	// The rows the ?results list is drawn from, as a WHERE on phoromatic_results with :a bound to the account. The list (phoromatic_results.php)
+	// filters on AccountID alone in SQL (its date range and limit are applied in PHP while listing, and it has no DisplayStatus test, so
+	// results with DisplayStatus 0 are listed and therefore counted), and every count and MAX of the Results band uses this same text.
+	const RESULTS_WHERE = 'AccountID = :a';
+	// The Results band for $account_id: today (since local midnight), last_7_days (the last 7 x 24 hours), in_progress (InProgress = 1),
+	// last_upload (the newest UploadTime as stored, or null) and last_upload_age (seconds, or null when there is none)
+	public static function results($account_id, $now = null)
+	{
+		$now = $now === null ? time() : (int)$now;
+		$stmt = phoromatic_server::$db->prepare('SELECT SUM(UploadTime >= :today) AS Today, SUM(UploadTime >= :week) AS Week, SUM(InProgress = 1) AS Running, MAX(UploadTime) AS Newest FROM phoromatic_results WHERE ' . self::RESULTS_WHERE);
+		$stmt->bindValue(':a', $account_id);
+		$stmt->bindValue(':today', date('Y-m-d 00:00:00', $now));
+		$stmt->bindValue(':week', date('Y-m-d H:i:s', $now - 604800));
+		$result = $stmt->execute();
+		$row = $result ? $result->fetchArray(SQLITE3_ASSOC) : false;
+		$newest = $row && $row['Newest'] !== null ? (string)$row['Newest'] : null;
+		$t = $newest !== null ? strtotime($newest) : false;
+		return array('today' => $row ? (int)$row['Today'] : 0, 'last_7_days' => $row ? (int)$row['Week'] : 0, 'in_progress' => $row ? (int)$row['Running'] : 0,
+			'last_upload' => $newest, 'last_upload_age' => $t === false ? null : max(0, $now - $t));
+	}
+	// The Testing band and one row per schedule of the account, at $now:
+	//   band: active (State = 1 and at least one test), running_now (distinct schedules a running system is working on), next_run_minutes / next_run_ts
+	//         (the soonest next run over active schedules, week wrapping; null when none), needs_acceptance (distinct schedules a system is held on), inactive (State != 1)
+	//   rows: list of {schedule (the row), id, title (plain text, escape it), active, running, acceptance, last_run (UploadTime or null), last_run_age (seconds or null),
+	//         last_pprid (or null), next_run_minutes (int or null; only for active schedules), next_run_ts (int or null), systems: list of {id, name}}
+	public static function testing($account_id, $now = null)
+	{
+		$now = $now === null ? time() : (int)$now;
+		$running_on = array();
+		$acceptance_for = array();
+		foreach(self::classify_all($account_id, $now) as $item)
+		{
+			$sid = (int)$item['row']['CurrentProcessSchedule'];
+			if($item['status']['state'] === 'running' && $sid > 0)
+			{
+				$running_on[$sid] = true;
+			}
+			foreach($item['status']['flags'] as $f)
+			{
+				if($f['key'] === 'acceptance' && isset($f['detail']['schedules']))
+				{
+					foreach($f['detail']['schedules'] as $id => $title)
+					{
+						$acceptance_for[(int)$id] = true;
+					}
+				}
+			}
+		}
+
+		$last = array();
+		$stmt = phoromatic_server::$db->prepare('SELECT ScheduleID, MAX(UploadTime) AS T, PPRID FROM phoromatic_results WHERE ' . self::RESULTS_WHERE . ' GROUP BY ScheduleID');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		while($result && $r = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			$last[(int)$r['ScheduleID']] = $r;
+		}
+
+		$stmt = phoromatic_server::$db->prepare('SELECT s.*, (SELECT COUNT(*) FROM phoromatic_schedules_tests t WHERE t.AccountID = s.AccountID AND t.ScheduleID = s.ScheduleID) AS TestCount FROM phoromatic_schedules s WHERE s.AccountID = :a ORDER BY s.RunAt ASC, s.ScheduleID ASC');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		$band = array('active' => 0, 'running_now' => 0, 'next_run_minutes' => null, 'next_run_ts' => null, 'needs_acceptance' => 0, 'inactive' => 0);
+		$rows = array();
+		$minute_now = $now - ($now % 60);
+		while($result && $row = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			$id = (int)$row['ScheduleID'];
+			$active = (int)$row['State'] === 1 && (int)$row['TestCount'] > 0;
+			$next = $active ? phoromatic_server::next_run($row['ActiveOn'], $row['RunAt'], $now, true) : false;
+			$band['active'] += $active ? 1 : 0;
+			$band['inactive'] += (int)$row['State'] !== 1 ? 1 : 0;
+			if($next !== false && ($band['next_run_minutes'] === null || $next < $band['next_run_minutes']))
+			{
+				$band['next_run_minutes'] = (int)$next;
+			}
+			$systems = array();
+			foreach(phoromatic_server::systems_associated_with_schedule($account_id, $id) as $system_id)
+			{
+				$name = phoromatic_server::system_id_to_name($system_id, $account_id);
+				$systems[] = array('id' => $system_id, 'name' => $name === false ? '' : $name);
+			}
+			$t = isset($last[$id]) && $last[$id]['T'] !== null ? strtotime((string)$last[$id]['T']) : false;
+			$rows[] = array('schedule' => $row, 'id' => $id, 'title' => (string)$row['Title'], 'active' => $active, 'running' => isset($running_on[$id]), 'acceptance' => isset($acceptance_for[$id]),
+				'last_run' => $t === false ? null : (string)$last[$id]['T'], 'last_run_age' => $t === false ? null : max(0, $now - $t), 'last_pprid' => $t === false ? null : (string)$last[$id]['PPRID'],
+				'next_run_minutes' => $next === false ? null : (int)$next, 'next_run_ts' => $next === false ? null : $minute_now + ((int)$next * 60), 'systems' => $systems);
+		}
+		$band['running_now'] = count($running_on);
+		$band['needs_acceptance'] = count($acceptance_for);
+		$band['next_run_ts'] = $band['next_run_minutes'] === null ? null : $minute_now + ($band['next_run_minutes'] * 60);
+		return array('band' => $band, 'rows' => $rows);
+	}
 	// Benches with something that stops their tests: no open session, awaiting a swap, or the class under test changed (each bench counted once)
 	public static function benches_on_hold($account_id)
 	{

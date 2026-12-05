@@ -2702,44 +2702,59 @@ class phoromatic_server
 					continue;
 			}
 
-			list($hour, $minute) = explode('.', (string)$row['RunAt']);
-			if(!is_numeric($hour) || !is_numeric($minute))
+			$until = phoromatic_server::next_run($row['ActiveOn'], $row['RunAt'], time());
+			if($until !== false)
 			{
-				continue;
+				$scheduled_times[] = $until;
 			}
-
-			foreach(explode(',', (string)$row['ActiveOn']) as $active_day)
-			{
-				// A schedule with no days ticked has ActiveOn '' (a one-off or paused schedule): explode() gives one empty
-				// string, and '' * 1440 is a TypeError that used to turn the whole Systems page into a 500
-				if(!is_numeric($active_day))
-				{
-					continue;
-				}
-
-				$scheduled_times[] = (($active_day * 1440) + ($hour * 60) + $minute );
-			}
-		}
-
-		sort($scheduled_times);
-
-		$now_time = ((date('N') - 1) * 1440) + (date('G') * 60) + date('i');
-		foreach($scheduled_times as $i => $time_to_next_job)
-		{
-			if($now_time > $time_to_next_job)
-				unset($scheduled_times[$i]);
 		}
 
 		if(!empty($scheduled_times))
-			return array_shift($scheduled_times) - $now_time;
+			return min($scheduled_times);
 
 		return false;
+	}
+	// Minutes from $now (a timestamp) until a schedule next runs, or false when it does not run again. $active_on is the stored day list
+	// (0 = Monday ... 6 = Sunday, comma separated), $run_at the stored "H.M". A run at this very minute is 0. Weeks do not wrap unless
+	// $wrap_week is true (then Sunday night looks ahead to next Monday); time_to_next_scheduled_job() keeps the no-wrap behavior.
+	public static function next_run($active_on, $run_at, $now, $wrap_week = false)
+	{
+		$parts = explode('.', (string)$run_at);
+		if(count($parts) < 2 || !is_numeric($parts[0]) || !is_numeric($parts[1]))
+		{
+			return false;
+		}
+		$now_time = ((date('N', $now) - 1) * 1440) + (date('G', $now) * 60) + date('i', $now);
+		$best = false;
+		foreach(explode(',', (string)$active_on) as $active_day)
+		{
+			// A schedule with no days ticked has ActiveOn '' (a one-off or paused schedule): explode() gives one empty
+			// string, and '' * 1440 is a TypeError that used to turn the whole Systems page into a 500
+			if(!is_numeric($active_day))
+			{
+				continue;
+			}
+			$at = ($active_day * 1440) + ($parts[0] * 60) + $parts[1];
+			if($at < $now_time)
+			{
+				if(!$wrap_week)
+				{
+					continue;
+				}
+				$at += 10080;
+			}
+			if($best === false || $at - $now_time < $best)
+			{
+				$best = $at - $now_time;
+			}
+		}
+		return $best;
 	}
 	public static function estimated_time_remaining_diff($estimated_minutes, $last_comm)
 	{
 		if($estimated_minutes > 0)
 		{
-			$estimated_completion = strtotime($last_comm) + ($estimated_minutes * 60);
+			$estimated_completion = strtotime((string)$last_comm) + ($estimated_minutes * 60);
 
 			if(time() < $estimated_completion)
 			{
@@ -2939,7 +2954,11 @@ class phoromatic_server
 	{
 		// $now only lets phoromatic_status (and its tests) classify at a chosen moment; every caller before it gets time()
 		$now = $now === null ? time() : (int)$now;
-		$last_comm = strtotime($last_communication);
+		if($last_communication === null || trim((string)$last_communication) === '' || ($last_comm = strtotime((string)$last_communication)) === false)
+		{
+			// Never checked in (or an unreadable time): there is no age to be down by, only the task text can say so
+			return $current_task == 'Unknown';
+		}
 		return ((phoromatic_server::system_has_outstanding_jobs($account_id, $system_id, -600) && (($last_comm < ($now - 5400) && stripos($current_task, 'Running') === false) || $last_comm < ($now - 7200) || ($last_comm < ($now - 600) && stripos($current_task, 'Shutdown') !== false))) || ($last_comm < ($now - 7200) && (stripos($current_task, 'running') !== false ||  stripos($current_task, 'setting') !== false))) || $current_task == 'Unknown';
 	}
 	public static function estimated_time_remaining_string($estimated_minutes, $last_comm, $append = 'Remaining')
