@@ -236,7 +236,7 @@ class phoromatic_users implements pts_webui_interface
 					$level_label = htmlspecialchars((string)$user_name);
 					if(@phoromatic_server::$db->exec('BEGIN IMMEDIATE') === false)
 					{
-						$role_notice .= phoromatic_ui::message('error', 'The level change for ' . $level_label . ' was not made: the database is busy. Please try again.', 'Error:', null, true);
+						$role_notice .= '<p style="color: red;"><strong>The level change for ' . $level_label . ' was not made: the database is busy. Please try again.</strong></p>';
 						continue;
 					}
 					if(!phoromatic_admin_audit::record($_SESSION['AccountID'], 'user', isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', 'member_level_changed', array('actor_detail' => 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?'),
@@ -245,14 +245,14 @@ class phoromatic_users implements pts_webui_interface
 						$why = phoromatic_admin_audit::last_error();
 						@phoromatic_server::$db->exec('ROLLBACK');
 						phoromatic_admin_audit::mirror_note('member_level_changed rolled back, nothing changed: ' . $why);
-						$role_notice .= phoromatic_ui::message('error', 'The level change for ' . $level_label . ' could not be recorded in the audit log; it was not made.', 'Error:', null, true);
+						$role_notice .= '<p style="color: red;"><strong>The level change for ' . $level_label . ' could not be recorded in the audit log; it was not made.</strong></p>';
 						continue;
 					}
 					if(!phoromatic_memberships::set_level($user_id, $_SESSION['AccountID'], $new_level) || @phoromatic_server::$db->exec('COMMIT') === false)
 					{
 						@phoromatic_server::$db->exec('ROLLBACK');
 						phoromatic_admin_audit::mirror_note('member_level_changed rolled back, nothing changed: the level could not be written');
-						$role_notice .= phoromatic_ui::message('error', 'The level change for ' . $level_label . ' was not made: the database refused the change.', 'Error:', null, true);
+						$role_notice .= '<p style="color: red;"><strong>The level change for ' . $level_label . ' was not made: the database refused the change.</strong></p>';
 						continue;
 					}
 					if((int)$old_level !== (int)$_POST['admin_level_' . $user_id] && phoromatic_server_roles::has($user_id))

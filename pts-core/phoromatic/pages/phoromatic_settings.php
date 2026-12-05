@@ -59,7 +59,7 @@ class phoromatic_settings implements pts_webui_interface
 			{
 				if(@phoromatic_server::$db->exec('BEGIN IMMEDIATE') === false)
 				{
-					$audit_notices .= phoromatic_ui::message('error', phoromatic_ui::h($label . ' was not changed: the database is busy. Please try again.'), 'Error:', null, true);
+					$audit_notices .= '<p style="color: red;"><strong>' . htmlspecialchars($label . ' was not changed: the database is busy. Please try again.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p>';
 					return false;
 				}
 				if(phoromatic_admin_audit::record($_SESSION['AccountID'], 'user', isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', $action, array('actor_detail' => 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?'),
@@ -70,14 +70,14 @@ class phoromatic_settings implements pts_webui_interface
 				$why = phoromatic_admin_audit::last_error();
 				@phoromatic_server::$db->exec('ROLLBACK');
 				phoromatic_admin_audit::mirror_note($action . ' rolled back, nothing changed: ' . $why);
-				$audit_notices .= phoromatic_ui::message('error', phoromatic_ui::h($label . ' could not be recorded in the audit log (' . $why . '); that change was not made.'), 'Error:', null, true);
+				$audit_notices .= '<p style="color: red;"><strong>' . htmlspecialchars($label . ' could not be recorded in the audit log (' . $why . '); that change was not made.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p>';
 				return false;
 			};
 			$audit_fail = function($action, $label, $why) use (&$audit_notices)
 			{
 				@phoromatic_server::$db->exec('ROLLBACK');
 				phoromatic_admin_audit::mirror_note($action . ' rolled back, nothing changed: ' . $why);
-				$audit_notices .= phoromatic_ui::message('error', phoromatic_ui::h($label . ' was not changed: ' . $why . '.'), 'Error:', null, true);
+				$audit_notices .= '<p style="color: red;"><strong>' . htmlspecialchars($label . ' was not changed: ' . $why . '.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></p>';
 				return false;
 			};
 			$audit_commit = function($action, $label) use (&$audit_fail)
