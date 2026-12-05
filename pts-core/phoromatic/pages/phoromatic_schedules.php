@@ -322,9 +322,9 @@ class phoromatic_schedules implements pts_webui_interface
 		$contexts = array('SetContextPreInstall' => 'Pre-Install', 'SetContextPostInstall' => 'Post-Install', 'SetContextPreRun' => 'Pre-Test-Run', 'SetContextPostRun' => 'Post-Test-Run');
 		foreach($contexts as $context => $label)
 		{
-			if(isset($row[$context]) && !empty($row[$context]) && is_file(phoromatic_server::phoromatic_account_path($a) . 'context_' . $row[$context]))
+			if(isset($row[$context]) && !empty($row[$context]) && is_file(phoromatic_server::phoromatic_account_path($_SESSION['AccountID']) . 'context_' . $row[$context]))
 			{
-				$out .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">' . $label . ' context script</h2></div><pre class="bx-prop">' . $h(file_get_contents(phoromatic_server::phoromatic_account_path($a) . 'context_' . $row[$context])) . '</pre></section>';
+				$out .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">' . $label . ' context script</h2></div><pre class="bx-prop">' . $h(file_get_contents(phoromatic_server::phoromatic_account_path($_SESSION['AccountID']) . 'context_' . $row[$context])) . '</pre></section>';
 			}
 		}
 		if(!empty($row['EnvironmentVariables']))
@@ -414,7 +414,7 @@ class phoromatic_schedules implements pts_webui_interface
 			$out .= '</form></section>';
 
 			$local_suites = array();
-			foreach(pts_file_io::glob(phoromatic_server::phoromatic_account_suite_path($a) . '*/suite-definition.xml') as $xml_path)
+			foreach(pts_file_io::glob(phoromatic_server::phoromatic_account_suite_path($_SESSION['AccountID']) . '*/suite-definition.xml') as $xml_path)
 			{
 				$id = basename(dirname($xml_path));
 				$test_suite = new pts_test_suite($xml_path);
