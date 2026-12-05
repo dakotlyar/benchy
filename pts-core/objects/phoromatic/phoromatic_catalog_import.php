@@ -150,7 +150,7 @@ class phoromatic_catalog_import
 			{
 				throw self::refuse(phoromatic_catalog_refusal::STORAGE, 'A work folder could not be made in ' . phoromatic_catalog::dir('work/') . '.');
 			}
-			return self::locked($path, $via, $actor_type, $actor, $actor_detail, $account, $info, $work);
+			return self::locked($path, $via, $actor_type, $actor, $actor_detail, $account, $info, $work, $public_only);
 		}
 		finally
 		{
@@ -165,7 +165,7 @@ class phoromatic_catalog_import
 	}
 
 	// Steps 1 to 11, with the lock held
-	protected static function locked($path, $via, $actor_type, $actor, $actor_detail, $account, &$info, $work)
+	protected static function locked($path, $via, $actor_type, $actor, $actor_detail, $account, &$info, $work, $public_only = false)
 	{
 		$bundle = @file_get_contents($path);
 		if($bundle === false)
