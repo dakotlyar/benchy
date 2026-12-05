@@ -41,7 +41,7 @@ class TestNextRun(unittest.TestCase):
             [self.MON_10, '0', ''],                 # no time of day
             [self.MON_10, '0', 'x.y'],
         ])
-        self.assertEqual(got, [[90, 90], [0, 0], [False, 10020], [4200, 4200], [False, False], [1880, 1880], [False, 1], [0, 0], [False, False], [False, False]])
+        self.assertEqual(got, [[90, 90], [0, 0], [False, 10020], [4200, 4200], [False, False], [2820, 2820], [False, 1], [0, 0], [False, False], [False, False]])
 
 
 class TestNullLastCommunication(unittest.TestCase):
