@@ -119,7 +119,7 @@ def main():
     # ---- the Systems page: the Engine column
     s.jcall('/api/v2/agent/hello', s.hello_body(mid, extra_engine={'version': '0.10.1'}), token)
     page = br.get('/?systems')[2]
-    check('the Systems page shows the engine and what is available', 'Engine:</strong> 0.10.1 (0.11.0 available)' in page, re.sub(r'\s+', ' ', page)[:200])
+    check('the Systems page shows the engine and what is available', '<span class="bx-mono">0.10.1</span><br /><span class="bx-muted">0.11.0 available</span>' in page, re.sub(r'\s+', ' ', page)[:200])
 
     # ---- the admin page (root): the section, an upload, a refusal
     tn.cli('server-admin-grant', 'serveadmin')
