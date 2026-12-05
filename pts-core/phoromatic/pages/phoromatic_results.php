@@ -283,11 +283,11 @@ class phoromatic_results implements pts_webui_interface
 			else
 			{
 				$main .= '<section class="bx-band" aria-label="Results summary">';
-				$main .= phoromatic_ui::stat('plain', 'Today', $band['today'], null, '#rs-today');
-				$main .= phoromatic_ui::stat('plain', 'Last 7 days', $band['last_7_days'], null, '#rs-earlier');
+				$main .= phoromatic_ui::stat('plain', 'Today', $band['today_done'], 'Finished, all results', '#rs-today');
+				$main .= phoromatic_ui::stat('plain', 'Last 7 days', $band['week_done'], 'Finished, all results', '#');
 				$main .= phoromatic_ui::stat('info', 'In progress', $band['in_progress'], $band['in_progress'] > 0 ? null : 'Nothing running', '#rs-progress');
-				$main .= phoromatic_ui::stat('plain', 'Last upload', 0, $band['last_upload_age'] === null ? 'Nothing uploaded yet' : 'ago', '#rs-today', $band['last_upload_age'] === null ? 'None' : ($band['last_upload_age'] < 60 ? 'just now' : phoromatic_status::age_text($band['last_upload_age'])));
-				$main .= '</section>';
+				$main .= phoromatic_ui::stat('plain', 'Last upload', 0, $band['last_upload_age'] === null ? 'Nothing uploaded yet' : 'ago', '#', $band['last_upload_age'] === null ? 'None' : ($band['last_upload_age'] < 60 ? 'just now' : phoromatic_status::age_text($band['last_upload_age'])));
+				$main .= '</section><p class="bx-muted">These counts cover all results of the account, not only the ones listed below. In-progress results are counted on their own card.</p>';
 				$main .= '<details class="bx-card bx-details"' . ($filtered ? ' open="open"' : '') . '><summary>Filter and search</summary>' . $filter_html . '</details>';
 				if($results > 3)
 				{

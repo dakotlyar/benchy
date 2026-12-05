@@ -349,11 +349,12 @@ class phoromatic_status
 	// filters on AccountID alone in SQL (its date range and limit are applied in PHP while listing, and it has no DisplayStatus test, so
 	// results with DisplayStatus 0 are listed and therefore counted), and every count and MAX below (written out in each query so the SQL lint can read it) uses that same WHERE.
 	// The Results band for $account_id: today (since local midnight), last_7_days (the last 7 x 24 hours), in_progress (InProgress = 1),
+	// today_done and week_done (the same two counts without the in-progress results: what the list's Today group and the week hold),
 	// last_upload (the newest UploadTime as stored, or null) and last_upload_age (seconds, or null when there is none)
 	public static function results($account_id, $now = null)
 	{
 		$now = $now === null ? time() : (int)$now;
-		$stmt = phoromatic_server::$db->prepare('SELECT SUM(UploadTime >= :today) AS Today, SUM(UploadTime >= :week) AS Week, SUM(InProgress = 1) AS Running, MAX(UploadTime) AS Newest FROM phoromatic_results WHERE AccountID = :a');
+		$stmt = phoromatic_server::$db->prepare('SELECT SUM(UploadTime >= :today) AS Today, SUM(UploadTime >= :week) AS Week, SUM(UploadTime >= :today AND COALESCE(InProgress, 0) != 1) AS TodayDone, SUM(UploadTime >= :week AND COALESCE(InProgress, 0) != 1) AS WeekDone, SUM(InProgress = 1) AS Running, MAX(UploadTime) AS Newest FROM phoromatic_results WHERE AccountID = :a');
 		$stmt->bindValue(':a', $account_id);
 		$stmt->bindValue(':today', date('Y-m-d 00:00:00', $now));
 		$stmt->bindValue(':week', date('Y-m-d H:i:s', $now - 604800));
@@ -362,6 +363,7 @@ class phoromatic_status
 		$newest = $row && $row['Newest'] !== null ? (string)$row['Newest'] : null;
 		$t = $newest !== null ? strtotime($newest) : false;
 		return array('today' => $row ? (int)$row['Today'] : 0, 'last_7_days' => $row ? (int)$row['Week'] : 0, 'in_progress' => $row ? (int)$row['Running'] : 0,
+			'today_done' => $row ? (int)$row['TodayDone'] : 0, 'week_done' => $row ? (int)$row['WeekDone'] : 0,
 			'last_upload' => $newest, 'last_upload_age' => $t === false ? null : max(0, $now - $t));
 	}
 	// The Testing band and one row per schedule of the account, at $now:

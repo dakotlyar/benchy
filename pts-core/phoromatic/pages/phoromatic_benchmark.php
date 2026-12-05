@@ -133,7 +133,7 @@ class phoromatic_benchmark implements pts_webui_interface
 		{
 			// Both names become file names: the ticket from the raw URI is decoded before it is checked, and view_log (from the query or a
 			// form) must be one plain name, so a log of another account cannot be named
-			$log_ticket = phoromatic_tenant_path::uri_segment($PATH[0]);
+			$log_ticket = phoromatic_tenant_path::uri_segment((string)$PATH[0]);
 			$log_system = isset($_REQUEST['view_log']) ? phoromatic_tenant_path::segment($_REQUEST['view_log']) : false;
 			if($log_ticket !== false && $log_system !== false && is_file(phoromatic_server::phoromatic_account_stress_log_path($_SESSION['AccountID'], $log_ticket) . $log_system . '.log'))
 			{
@@ -382,6 +382,9 @@ class phoromatic_benchmark implements pts_webui_interface
 					$e_schedule['RunTargetGroups'] = explode(',', $e_schedule['RunTargetGroups']);
 				}
 
+				// what was ticked before a failed save stays ticked
+				$posted_systems = isset($_POST['run_on_systems']) && is_array($_POST['run_on_systems']) ? array_filter($_POST['run_on_systems'], 'is_string') : array();
+				$posted_groups = isset($_POST['run_on_groups']) && is_array($_POST['run_on_groups']) ? array_filter($_POST['run_on_groups'], 'is_string') : array();
 				$have_targets = false;
 				if($row = $result->fetchArray())
 				{
@@ -389,7 +392,7 @@ class phoromatic_benchmark implements pts_webui_interface
 					$main .= '<fieldset class="bx-fieldset"><legend>Systems</legend><div class="bx-checks">';
 					do
 					{
-						$main .= '<label class="bx-check"><input type="checkbox" name="run_on_systems[]" value="' . $h($row['SystemID']) . '" ' . (!$is_new && in_array($row['SystemID'], $e_schedule['RunTargetSystems']) ? 'checked="checked" ' : null) . '/> ' . $h($row['Title']) . '</label>';
+						$main .= '<label class="bx-check"><input type="checkbox" name="run_on_systems[]" value="' . $h($row['SystemID']) . '" ' . (($is_new ? in_array($row['SystemID'], $posted_systems) : in_array($row['SystemID'], $e_schedule['RunTargetSystems'])) ? 'checked="checked" ' : null) . '/> ' . $h($row['Title']) . '</label>';
 					}
 					while($row = $result->fetchArray());
 					$main .= '</div></fieldset>';
@@ -405,7 +408,7 @@ class phoromatic_benchmark implements pts_webui_interface
 					$main .= '<fieldset class="bx-fieldset"><legend>Groups</legend><div class="bx-checks">';
 					do
 					{
-						$main .= '<label class="bx-check"><input type="checkbox" name="run_on_groups[]" value="' . $h($row['GroupName']) . '" ' . (!$is_new && in_array($row['GroupName'], $e_schedule['RunTargetGroups']) ? 'checked="checked" ' : null) . '/> ' . $h($row['GroupName']) . '</label>';
+						$main .= '<label class="bx-check"><input type="checkbox" name="run_on_groups[]" value="' . $h($row['GroupName']) . '" ' . (($is_new ? in_array($row['GroupName'], $posted_groups) : in_array($row['GroupName'], $e_schedule['RunTargetGroups'])) ? 'checked="checked" ' : null) . '/> ' . $h($row['GroupName']) . '</label>';
 					}
 					while($row = $result->fetchArray());
 					$main .= '</div></fieldset>';
@@ -421,7 +424,7 @@ class phoromatic_benchmark implements pts_webui_interface
 				<div class="bx-field"><label for="PTS_CONCURRENT_TEST_RUNS">Concurrent Number Of Test Processes</label><select name="PTS_CONCURRENT_TEST_RUNS" id="PTS_CONCURRENT_TEST_RUNS"><option value="0">Disabled</option>';
 				for($i = 2; $i <= 24; $i++)
 				{
-					$main .= '<option value="' . $i . '">' . $i . '</option>';
+					$main .= '<option value="' . $i . '"' . ($posted('PTS_CONCURRENT_TEST_RUNS') === (string)$i ? ' selected="selected"' : '') . '>' . $i . '</option>';
 				}
 				$main .= '</select></div>
 				<div class="bx-field"><label for="TOTAL_LOOP_TIME">Force Loop Time</label><select name="TOTAL_LOOP_TIME" id="TOTAL_LOOP_TIME"><option value="0">Disabled</option>';
@@ -432,7 +435,7 @@ class phoromatic_benchmark implements pts_webui_interface
 					{
 						continue;
 					}
-					$main .= '<option value="' . $i . '">' . pts_strings::format_time($i, 'MINUTES') . '</option>';
+					$main .= '<option value="' . $i . '"' . ($posted('TOTAL_LOOP_TIME') === (string)$i ? ' selected="selected"' : '') . '>' . pts_strings::format_time($i, 'MINUTES') . '</option>';
 				}
 				for($i = 60; $i <= (30 * 24 * 60); $i += 60)
 				{
@@ -449,7 +452,7 @@ class phoromatic_benchmark implements pts_webui_interface
 							continue;
 					}
 
-					$main .= '<option value="' . $i . '">' . pts_strings::format_time($i, 'MINUTES') . '</option>';
+					$main .= '<option value="' . $i . '"' . ($posted('TOTAL_LOOP_TIME') === (string)$i ? ' selected="selected"' : '') . '>' . pts_strings::format_time($i, 'MINUTES') . '</option>';
 				}
 				$main .= '</select></div></section>';
 				$main .= self::option_box(false, pts_env::get_html_options('phoromatic'));

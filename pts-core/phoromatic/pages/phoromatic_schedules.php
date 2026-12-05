@@ -167,6 +167,8 @@ class phoromatic_schedules implements pts_webui_interface
 				$next[] = $r;
 			}
 		}
+		// One rule puts each schedule in exactly one group (off, else running, else needs acceptance, else next up); the cards count the groups
+		$enabled = count($running) + count($accept) + count($next);
 		$titles = function($list) { return implode(', ', array_map(function($r) { return $r['title']; }, array_slice($list, 0, 2))) . (count($list) > 2 ? ' +' . (count($list) - 2) : ''); };
 		$next_title = '';
 		foreach($rows as $r)
@@ -178,11 +180,11 @@ class phoromatic_schedules implements pts_webui_interface
 			}
 		}
 		$out .= '<section class="bx-band" aria-label="Schedules summary">';
-		$out .= phoromatic_ui::stat('plain', 'Active', $band['active'], null, '#sc-next');
-		$out .= phoromatic_ui::stat('info', 'Running now', $band['running_now'], $band['running_now'] > 0 ? $titles($running) : 'Nothing running', '#sc-running');
+		$out .= phoromatic_ui::stat('plain', 'Active', $enabled, 'Switched on', '#');
+		$out .= phoromatic_ui::stat('info', 'Running now', count($running), count($running) > 0 ? $titles($running) : 'Nothing running', '#sc-running');
 		$out .= phoromatic_ui::stat('plain', 'Next run', 0, $band['next_run_ts'] === null ? 'Nothing is on a timer' : $next_title, '#sc-next', $band['next_run_ts'] === null ? 'None' : date('H:i', $band['next_run_ts']) . (date('Y-m-d', $band['next_run_ts']) === date('Y-m-d', $now) ? '' : ' ' . date('D', $band['next_run_ts'])));
-		$out .= phoromatic_ui::stat($band['needs_acceptance'] > 0 ? 'attention' : 'plain', 'Needs acceptance', $band['needs_acceptance'], $band['needs_acceptance'] > 0 ? $titles($accept) : 'Nothing waiting', '#sc-accept');
-		$out .= phoromatic_ui::stat('na', 'Inactive', $band['inactive'], null, '#sc-inactive');
+		$out .= phoromatic_ui::stat(count($accept) > 0 ? 'attention' : 'plain', 'Needs acceptance', count($accept), count($accept) > 0 ? $titles($accept) : 'Nothing waiting', '#sc-accept');
+		$out .= phoromatic_ui::stat('na', 'Inactive', count($inactive), null, '#sc-inactive');
 		$out .= '</section>';
 		$out .= self::group('sc-running', 'Running', $running, $now);
 		$out .= self::group('sc-next', 'Next up', $next, $now);
