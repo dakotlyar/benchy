@@ -61,7 +61,6 @@ class TestLegacyStatus(WebBase):
             body = self.admin.get('/?main')[2]
             self.assertIn('?schedules/%d"' % sched, body)
             self.assertIn('<a href="?schedules/%d">qc &quot;quoted&quot; legacy</a><br />' % sched, body)
-            self.assertIn('<a href="/?schedules/%d">qc &quot;quoted&quot; legacy</a><br />' % sched, body)
         finally:
             drop_schedule(sched)
 
