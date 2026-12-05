@@ -104,12 +104,12 @@ class DeleteResults(Fixture):
                 page = self.b[1].post('/?results/delete/%s' % pprid, {'token_submit': tok})[2]
                 self.assertFalse(self.exists(pprid, upload))
                 pprid, upload = self.new_result()
-            m = tn.re.search(r'<form action="([^"]*)" method="post"><input type="hidden" name="token_submit"', page)
+            m = tn.re.search(r'<form action="([^"]*)" method="post" class="bx-form"><input type="hidden" name="token_submit"', page)
             self.assertTrue(m, 'the filter form is on the page')
             self.assertEqual(m.group(1), '?results')
         # and the Update button on the page after a refused GET really changes nothing
         page = self.b[1].get('/?results/delete/%s' % pprid)[2]
-        action = tn.re.search(r'<form action="([^"]*)" method="post"><input type="hidden" name="token_submit"', page).group(1)
+        action = tn.re.search(r'<form action="([^"]*)" method="post" class="bx-form"><input type="hidden" name="token_submit"', page).group(1)
         self.b[1].post('/' + action, {'token_submit': tok, 'result_limit': '100'})
         self.assertTrue(self.exists(pprid, upload))
 
