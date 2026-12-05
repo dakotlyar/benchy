@@ -103,7 +103,7 @@ check "another prefix: neither is installed, the installer says so, and nothing 
 check "install_macos with another prefix writes nothing beside it either" puts_system_files_where /opt/p/prefix \
 	"[ ! -e /opt/p/etc ] && [ ! -e /opt/p/usr ] && [ -x /opt/p/prefix/bin/benchy ]" install_macos
 echo "== install-sh: the installed launcher"
-check "install into /usr (seinar's layout), 'cd / && /usr/bin/benchy version' prints Benchy v$WANT" shows_version /usr
+check "install into /usr (the layout of a server install), 'cd / && /usr/bin/benchy version' prints Benchy v$WANT" shows_version /usr
 check "install into /opt/benchy-x (another prefix), same check" shows_version /opt/benchy-x
 check "a launcher without the PTS_DIR marker makes install-sh fail (non-zero, 'found 0') before anything is installed" fails_loudly
 check "two marker lines: install-sh fails ('found 2'), the installed launcher stays as it was and still works" \

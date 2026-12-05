@@ -101,7 +101,7 @@ class TestEnrollment(unittest.TestCase):
     def test_a_new_system_is_created_approved_and_native(self):
         made = new_code('qc new rig', None, 'native')
         self.assertRegex(made['code'], r'^ben_[A-Za-z0-9_-]{43}$')
-        status, body, _ = call('/api/v2/enroll', enroll_body(made['code'], 'b', 'Kamino <b>x</b> host'))
+        status, body, _ = call('/api/v2/enroll', enroll_body(made['code'], 'b', 'Benchbox <b>x</b> host'))
         self.assertEqual(status, 201, body)
         self.assertEqual(check('enroll_response', body), [])
         self.assertRegex(body['token'], r'^bsa_[A-Za-z0-9_-]{43}$')

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Moves a Benchy server that was set up by hand (a git clone and deploy.sh, run as the phoromatic user: seinar) onto the benchy and benchy-server
+# Moves a Benchy server that was set up by hand (a git clone and deploy.sh, run as the phoromatic user) onto the benchy and benchy-server
 # packages, once, so that later versions can be installed from the web page. Run it ON the server, as root, with the two debs and the server update bundle of
 # the same version (the bundle is the way back for the first web update):
 #

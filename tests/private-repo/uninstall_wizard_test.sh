@@ -170,12 +170,12 @@ inv_json() {
   {"id":"elevated_run","present":$m},{"id":"machine_install","present":$m},{"id":"policy","present":$m},{"id":"policy_key","present":$m}]}
 EOF
 }
-inv() { pwsh -NoProfile -File "$S/wizard.ps1" -Mode Inventory -WorkDir "$W" -Engine "$S/engine.sh" -Server "seinar" -Title "BENCH-PC" -LogFile "$W/log.txt" >/dev/null 2>&1; echo $?; }
+inv() { pwsh -NoProfile -File "$S/wizard.ps1" -Mode Inventory -WorkDir "$W" -Engine "$S/engine.sh" -Server "benchy-server" -Title "BENCH-PC" -LogFile "$W/log.txt" >/dev/null 2>&1; echo $?; }
 iniw() { iconv -f UTF-16 -t UTF-8 "$W/inv.ini" 2>/dev/null | tr -d '\r' | awk -v want="$1" '/^\[/ { sec = substr($0, 2, length($0) - 2); next } { i = index($0, "="); if (i > 0 && sec "." substr($0, 1, i - 1) == want) { print substr($0, i + 1); exit } }'; }
 
 inv_setup; inv_json false; rc=$(inv)
 eq "inventory on a computer never set up unattended: three rows, no machine parts, two step rows (EC-1)" "$rc/$(iniw inv.machine)/$(iniw rows.count)/$(iniw steps.count)" "0/0/3/2"
-eq "...the rows are the app, the server agent with its pairing, and the Start menu" "$(iniw rows.text1)|$(iniw rows.text2)|$(iniw rows.text3)" "Benchy app, tray and both engines|Server agent and pairing with seinar|Start menu, log on entry, server address"
+eq "...the rows are the app, the server agent with its pairing, and the Start menu" "$(iniw rows.text1)|$(iniw rows.text2)|$(iniw rows.text3)" "Benchy app, tray and both engines|Server agent and pairing with benchy-server|Start menu, log on entry, server address"
 eq "...results and tests are summed over both engines' folders" "$(iniw keep.results)|$(iniw keep.tests)" "12 results, 6 MB|5.6 GB of downloaded test files"
 inv_setup; inv_json true bench; rc=$(inv)
 eq "inventory with the unattended setup: six rows, five steps, the account named, all-users tags (EC-16)" "$rc/$(iniw inv.machine)/$(iniw rows.count)/$(iniw steps.count)/$(iniw rows.text3)/$(iniw rows.tag3)" "0/1/6/5/Unattended agent (bench), task and folders/all users"

@@ -24,7 +24,7 @@ function check($desc, $ok, $detail = '')
 shell_exec('mkdir -p /tmp/caddybin && tar xzf /opt/caddy/caddy.tar.gz -C /tmp/caddybin caddy');
 $s = phoromatic_tls::defaults();
 $s['mode'] = 'internal';
-$s['names'] = array('192.168.15.10', '10.10.1.185', 'Server.Example.com', '*.lab.example', 'fe80::1');
+$s['names'] = array('10.0.0.10', '10.10.1.185', 'Server.Example.com', '*.lab.example', 'fe80::1');
 $s['caddy'] = array('version' => '2.11.7', 'path' => '/tmp/caddybin/caddy', 'sha256' => null, 'source' => 'system');
 $tls = phoromatic_tls::tls_path();
 $dir = $tls . 'caddy-data/pki/authorities/local/';
@@ -64,7 +64,7 @@ $s2 = $s;
 $s2['names'][] = '172.16.0.9';
 check('another name is a reason to make it again (and Server.Example.com in a different case is not)', phoromatic_tls::leaf_needs_issue($s2) === 'the names changed');
 $s3 = $s;
-$s3['names'] = array('192.168.15.10', '10.10.1.185', 'server.example.com', '*.lab.example', 'fe80::1');
+$s3['names'] = array('10.0.0.10', '10.10.1.185', 'server.example.com', '*.lab.example', 'fe80::1');
 check('a different case of a name is no reason', phoromatic_tls::leaf_needs_issue($s3) === null);
 $s4 = $s;
 array_pop($s4['names']);
@@ -98,7 +98,7 @@ check('the root fingerprint did not change through all of that', phoromatic_tls:
 
 // a name that was never through parse_names (carried over from a file-mode certificate) must not reach the openssl config
 $inj = $s;
-$inj['names'] = array('192.168.15.10', "evil.example\nbasicConstraints = critical,CA:TRUE");
+$inj['names'] = array('10.0.0.10', "evil.example\nbasicConstraints = critical,CA:TRUE");
 $before = file_get_contents(phoromatic_tls::leaf_cert_file());
 $err = phoromatic_tls::issue_internal_leaf($inj);
 check('a name with a newline in it is refused (no config injection), and the leaf on disk is untouched', is_string($err) && strpos($err, 'cannot go into a certificate') !== false && file_get_contents(phoromatic_tls::leaf_cert_file()) === $before, $err);
@@ -137,7 +137,7 @@ check('...and cleared again when the leaf works', phoromatic_tls::leaf_problem()
 $leaf = array(phoromatic_tls::leaf_cert_file(), phoromatic_tls::leaf_key_file());
 $c = phoromatic_tls::caddy_config($s, 'secret', 39082, 39080, null, $leaf);
 check('config with a leaf: load_files, no automate, no issuer (Caddy makes no certificates of its own)', isset($c['apps']['tls']['certificates']['load_files'][0]) && !isset($c['apps']['tls']['certificates']['automate']) && $c['apps']['tls']['automation']['policies'][0]['issuers'] === array());
-check('...with the leaf\'s file names and the first non-wildcard name as default_sni', $c['apps']['tls']['certificates']['load_files'][0]['certificate'] === $leaf[0] && $c['apps']['tls']['certificates']['load_files'][0]['key'] === $leaf[1] && $c['apps']['http']['servers']['benchy_https']['tls_connection_policies'][0]['default_sni'] === '192.168.15.10');
+check('...with the leaf\'s file names and the first non-wildcard name as default_sni', $c['apps']['tls']['certificates']['load_files'][0]['certificate'] === $leaf[0] && $c['apps']['tls']['certificates']['load_files'][0]['key'] === $leaf[1] && $c['apps']['http']['servers']['benchy_https']['tls_connection_policies'][0]['default_sni'] === '10.0.0.10');
 check('...the pki block is still there with install_trust false', $c['apps']['pki']['certificate_authorities']['local']['install_trust'] === false && $c['apps']['pki']['certificate_authorities']['local']['name'] === phoromatic_tls::ca_name($s));
 $c = phoromatic_tls::caddy_config($s, 'secret', 39082, 39080);
 check('config without a leaf is today\'s: Caddy automates a certificate per name', $c['apps']['tls']['certificates']['automate'] === $s['names'] && $c['apps']['tls']['automation']['policies'][0]['issuers'][0]['module'] === 'internal');

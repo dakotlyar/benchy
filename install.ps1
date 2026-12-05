@@ -434,7 +434,7 @@ try
 	if ($VcRedistExitCode -and $VcRedistRejected) { Stop-Benchy 2 '-VcRedistExitCode and -VcRedistRejected cannot be combined.' }
 	if ($PhoromaticServer -and $PhoromaticServer -notmatch $PhoromaticPattern)
 	{
-		Stop-Benchy 2 "-PhoromaticServer must be [https://]ip:port/accountid, for example 10.0.0.5:8080/ABC123 or https://seinar:39443/ABC123 (got '$PhoromaticServer')."
+		Stop-Benchy 2 "-PhoromaticServer must be [https://]ip:port/accountid, for example 10.0.0.5:8080/ABC123 or https://benchy-server:39443/ABC123 (got '$PhoromaticServer')."
 	}
 
 	if (-not [Environment]::Is64BitOperatingSystem) { Stop-Benchy 2 'Benchy needs 64-bit Windows (its PHP is x64 only).' }

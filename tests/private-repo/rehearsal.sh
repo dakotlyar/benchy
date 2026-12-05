@@ -1,8 +1,8 @@
 #!/bin/bash
-# Seinar-copy rehearsal for the 0.9.4 upgrade: take a copy of the real server's database, upgrade it with this checkout, load the pages,
+# Server-copy rehearsal for the 0.9.4 upgrade: take a copy of the real server's database, upgrade it with this checkout, load the pages,
 # roll back to 0.9.3 and load them again, then upgrade once more.
-#   tests/private-repo/run.sh rehearsal            (the copy is ~/benchy-release/0.9.4/seinar-db-copy/)
-#   REHEARSAL_COPY=/other/dir tests/private-repo/run.sh rehearsal
+#   tests/private-repo/run.sh rehearsal            (REHEARSAL_COPY is required: the directory holding the copy)
+#   REHEARSAL_COPY=/path/to/copy tests/private-repo/run.sh rehearsal
 # The copy itself is never opened by a server: it is read with cp into a working directory in /tmp, the working directory is copied into
 # a throw-away Docker volume, and a rehearsal administrator is added to that volume's database (so the pages can be loaded). The copy's
 # checksums are taken before and after and must match. Everything (volume, containers, working directory) is removed at the end.
@@ -13,7 +13,8 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 OLD=${OLD:-v0.9.3}
-SRC=${REHEARSAL_COPY:-$HOME/benchy-release/0.9.4/seinar-db-copy}
+SRC=${REHEARSAL_COPY:-}
+[ -n "$SRC" ] || { echo "REHEARSAL_COPY is required: set it to the directory that holds the copy of the database"; exit 2; }
 DB=$(find "$SRC" -maxdepth 3 \( -name 'phoromatic*.db' \) -type f 2>/dev/null | sort | head -1)
 [ -n "$DB" ] || { echo "WAITING: no phoromatic.db under $SRC yet"; exit 3; }
 RH=${RUN}-rh

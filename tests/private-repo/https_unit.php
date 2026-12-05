@@ -34,8 +34,8 @@ function check($desc, $ok, $detail = '')
 }
 
 // server strings
-$a = pts_server_address::parse('https://seinar:39443/ABC123');
-check('server string: https://host:port/AID', $a == array('scheme' => 'https', 'host' => 'seinar', 'port' => 39443, 'account' => 'ABC123'), $a);
+$a = pts_server_address::parse('https://benchy-server:39443/ABC123');
+check('server string: https://host:port/AID', $a == array('scheme' => 'https', 'host' => 'benchy-server', 'port' => 39443, 'account' => 'ABC123'), $a);
 $a = pts_server_address::parse('10.0.0.5:8080/XYZ');
 check('server string: the legacy ip:port/AID means http', $a['scheme'] == 'http' && $a['host'] == '10.0.0.5' && $a['port'] == 8080);
 check('server string: http:// is accepted too', pts_server_address::parse('http://h:1234/A')['scheme'] == 'http');
@@ -50,9 +50,9 @@ $args = array('--ca-file');
 check('take_option: an option without a value is the empty string', pts_server_address::take_option($args, '--ca-file') === '' && $args == array());
 
 // names
-check('names: hostnames and IPs are accepted', phoromatic_tls::parse_names('seinar, seinar.lan,192.168.100.118,fe80::1') == array('seinar', 'seinar.lan', '192.168.100.118', 'fe80::1'));
+check('names: hostnames and IPs are accepted', phoromatic_tls::parse_names('benchy-server, benchy-server.lan,10.0.0.118,fe80::1') == array('benchy-server', 'benchy-server.lan', '10.0.0.118', 'fe80::1'));
 check('names: a space or punctuation is refused', is_string(phoromatic_tls::parse_names('a b!')) && is_string(phoromatic_tls::parse_names('')));
-check('names: a certificate SAN covers its name, a wildcard covers one label, an IP SAN covers the IP', phoromatic_tls::name_covered('seinar', array('DNS:seinar')) && phoromatic_tls::name_covered('a.lan', array('DNS:*.lan')) && !phoromatic_tls::name_covered('a.b.lan', array('DNS:*.lan')) && phoromatic_tls::name_covered('10.0.0.1', array('IP Address:10.0.0.1')) && !phoromatic_tls::name_covered('10.0.0.2', array('IP Address:10.0.0.1')));
+check('names: a certificate SAN covers its name, a wildcard covers one label, an IP SAN covers the IP', phoromatic_tls::name_covered('benchy-server', array('DNS:benchy-server')) && phoromatic_tls::name_covered('a.lan', array('DNS:*.lan')) && !phoromatic_tls::name_covered('a.b.lan', array('DNS:*.lan')) && phoromatic_tls::name_covered('10.0.0.1', array('IP Address:10.0.0.1')) && !phoromatic_tls::name_covered('10.0.0.2', array('IP Address:10.0.0.1')));
 check('fingerprint: colons, spaces and case are ignored; a short one is refused', phoromatic_tls::fingerprint_normalise('AA:BB ' . str_repeat('cc', 30)) === 'aabb' . str_repeat('cc', 30) && phoromatic_tls::fingerprint_normalise('AB:CD') === false);
 
 // certificate validation
@@ -169,27 +169,27 @@ exec('rm -rf ' . escapeshellarg($tmpdir));
 // the pairing host against the configured names
 $hs = phoromatic_tls::defaults();
 $hs['mode'] = 'internal';
-$hs['names'] = array('192.168.1.5', 'box.lan', '*.lab.test');
-check('pairing host: a configured IP, name and wildcard match are covered', phoromatic_tls::host_problem('192.168.1.5:39443', $hs) === null && phoromatic_tls::host_problem('BOX.lan', $hs) === null && phoromatic_tls::host_problem('a.lab.test:1', $hs) === null);
-$p = phoromatic_tls::host_problem('seinar:39443', $hs);
-check('pairing host: an uncovered name gets the command that adds it, keeping the old names', $p && $p['host'] == 'seinar' && $p['command'] == "benchy server-https-set internal --names '192.168.1.5,box.lan,*.lab.test,seinar'", $p);
-check('pairing host: a bracketed IPv6 address is read without its brackets and port', phoromatic_tls::request_host('[fe80::1]:39443') === 'fe80::1' && phoromatic_tls::request_host('Seinar') === 'seinar');
+$hs['names'] = array('10.0.0.5', 'box.lan', '*.lab.test');
+check('pairing host: a configured IP, name and wildcard match are covered', phoromatic_tls::host_problem('10.0.0.5:39443', $hs) === null && phoromatic_tls::host_problem('BOX.lan', $hs) === null && phoromatic_tls::host_problem('a.lab.test:1', $hs) === null);
+$p = phoromatic_tls::host_problem('benchy-server:39443', $hs);
+check('pairing host: an uncovered name gets the command that adds it, keeping the old names', $p && $p['host'] == 'benchy-server' && $p['command'] == "benchy server-https-set internal --names '10.0.0.5,box.lan,*.lab.test,benchy-server'", $p);
+check('pairing host: a bracketed IPv6 address is read without its brackets and port', phoromatic_tls::request_host('[fe80::1]:39443') === 'fe80::1' && phoromatic_tls::request_host('Benchy-Server') === 'benchy-server');
 check('pairing host: a made-up Host header is no host, and raises no warning', phoromatic_tls::request_host('a b<script>') === false && phoromatic_tls::host_problem('a b<script>', $hs) === null);
 $hs['mode'] = 'file';
-$p = phoromatic_tls::host_problem('seinar', $hs);
+$p = phoromatic_tls::host_problem('benchy-server', $hs);
 check('pairing host: in file mode there is no command (only a new certificate helps)', $p && $p['command'] === null, $p);
 $hs['mode'] = 'acme'; $hs['acme']['email'] = 'a@b.co';
-$p = phoromatic_tls::host_problem('seinar', $hs);
+$p = phoromatic_tls::host_problem('benchy-server', $hs);
 check('pairing host: in acme mode the command carries the email', $p && strpos($p['command'], 'benchy server-https-set acme --names ') === 0 && substr($p['command'], -strlen(" --email 'a@b.co'")) === " --email 'a@b.co'", $p);
 $hs['acme']['ca_roots'] = '/etc/my roots.pem'; $hs['acme']['directory'] = 'https://ca.test/dir';
-$p = phoromatic_tls::host_problem('seinar', $hs);
-check('pairing host: the acme command keeps --ca-roots and the directory, every value quoted', $p && $p['command'] == "benchy server-https-set acme --names '192.168.1.5,box.lan,*.lab.test,seinar' --email 'a@b.co' --directory 'https://ca.test/dir' --ca-roots '/etc/my roots.pem'", $p);
+$p = phoromatic_tls::host_problem('benchy-server', $hs);
+check('pairing host: the acme command keeps --ca-roots and the directory, every value quoted', $p && $p['command'] == "benchy server-https-set acme --names '10.0.0.5,box.lan,*.lab.test,benchy-server' --email 'a@b.co' --directory 'https://ca.test/dir' --ca-roots '/etc/my roots.pem'", $p);
 // the command the pairing page shows runs as the server's user (a different user would change a different set of files)
 $me = function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid()) : false;
 $wrapped = phoromatic_tls::as_service_user('benchy x');
 check('pairing host: the shown command is run as the service user (sudo -u <user> ...), or as is for root', $me && $me['name'] !== '' && (posix_geteuid() === 0 ? $wrapped === 'benchy x' : $wrapped === 'sudo -u ' . $me['name'] . ' benchy x'), $wrapped);
 $hs['mode'] = 'off';
-check('pairing host: with HTTPS off there is nothing to check', phoromatic_tls::host_problem('seinar', $hs) === null);
+check('pairing host: with HTTPS off there is nothing to check', phoromatic_tls::host_problem('benchy-server', $hs) === null);
 
 echo 'RESULT unit pass=' . $pass . ' fail=' . $fail . PHP_EOL;
 exit($fail ? 1 : 0);

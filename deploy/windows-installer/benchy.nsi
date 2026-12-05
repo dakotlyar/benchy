@@ -228,7 +228,7 @@ Var RestartDone
 Var VcNeeded
 Var ProtVer ; the unattended agent's engine version, "" when there is none
 Var ProtOlder
-Var PairText ; "seinar as BENCH-PC", "" when not paired
+Var PairText ; "benchy-server as BENCH-PC", "" when not paired
 Var OldClientVer
 Var OldEngineVer
 Var InstallY
@@ -685,7 +685,7 @@ Function .onInit
 		Call IsPhoromaticServer
 		Pop $R1
 		${If} $R1 <> 1
-			!insertmacro Refuse "/PHOROMATIC must be [https://]ip:port/accountid, for example 10.0.0.5:8080/ABC123 or https://seinar:39443/ABC123 (got '$Phoromatic')."
+			!insertmacro Refuse "/PHOROMATIC must be [https://]ip:port/accountid, for example 10.0.0.5:8080/ABC123 or https://benchy-server:39443/ABC123 (got '$Phoromatic')."
 		${EndIf}
 	${EndIf}
 
@@ -702,7 +702,7 @@ Function .onInit
 			Call IsServerAddress
 			Pop $R3
 			${If} $R3 <> 1
-				!insertmacro Refuse "/SERVER must be auto, none, or [https://]host[:port], for example https://seinar:39443 (got '$R1')."
+				!insertmacro Refuse "/SERVER must be auto, none, or [https://]host[:port], for example https://benchy-server:39443 (got '$R1')."
 			${EndIf}
 			Push $R1
 			Call NormalizeServerAddress
@@ -910,7 +910,7 @@ Function GatherInfo
 	${OrIf} $R3 == 1
 		StrCpy $RunConsole 1
 	${EndIf}
-	; "pairing with seinar as BENCH-PC": the host of the server, not its https://
+	; "pairing with benchy-server as BENCH-PC": the host of the server, not its https://
 	${If} $R5 != ""
 	${AndIf} $R5 != "null"
 		StrCpy $R7 $R5 8
@@ -2225,7 +2225,7 @@ Function ServerPageLeave
 			Call IsServerAddress
 			Pop $R1
 			${If} $R1 <> 1
-				MessageBox MB_OK|MB_ICONEXCLAMATION "That is not a server address. Type a host name or address, like seinar.example.com or https://10.0.0.5:39443, or clear the box."
+				MessageBox MB_OK|MB_ICONEXCLAMATION "That is not a server address. Type a host name or address, like server.example.com or https://10.0.0.5:39443, or clear the box."
 				Abort
 			${EndIf}
 			Push $R0

@@ -34,7 +34,7 @@ class private_repo_setup implements pts_option_interface
 		{
 			if(($given = pts_server_address::parse($r[0])) == false)
 			{
-				echo PHP_EOL . 'Expected a server of the form IP:PORT/ACCOUNT, e.g. 192.168.1.2:5555/I0SSJY, or https://HOST:PORT/ACCOUNT for a server with HTTPS' . PHP_EOL . PHP_EOL;
+				echo PHP_EOL . 'Expected a server of the form IP:PORT/ACCOUNT, e.g. 10.0.0.2:5555/I0SSJY, or https://HOST:PORT/ACCOUNT for a server with HTTPS' . PHP_EOL . PHP_EOL;
 				return false;
 			}
 			pts_private_repo_client::save_connection(pts_server_address::to_string($given));

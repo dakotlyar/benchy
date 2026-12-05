@@ -1,4 +1,4 @@
-"""Seinar-copy rehearsal, one phase per call, driven by rehearsal.sh. Runs against a WORKING copy of the copy of seinar's database
+"""Server-copy rehearsal, one phase per call, driven by rehearsal.sh. Runs against a WORKING copy of the copy of the server database
 (rehearsal.sh never lets a server touch the copy itself).
 
   pages <label>    log in as the rehearsal administrator that rehearsal.sh added to the working copy, load the main pages and the first few

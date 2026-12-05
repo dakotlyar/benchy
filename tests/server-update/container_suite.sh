@@ -13,7 +13,7 @@ IMAGE=${2:-localhost/benchy-qc-serverdeb:59fcb193ae42}
 HERE=$(cd "$(dirname "$0")" && pwd)
 C=su-suite-$$
 PW=Password-Test-1
-# the shape of the server: SU_NAMES (one HTTPS name; an IP makes it Geonosis-shaped), SU_HTTPS_PORT, SU_HTTP_MODE (serve|redirect|off)
+# the shape of the server: SU_NAMES (one HTTPS name; an IP makes it IP-shaped), SU_HTTPS_PORT, SU_HTTP_MODE (serve|redirect|off)
 NAMES=${SU_NAMES:-su.test.example}; HPORT=${SU_HTTPS_PORT:-39443}; HMODE=${SU_HTTP_MODE:-serve}; URL=https://$NAMES:$HPORT
 PASS=0; FAIL=0
 X() { podman exec "$C" bash -c "$1" 2>&1; }

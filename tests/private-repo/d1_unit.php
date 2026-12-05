@@ -62,7 +62,7 @@ function keys_deep($v, $prefix = '')
 }
 
 // ---- the network name (E20)
-check('name: an ordinary name is fine', phoromatic_discovery::validate_name('seinar') === null);
+check('name: an ordinary name is fine', phoromatic_discovery::validate_name('benchy-server') === null);
 check('name: spaces, dots and a letter with an accent are fine', phoromatic_discovery::validate_name('Lab server 2.b') === null && phoromatic_discovery::validate_name("B\xc3\xbcro") === null);
 check('name: 63 bytes is fine, 64 is not', phoromatic_discovery::validate_name(str_repeat('a', 63)) === null && is_string(phoromatic_discovery::validate_name(str_repeat('a', 64))));
 check('name: the limit counts bytes, not characters (32 two-byte letters are 64 bytes)', is_string(phoromatic_discovery::validate_name(str_repeat("\xc3\xbc", 32))) && phoromatic_discovery::validate_name(str_repeat("\xc3\xbc", 31)) === null);
@@ -95,13 +95,13 @@ phoromatic_discovery::change('on', null, '', 'cli', 'qc', null, 'cli');
 $s = phoromatic_tls::defaults();
 check('srv: with the built-in HTTPS off there is no record', phoromatic_discovery::srv_line($s) === null);
 $s['mode'] = 'internal';
-$s['names'] = array('seinar.asmartass.home', '192.168.100.50');
-check('srv: the record is filled in from the first dotted host name and the HTTPS port', phoromatic_discovery::srv_line($s) === 'local-data: "_benchy._tcp.asmartass.home. 3600 IN SRV 0 0 39443 seinar.asmartass.home."', phoromatic_discovery::srv_line($s));
-$s['names'] = array('192.168.100.50', 'seinar.asmartass.home');
-check('srv: an address ahead of the name is skipped', phoromatic_discovery::srv_host($s) === 'seinar.asmartass.home');
-$s['names'] = array('*.asmartass.home', 'seinar.asmartass.home');
-check('srv: a wildcard is skipped', phoromatic_discovery::srv_host($s) === 'seinar.asmartass.home');
-$s['names'] = array('seinar', '10.0.0.5');
+$s['names'] = array('server.example.com', '10.0.0.50');
+check('srv: the record is filled in from the first dotted host name and the HTTPS port', phoromatic_discovery::srv_line($s) === 'local-data: "_benchy._tcp.example.com. 3600 IN SRV 0 0 39443 server.example.com."', phoromatic_discovery::srv_line($s));
+$s['names'] = array('10.0.0.50', 'server.example.com');
+check('srv: an address ahead of the name is skipped', phoromatic_discovery::srv_host($s) === 'server.example.com');
+$s['names'] = array('*.example.com', 'server.example.com');
+check('srv: a wildcard is skipped', phoromatic_discovery::srv_host($s) === 'server.example.com');
+$s['names'] = array('benchy-server', '10.0.0.5');
 $s['https_port'] = 4443;
 check('srv: with no dotted name the search domain is left for the admin, and the port is the HTTPS port', strpos(phoromatic_discovery::srv_line($s), 'YOUR-SEARCH-DOMAIN. 3600 IN SRV 0 0 4443 SERVER-NAME.YOUR-SEARCH-DOMAIN.') !== false, phoromatic_discovery::srv_line($s));
 $lines = phoromatic_discovery::status_lines($s);
@@ -110,7 +110,7 @@ check('status lines: the announcing line, the record and the note for the placeh
 // ---- the state file the launcher follows
 $s = phoromatic_tls::defaults();
 $s['mode'] = 'internal';
-$s['names'] = array('seinar.asmartass.home');
+$s['names'] = array('server.example.com');
 phoromatic_tls::save_settings($s);
 check('state file: on, the network name, the HTTPS port and the older announcement, one per line', phoromatic_discovery::write_state() && file_get_contents(phoromatic_discovery::state_file()) === "on\n" . $dn . "\n39443\non\n", file_get_contents(phoromatic_discovery::state_file()));
 phoromatic_discovery::change('off', null, '', 'cli', 'qc', null, 'cli');
@@ -127,7 +127,7 @@ check('state: HTTPS on and announcing on, but no service running here', phoromat
 // ---- the reply
 $info = phoromatic_discovery::info();
 check('info: the exact fields, in HTTPS-internal mode without a CA yet', array_keys($info) == array('product', 'name', 'version', 'protocol', 'tls', 'join_codes') && array_keys($info['tls']) == array('mode', 'names'), array_keys($info));
-check('info: product, name, version, protocol and the names the admin set', $info['product'] === 'benchy' && $info['name'] === 'Z' && $info['version'] === PTS_VERSION && $info['protocol'] === array(2) && $info['tls']['names'] === array('seinar.asmartass.home') && $info['tls']['mode'] === 'internal');
+check('info: product, name, version, protocol and the names the admin set', $info['product'] === 'benchy' && $info['name'] === 'Z' && $info['version'] === PTS_VERSION && $info['protocol'] === array(2) && $info['tls']['names'] === array('server.example.com') && $info['tls']['mode'] === 'internal');
 check('info: join codes are offered while the built-in HTTPS is on (D2)', $info['join_codes'] === true);
 $ca = phoromatic_tls::root_ca_path();
 @mkdir(dirname($ca), 0700, true);

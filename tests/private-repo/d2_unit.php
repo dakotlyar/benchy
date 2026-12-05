@@ -94,21 +94,21 @@ function make_join($account, $label = 'unit')
 }
 
 // ---- the alphabet and what a person types
-$A = 'name:seinar.example.net';
+$A = 'name:server.example.com';
 $FP = 'b0d6e1c2f3a4958677685746352413020f1e2d3c4b5a69788796a5b4c3d2e1f0';
 check('vectors of the protocol README, internal anchor', phoromatic_join_code::check_chars('K7Q29X', $FP) === 'JS23' && phoromatic_join_code::check_chars('000000', $FP) === 'SDC8' && phoromatic_join_code::check_chars('ZZZZZZ', $FP) === 'VNC9');
-check('vectors of the protocol README, name anchor', phoromatic_join_code::check_chars('K7Q29X', $A) === 'A1FH' && phoromatic_join_code::check_chars('000000', $A) === 'XD5D' && phoromatic_join_code::check_chars('ZZZZZZ', $A) === '1MEA');
-check('normalize: case, hyphens and spaces are ignored', phoromatic_join_code::normalize(' k7q-29x a1fh ') === 'K7Q29XA1FH' && phoromatic_join_code::normalize("K7Q-29X-A1FH\n") === 'K7Q29XA1FH');
-check('normalize: I and L read as 1, O as 0', phoromatic_join_code::normalize('K7Q29XAIFH') === 'K7Q29XA1FH' && phoromatic_join_code::normalize('k7q29xalfh') === 'K7Q29XA1FH' && phoromatic_join_code::normalize('0O0000XD5D') === '0000' . '00XD5D');
-check('normalize: U, a wrong length, other characters and non-text are refused', phoromatic_join_code::normalize('K7Q29XA1FU') === false && phoromatic_join_code::normalize('K7Q29XA1F') === false && phoromatic_join_code::normalize('K7Q29XA1FHH') === false && phoromatic_join_code::normalize('K7Q29XA1F!') === false && phoromatic_join_code::normalize(array('K7Q29XA1FH')) === false && phoromatic_join_code::normalize('') === false);
-check('display: three, three and four', phoromatic_join_code::display('K7Q29XA1FH') === 'K7Q-29X-A1FH');
-check('verifies: the right code for its anchor', phoromatic_join_code::verifies('K7Q29XA1FH', $A) && phoromatic_join_code::verifies('K7Q29XJS23', $FP));
-check('verifies: the same code against another anchor is refused (a rogue server)', !phoromatic_join_code::verifies('K7Q29XA1FH', 'name:rogue.example.net') && !phoromatic_join_code::verifies('K7Q29XJS23', strrev($FP)) && !phoromatic_join_code::verifies('K7Q29XA1FH', $FP));
+check('vectors of the protocol README, name anchor', phoromatic_join_code::check_chars('K7Q29X', $A) === 'XGS1' && phoromatic_join_code::check_chars('000000', $A) === 'R1N1' && phoromatic_join_code::check_chars('ZZZZZZ', $A) === 'APPX');
+check('normalize: case, hyphens and spaces are ignored', phoromatic_join_code::normalize(' k7q-29x xgs1 ') === 'K7Q29XXGS1' && phoromatic_join_code::normalize("K7Q-29X-XGS1\n") === 'K7Q29XXGS1');
+check('normalize: I and L read as 1, O as 0', phoromatic_join_code::normalize('K7Q29XXGSI') === 'K7Q29XXGS1' && phoromatic_join_code::normalize('k7q29xxgsl') === 'K7Q29XXGS1' && phoromatic_join_code::normalize('0O0000R1N1') === '0000' . '00R1N1');
+check('normalize: U, a wrong length, other characters and non-text are refused', phoromatic_join_code::normalize('K7Q29XXGSU') === false && phoromatic_join_code::normalize('K7Q29XXGS') === false && phoromatic_join_code::normalize('K7Q29XXGS1H') === false && phoromatic_join_code::normalize('K7Q29XXGS!') === false && phoromatic_join_code::normalize(array('K7Q29XXGS1')) === false && phoromatic_join_code::normalize('') === false);
+check('display: three, three and four', phoromatic_join_code::display('K7Q29XXGS1') === 'K7Q-29X-XGS1');
+check('verifies: the right code for its anchor', phoromatic_join_code::verifies('K7Q29XXGS1', $A) && phoromatic_join_code::verifies('K7Q29XJS23', $FP));
+check('verifies: the same code against another anchor is refused (a rogue server)', !phoromatic_join_code::verifies('K7Q29XXGS1', 'name:rogue.example.net') && !phoromatic_join_code::verifies('K7Q29XJS23', strrev($FP)) && !phoromatic_join_code::verifies('K7Q29XXGS1', $FP));
 $typos = 0;
 $alphabet = phoromatic_join_code::ALPHABET;
 for($i = 0; $i < 10; $i++)
 {
-	$code = 'K7Q29XA1FH';
+	$code = 'K7Q29XXGS1';
 	$code[$i] = $alphabet[(strpos($alphabet, $code[$i]) + 1) % 32];
 	$typos += phoromatic_join_code::verifies($code, $A) ? 1 : 0;
 }
@@ -122,13 +122,13 @@ for($i = 0; $i < 300; $i++)
 	$seen[$c] = 1;
 }
 check('make: 300 codes, all ten canonical characters, all verify for their anchor and survive display and normalizing, no repeats', $ok && count($seen) === 300);
-check('hash: the SHA-256 of the ten characters', phoromatic_join_code::hash('K7Q29XA1FH') === hash('sha256', 'K7Q29XA1FH'));
+check('hash: the SHA-256 of the ten characters', phoromatic_join_code::hash('K7Q29XXGS1') === hash('sha256', 'K7Q29XXGS1'));
 
 // ---- the anchor, per TLS mode
 $s = phoromatic_tls::defaults();
 check('anchor: HTTPS off is refused, and the reason says so', ($a = phoromatic_join_code::anchor($s)) && isset($a['error']) && strpos($a['error'], 'built-in HTTPS') !== false, $a);
 $s['mode'] = 'internal';
-$s['names'] = array('Seinar.Example.NET', '192.0.2.9');
+$s['names'] = array('Server.Example.COM', '192.0.2.9');
 phoromatic_tls::save_settings($s);
 check('anchor: internal mode with no CA yet is refused', isset(phoromatic_join_code::anchor()['error']), phoromatic_join_code::anchor());
 $ca = phoromatic_tls::root_ca_path();
@@ -139,21 +139,21 @@ check('anchor: internal mode is the root CA fingerprint, lower-case hex, what th
 foreach(array('file', 'acme') as $mode)
 {
 	$s['mode'] = $mode;
-	$s['names'] = array('seinar.example.net', '192.0.2.9');
+	$s['names'] = array('server.example.com', '192.0.2.9');
 	phoromatic_tls::save_settings($s);
-	check('anchor: ' . $mode . ' mode is "name:" and the first name', phoromatic_join_code::anchor() === array('anchor' => 'name:seinar.example.net'), phoromatic_join_code::anchor());
+	check('anchor: ' . $mode . ' mode is "name:" and the first name', phoromatic_join_code::anchor() === array('anchor' => 'name:server.example.com'), phoromatic_join_code::anchor());
 }
-$s['names'] = array('Seinar.Example.NET');
+$s['names'] = array('Server.Example.COM');
 phoromatic_tls::save_settings($s);
-check('anchor: the name is lower case', phoromatic_join_code::anchor() === array('anchor' => 'name:seinar.example.net'));
-$s['names'] = array('*.example.net', 'seinar.example.net');
+check('anchor: the name is lower case', phoromatic_join_code::anchor() === array('anchor' => 'name:server.example.com'));
+$s['names'] = array('*.example.com', 'server.example.com');
 phoromatic_tls::save_settings($s);
 check('anchor: a wildcard first is refused with a way out', ($a = phoromatic_join_code::anchor()) && isset($a['error']) && strpos($a['error'], 'wildcard') !== false, $a);
 $s['names'] = array();
 phoromatic_tls::save_settings($s);
 check('anchor: no name at all is refused', isset(phoromatic_join_code::anchor()['error']));
 $s['mode'] = 'off';
-$s['names'] = array('seinar.example.net');
+$s['names'] = array('server.example.com');
 phoromatic_tls::save_settings($s);
 check('info: join_codes is false while the built-in HTTPS is off', phoromatic_discovery::info()['join_codes'] === false);
 $s['mode'] = 'internal';

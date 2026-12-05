@@ -1341,7 +1341,7 @@ with zipfile.ZipFile(zn, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(zi, b, zipfile.ZIP_STORED)
 open(zn + ".sha256", "w").write("%s  %s\n" % (hashlib.sha256(open(zn, "rb").read()).hexdigest(), os.path.basename(zn)))
 PY
-	echo "Wrote $out/benchy-server-update-$version.zip (and .sha256). Attach it to the public Benchy release v$version, and import it on seinar: benchy server-update-import."
+	echo "Wrote $out/benchy-server-update-$version.zip (and .sha256). Attach it to the public Benchy release v$version, and import it on the server: benchy server-update-import."
 }
 
 [ $# -ge 1 ] || usage

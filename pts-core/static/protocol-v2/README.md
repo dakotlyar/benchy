@@ -103,7 +103,7 @@ as `0`).
   primary name: the first entry of `server_info.tls.names`, lower case (the names are plain ASCII, so that is already its IDNA A-label).
 * Test vectors, so two implementations can be compared. With the anchor `b0d6e1c2f3a4958677685746352413020f1e2d3c4b5a69788796a5b4c3d2e1f0`
   (internal mode): `K7Q29X` gives `K7Q29XJS23`, `000000` gives `000000SDC8`, `ZZZZZZ` gives `ZZZZZZVNC9`. With the anchor
-  `name:seinar.example.net`: `K7Q29X` gives `K7Q29XA1FH`, `000000` gives `000000XD5D`, `ZZZZZZ` gives `ZZZZZZ1MEA`.
+  `name:server.example.com`: `K7Q29X` gives `K7Q29XXGS1`, `000000` gives `000000R1N1`, `ZZZZZZ` gives `ZZZZZZAPPX`.
 * **Check before sending.** The client works out the anchor of the server it is about to use, recomputes C and, when it differs, does not send
   the request at all: a rogue server or a man in the middle never sees the code. Only when it matches does the client pin that CA (internal
   mode) or insist on a verified connection to the primary name (the other modes), and send `join_code` over that connection. The server does not

@@ -4,7 +4,7 @@
 #   tests/private-repo/run.sh http       only the HTTP-level endpoint/security tests (QC_HTTP_PATTERN=<glob> narrows the files, e.g. test_server_settings_page.py)
 #   tests/private-repo/run.sh v2         only the protocol-v2 conformance set in tests/protocol-v2/ (README, schema and server agree; also part of http/all)
 #   tests/private-repo/run.sh rollback   only the rollback check: upgrade a database of the previous release to schema 59, use it, run the old code on it (OLD=<ref>, default v0.9.10), upgrade again
-#   tests/private-repo/run.sh rehearsal  the seinar-copy rehearsal: upgrade a copy of the real database (REHEARSAL_COPY=<dir>), load the pages, roll back to the old release, again
+#   tests/private-repo/run.sh rehearsal  the server-copy rehearsal: upgrade a copy of the real database (REHEARSAL_COPY=<dir>), load the pages, roll back to the old release, again
 #   tests/private-repo/run.sh upload     only the web upload (stage/review/confirm) tests (also part of http/all)
 #   tests/private-repo/run.sh web        only the web page tests (also part of http/all)
 #   tests/private-repo/run.sh e2e        only the CLI end-to-end scenarios
@@ -118,7 +118,7 @@ if [ "$WHICH" = https-names ]; then
 fi
 docker network create "$QC_NET" >/dev/null || exit 2
 if [ "$WHICH" = rehearsal ]; then
-	# The seinar-copy rehearsal (a copy of the real database, in containers of its own)
+	# The server-copy rehearsal (a copy of the real database, in containers of its own)
 	RUN=$RUN HERE=$HERE bash "$HERE/rehearsal.sh"; exit $?
 fi
 if [ "$WHICH" = rollback ]; then

@@ -26,7 +26,7 @@ Var UnEngHandle ; the open handle that holds the engine; -1 when none
 Var UnInfoEngine
 Var UnInfoZip
 Var UnComputer
-Var UnServerHost ; "seinar", "" when this computer is not paired
+Var UnServerHost ; "benchy-server", "" when this computer is not paired
 Var UnServerTitle
 Var UnMachine ; the inventory says something is for all users: Windows will ask once
 Var UnInvOk
@@ -206,7 +206,7 @@ Function un.RunInfo
 	${OrIf} $R3 == 1
 		StrCpy $RunConsole 1
 	${EndIf}
-	; "seinar", "BENCH-PC": the host of the server, not its https://
+	; "benchy-server", "BENCH-PC": the host of the server, not its https://
 	StrCpy $UnServerHost ""
 	StrCpy $UnServerTitle ""
 	${If} $R5 != ""

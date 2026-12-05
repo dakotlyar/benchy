@@ -137,7 +137,7 @@ class phoromatic extends pts_module_interface
 		{
 			pts_client::$pts_logger && pts_client::$pts_logger->log('Phoromatic upload: no paired server');
 			if(!pts_json_output::is_active())
-				echo PHP_EOL . 'This computer is not connected to a Phoromatic Server. Connect first, or name the server as the first argument.' . PHP_EOL . '      e.g. benchy phoromatic.connect 192.168.1.2:5555/I0SSJY' . PHP_EOL . PHP_EOL;
+				echo PHP_EOL . 'This computer is not connected to a Phoromatic Server. Connect first, or name the server as the first argument.' . PHP_EOL . '      e.g. benchy phoromatic.connect 10.0.0.2:5555/I0SSJY' . PHP_EOL . PHP_EOL;
 			return false;
 		}
 
@@ -571,7 +571,7 @@ class phoromatic extends pts_module_interface
 		if(self::$server_address == null || self::$server_http_port == null || self::$account_id == null)
 		{
 			pts_client::$pts_logger && pts_client::$pts_logger->log('Phoromatic Server connection setup failed');
-			echo PHP_EOL . 'You must pass the Phoromatic Server information as an argument to phoromatic.connect, or otherwise configure your network setup.' . PHP_EOL . '      e.g. benchy phoromatic.connect 192.168.1.2:5555/I0SSJY' . PHP_EOL . PHP_EOL;
+			echo PHP_EOL . 'You must pass the Phoromatic Server information as an argument to phoromatic.connect, or otherwise configure your network setup.' . PHP_EOL . '      e.g. benchy phoromatic.connect 10.0.0.2:5555/I0SSJY' . PHP_EOL . PHP_EOL;
 
 			if(PTS_IS_DAEMONIZED_SERVER_PROCESS && !empty($archived_servers))
 			{

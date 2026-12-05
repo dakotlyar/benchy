@@ -1,7 +1,7 @@
 {
   "code": "ben_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "machine": {
-    "hostname": "geonosis",
+    "hostname": "bench-pc",
     "machine_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "os": "linux",
     "arch": "amd64"
