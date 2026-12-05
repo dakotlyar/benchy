@@ -295,6 +295,14 @@
   "reason": "Server role listing and lookup by user: roles belong to users, not to accounts; read by server administrators and the command line.",
   "snippet": "SELECT r.UserID, u.UserName, u.AccountID, r.GrantedOn, r.GrantedBy? FROM phoromatic_server_roles r LEFT JOIN phoromatic_users u ON u.UserID = r.UserID ORDER BY "
  },
+ "pts-core/objects/phoromatic/phoromatic_server_update_web.php::phoromatic_systems::191e016c18": {
+  "reason": "A server update restarts the whole server, so it asks every account's systems whether one is busy; only a server admin reaches the page and only the titles of busy systems are shown, not an account's data",
+  "snippet": "SELECT Title, CurrentTask, LastCommunication FROM phoromatic_systems WHERE State >= 0"
+ },
+ "pts-core/objects/phoromatic/phoromatic_server_update_web.php::phoromatic_users::b9d8a07a4d": {
+  "reason": "The signed-in person's own row, read by the UserID in their session to re-check their password for one action (user IDs are unique across the server); the account is read from that row, not given",
+  "snippet": "SELECT UserID, Password, AccountID? FROM phoromatic_users WHERE UserID = :user_id"
+ },
  "pts-core/objects/phoromatic/phoromatic_system_admin.php::phoromatic_system_association_claims::9d51e57172": {
   "reason": "Discovery for a client that sends no account id (and the cross-account check of a new claim): reads every active account's claims to compare IP and MAC normalised; the caller answers only when exactly one active account claims the client (claims of suspended or removed accounts are not counted), and the claim check says the same whichever account holds it",
   "snippet": "SELECT AccountID, IPAddress, NetworkMAC FROM phoromatic_system_association_claims WHERE ? ORDER BY rowid"
@@ -371,25 +379,17 @@
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
   "snippet": "SELECT * FROM phoromatic_results WHERE PPRID = :pprid LIMIT 1"
  },
- "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules::0db4e44eec": {
+ "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules::934caabd69": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
-  "snippet": "SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE State >= 1 ORDER BY Title A"
- },
- "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules::ee9a8636d8": {
-  "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
-  "snippet": "SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE State < 1 ORDER BY Title AS"
+  "snippet": "SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE ? ORDER BY Title ASC"
  },
  "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules_triggers::e6a147e4c8": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
   "snippet": "SELECT Trigger, TriggeredOn, AccountID, ScheduleID FROM phoromatic_schedules_triggers ORDER BY TriggeredOn DESC"
  },
- "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_systems::1b6c726fae": {
+ "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_systems::9759d7ef7c": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
-  "snippet": "SELECT Title, SystemID, LocalIP, CurrentTask, LastCommunication, EstimatedTimeForTask, TaskPercentComplete, AccountID FROM phoromatic_systems WHERE State < 0 AN"
- },
- "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_systems::914613de69": {
-  "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
-  "snippet": "SELECT Title, SystemID, LocalIP, CurrentTask, LastCommunication, EstimatedTimeForTask, TaskPercentComplete, AccountID FROM phoromatic_systems WHERE State >= 0 O"
+  "snippet": "SELECT Title, SystemID, LocalIP, CurrentTask, LastCommunication, EstimatedTimeForTask, TaskPercentComplete, AccountID FROM phoromatic_systems WHERE ? ORDER BY L"
  },
  "pts-core/phoromatic/pages/phoromatic_password.php::phoromatic_users::b9d8a07a4d": {
   "reason": "The signed-in user's own password row by their session UserID; its salt is the one of their home account, wherever the account they are in is.",
