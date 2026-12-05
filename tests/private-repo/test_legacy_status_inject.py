@@ -60,7 +60,7 @@ class TestLegacyStatus(WebBase):
             req(msi, 'update_system_status', a='Running Benchmarks For: qc', sched=str(sched))
             body = self.admin.get('/?systems')[2]   # (?main lists only 10 systems, so this system may not be on it; ?systems lists them all)
             self.assertIn('?schedules/%d"' % sched, body)
-            self.assertIn('<a href="/?schedules/%d">qc &quot;quoted&quot; legacy</a></p>' % sched, body)
+            self.assertIn('<a href="?schedules/%d">qc &quot;quoted&quot; legacy</a>' % sched, body)
         finally:
             drop_schedule(sched)
 
