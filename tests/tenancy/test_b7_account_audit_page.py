@@ -363,7 +363,16 @@ class TestLevelChangeTakesEffectInTheSameSession(AuditBase):
         self.assertIn('%d rows' % self.total_a, self.page(x), 'switched into A as a level-2 administrator it sees the rows')
         s, h, body = self.admin.post('/?users', {'update_user_levels': '', 'remove_member': str(uid), 'token_submit': self.admin.token('/?users')})
         self.assertEqual(tn.sql("SELECT COUNT(*) AS n FROM phoromatic_memberships WHERE UserID='%s' AND AccountID='%s'" % (uid, A))[0]['n'], 0, 'the membership is gone')
-        self.assert_refused(self.page(x))
+        # the session is moved off the account it is no longer a member of (a redirect) or shown the refusal; either way no rows and no addresses
+        s, h, body = x.get(PAGE)
+        self.assertIn(s, (200, 302))
+        if s == 200:
+            self.assert_refused(body)
+        else:
+            self.assertNotIn('account_audit', h.get('Location') or '', 'not sent back to the audit page')
+            self.assertEqual(table_rows(body), [])
+            for text in ('row-root', 'filler-', '198.51.100.', 'B-CANARY'):
+                self.assertNotIn(text, body)
 
 
 if __name__ == '__main__':
