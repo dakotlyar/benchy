@@ -520,40 +520,8 @@ function phoromatic_error_page($title, $description)
 }
 function phoromatic_systems_needing_attention()
 {
-	$main = null;
-	$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, State, LastIP, LocalIP, LastCommunication, NetworkMAC, AdoptionCandidate, (SELECT c.LastCommunication FROM phoromatic_systems c WHERE c.AccountID = phoromatic_systems.AccountID AND c.SystemID = phoromatic_systems.AdoptionCandidate AND c.DeletedOn IS NULL) AS CandidateLastCommunication, (SELECT c.Title FROM phoromatic_systems c WHERE c.AccountID = phoromatic_systems.AccountID AND c.SystemID = phoromatic_systems.AdoptionCandidate AND c.DeletedOn IS NULL) AS CandidateTitle FROM phoromatic_systems WHERE AccountID = :account_id AND State = 0 AND DeletedOn IS NULL ORDER BY LastCommunication DESC');
-	$stmt->bindValue(':account_id', $_SESSION['AccountID']);
-	$result = $stmt->execute();
-	if($row = $result->fetchArray())
-	{
-		$main .= '<div class="pts_phoromatic_info_box_area"><div style="float: left; width: 100%;"><ul><li><h1>Systems Needing Attention</h1></li><li class="light" style="font-weight: normal;">The following systems have attempted to sync with this Phoromatic account but have not been validated. When clicking on them you are able to approve or disable them from your account along with editing the system information.</li>';
-
-		do
-		{
-			$ip = $row['LocalIP'];
-			if($row['LastIP'] != $row['LocalIP'])
-			{
-				$ip .= ' / ' . $row['LastIP'];
-			}
-
-			if($row['AdoptionCandidate'] !== null && $row['AdoptionCandidate'] !== '')
-			{
-				// Same MAC address as an existing system but a different machine id: an administrator (level 1-2) decides
-				$h_id = htmlspecialchars($row['SystemID']);
-				$main .= '<li><a href="?systems/' . $h_id . '/edit">' . htmlspecialchars($row['Title']) . '</a><br /><em><strong>IP:</strong> ' . htmlspecialchars($ip) . ' <strong>Last Communication:</strong> ' . htmlspecialchars($row['LastCommunication']) . '</em><br /><strong>Reports the same MAC address as ' . ($row['CandidateTitle'] !== null ? htmlspecialchars($row['CandidateTitle']) . ' (' . htmlspecialchars($row['AdoptionCandidate']) . ')' : 'a system that no longer exists') . '.</strong> Is this the same machine reinstalled, or a different one?';
-				$main .= phoromatic_system_admin::adoption_buttons($row['SystemID'], $row['NetworkMAC'], $row['CandidateTitle'], $row['CandidateLastCommunication']);
-				$main .= '</li>';
-				continue;
-			}
-
-			$main .= '<a href="?systems/' . $row['SystemID'] . '/edit"><li>' . htmlspecialchars($row['Title']) . '<br /><em><strong>IP:</strong> ' . htmlspecialchars($ip) . ' <strong>Last Communication:</strong> ' . $row['LastCommunication'] . '</em></li></a>';
-		}
-		while($row = $result->fetchArray());
-
-		$main .= '</ul></div></div>';
-	}
-
-	// Benches on hold (no component, awaiting a swap, the class under test changed) or with a constant-part notice
+	// The Benches Needing Attention card of the Systems page: benches on hold (no component, awaiting a swap, the class under test changed)
+	// or with a constant-part notice. Systems waiting for approval are rows of the Needs attention group of the same page.
 	$bench_items = '';
 	foreach(phoromatic_bench::attention_items($_SESSION['AccountID']) as $item)
 	{
@@ -564,10 +532,10 @@ function phoromatic_systems_needing_attention()
 		switch($item['kind'])
 		{
 			case 'no_session':
-				$bench_items .= '<li><a href="' . $link . '">' . $name . '</a><br /><strong>Needs a component:</strong> no open session. Tests on hold.</li>';
+				$bench_items .= '<li>' . phoromatic_ui::pill('warn', 'On hold', true) . ' <a href="' . $link . '">' . $name . '</a> <span><strong>Needs a component:</strong> no open session. Tests on hold.</span></li>';
 				break;
 			case 'awaiting':
-				$bench_items .= '<li><a href="' . $link . '">' . $name . '</a><br /><strong>Awaiting swap</strong> on ' . $sys . ' (S' . (int)$item['session']['SessionID'] . ', ' . phoromatic_bench::h($item['session']['Label']) . '). Tests on hold.</li>';
+				$bench_items .= '<li>' . phoromatic_ui::pill('warn', 'On hold', true) . ' <a href="' . $link . '">' . $name . '</a> <span><strong>Awaiting swap</strong> on ' . $sys . ' (S' . (int)$item['session']['SessionID'] . ', ' . phoromatic_bench::h($item['session']['Label']) . '). Tests on hold.</span></li>';
 				break;
 			case 'drift':
 				$f = $item['drift']['fields'][0];
@@ -575,7 +543,7 @@ function phoromatic_systems_needing_attention()
 				{
 					$f = !empty($field['holds']) ? $field : $f;
 				}
-				$bench_items .= '<li><a href="' . $link . '/ack/' . phoromatic_bench::h($item['system']['SystemID']) . '">' . $name . '</a><br /><strong>' . phoromatic_bench::h(phoromatic_bench::class_name($f['key'])) . ' changed:</strong> ' . phoromatic_bench::h($f['baseline']) . ' &rarr; ' . phoromatic_bench::h($f['detected']) . ' on ' . $sys . '. Tests on hold.</li>';
+				$bench_items .= '<li>' . phoromatic_ui::pill('bad', 'Drift hold', true) . ' <a href="' . $link . '/ack/' . phoromatic_bench::h($item['system']['SystemID']) . '">' . $name . '</a> <span><strong>' . phoromatic_bench::h(phoromatic_bench::class_name($f['key'])) . ' changed:</strong> ' . phoromatic_bench::h($f['baseline']) . ' &rarr; ' . phoromatic_bench::h($f['detected']) . ' on ' . $sys . '. Tests on hold.</span></li>';
 				break;
 			case 'notice':
 				$parts = array();
@@ -583,16 +551,15 @@ function phoromatic_systems_needing_attention()
 				{
 					$parts[] = phoromatic_bench::h(phoromatic_bench::class_name($f['key']));
 				}
-				$bench_items .= '<li><a href="' . $link . '">' . $name . '</a><br /><strong>Constant part changed:</strong> ' . implode(', ', $parts) . ' on ' . $sys . '. Tests keep running; results marked.</li>';
+				$bench_items .= '<li>' . phoromatic_ui::pill('info', 'Notice', true) . ' <a href="' . $link . '">' . $name . '</a> <span><strong>Constant part changed:</strong> ' . implode(', ', $parts) . ' on ' . $sys . '. Tests keep running; results marked.</span></li>';
 				break;
 		}
 	}
-	if($bench_items != '')
+	if($bench_items == '')
 	{
-		$main .= '<div class="pts_phoromatic_info_box_area bench_attention"><div style="float: left; width: 100%;"><ul><li><h1>Benches Needing Attention</h1></li>' . $bench_items . '</ul></div></div>';
+		return '';
 	}
-
-	return $main;
+	return '<section class="bx-card bench_attention" aria-labelledby="bna-h"><div class="bx-card__head"><h2 class="bx-h2" id="bna-h">Benches Needing Attention</h2><a href="?benches">Open benches</a></div><ul class="bx-linklist">' . $bench_items . '</ul></section>';
 }
 function phoromatic_oldest_result_for_schedule($schedule_id)
 {

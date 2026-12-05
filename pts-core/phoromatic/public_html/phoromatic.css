@@ -1896,3 +1896,58 @@ a.bx-btn--danger, a.bx-btn--danger:visited, a.bx-btn--danger:hover { color: var(
 .bx-list a strong, .bx-table td > a strong { font-weight: 600; }
 .bx-table--sys { min-width: 56em; }
 .bx-table--sys th:nth-child(2) { min-width: 11em; }
+
+/* ---- Systems and Benches (W5b) --------------------------------------------- */
+.bx-group { margin: 0 0 26px; scroll-margin-top: 16px; }
+.bx-group > .bx-h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; }
+.bx-count { display: inline-block; min-width: 1.6em; padding: 0 8px; border-radius: var(--ph-radius-pill); background: var(--ph-sunk); color: var(--ph-text-muted); font-size: 12px; font-weight: 600; line-height: 1.7; text-align: center; }
+.bx-card--flush { padding: 0; overflow: hidden; }
+.bx-card--flush > .bx-table-wrap { margin: 0; border-radius: 0; }
+.bx-card--flush > .bx-empty, .bx-card--flush > p { margin: 0; padding: 14px 18px; }
+.bx-muted-line { margin: 0 0 14px; color: var(--ph-text-muted); font-size: 13px; }
+.bx-crumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; color: var(--ph-text-muted); font-size: 13px; }
+.bx-crumbs a + a::before, .bx-crumbs a + span::before { content: "\203A"; margin-right: 6px; color: var(--ph-text-muted); }
+.bx-crumbs span[aria-current] { color: var(--ph-text); }
+.bx-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 24px; margin: 14px 0; }
+.bx-facts dt { color: var(--ph-text-muted); font-size: 13px; }
+.bx-facts dd { margin: 0; overflow-wrap: anywhere; }
+.bx-confirm { max-width: 42em; margin: 0 0 24px; padding: 20px 24px; background: var(--ph-surface); border: 1px solid var(--ph-border); border-radius: var(--ph-radius-lg); box-shadow: var(--ph-shadow); }
+.bx-confirm .bx-title { margin: 0 0 14px; font-size: 22px; overflow-wrap: anywhere; }
+.bx-confirm ul { margin: 8px 0 14px; padding-left: 20px; }
+.bx-confirm li { margin: 6px 0; }
+.bx-confirm form { margin: 0; }
+.bx-confirm .bx-actions { margin-top: 16px; }
+.bx-actions form { display: inline; margin: 0; }
+.bx-field { margin: 0 0 14px; }
+.bx-field > label, .bx-label { display: block; margin: 0 0 4px; font-weight: 600; font-size: 13px; }
+.bx-field input:not([type=checkbox]):not([type=radio]), .bx-field select, .bx-field textarea { width: 100%; max-width: 32em; box-sizing: border-box; }
+.bx-field textarea { min-height: 6em; }
+.bx-help { margin: 4px 0 0; color: var(--ph-text-muted); font-size: 13px; }
+.bx-sub { color: var(--ph-text-muted); font-size: 13px; font-weight: 400; }
+.bx-pagehead .bx-title .bx-pill, .bx-pagehead .bx-title .bx-age { margin-left: 8px; vertical-align: middle; font-size: 13px; }
+.bx-title small { font-size: 14px; color: var(--ph-text-muted); font-weight: 400; }
+.bx-prop { max-height: 360px; overflow: auto; margin: 10px 0; padding: 10px 14px; background: var(--ph-sunk); border-radius: var(--ph-radius); font-size: 13px; }
+.bx-log { width: 100%; box-sizing: border-box; height: 300px; font-family: var(--ph-mono); font-size: 12px; }
+.bx-scroll { max-height: 500px; overflow: auto; overflow-wrap: anywhere; }
+.bx-sensors { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 20px; }
+.bx-sensors p { margin: 4px 0; }
+.bx-half { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; }
+.bx-linklist { list-style: none; margin: 0; padding: 0; }
+.bx-linklist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--ph-rule); }
+.bx-linklist li:first-child { border-top: 0; }
+.bx-linklist .bx-list__end { margin-left: auto; }
+.bx-hold { margin: 0 0 14px; }
+.bx-hold .bx-pill { margin-right: 6px; vertical-align: baseline; }
+.bx-hold h2 { display: inline; margin: 0; font-size: 15px; }
+.bx-hold p { margin: 6px 0 0; }
+.bx-hold table { margin: 8px 0 0; }
+.bx-table--list td, .bx-table--list th { vertical-align: top; }
+.bx-table--bench { min-width: 44em; }
+.bx-form-inline { display: inline; margin: 0; }
+.bx-section-note { margin: 0 0 10px; color: var(--ph-text-muted); font-size: 13px; }
+details.bx-details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+details.bx-details[open] > summary { margin-bottom: 8px; }
+.bx-card--flush > .bx-card__head { padding: 14px 18px 0; }
+.bx-center { text-align: center; }
+.bx-error { color: var(--ph-bad-ink); }
+.bx-card > hr:first-child { display: none; }
