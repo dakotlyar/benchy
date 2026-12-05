@@ -1015,11 +1015,12 @@ class phoromatic_tls
 			}
 		}
 		// the bundle upload pages (POST, ?server_catalog, ?admin_config or ?r_server_update) get the bigger body limit; every other request keeps the small one.
-		// One route per page: Caddy ANDs the keys of one query matcher, so a single matcher naming both pages would match neither.
+		// The whole raw query string must be the page name: the forms post to exactly "?page", and a mere bundle key among other parameters
+		// (an unauthenticated POST /?x&server_catalog) must not earn the big limit. A query matcher only tests keys, so this is a CEL expression.
 		$https_routes = array();
 		foreach(self::BUNDLE_PAGES as $page)
 		{
-			$https_routes[] = array('match' => array(array('method' => array('POST'), 'path' => array('/'), 'query' => array($page => array('*')))), 'handle' => array($bundle_limit, $proxy('https', $https_port)), 'terminal' => true);
+			$https_routes[] = array('match' => array(array('method' => array('POST'), 'path' => array('/'), 'expression' => '{http.request.uri.query} == "' . $page . '"')), 'handle' => array($bundle_limit, $proxy('https', $https_port)), 'terminal' => true);
 		}
 		$https_routes[] = array('handle' => array($body_limit, $proxy('https', $https_port)));
 		$servers = array('benchy_https' => array(

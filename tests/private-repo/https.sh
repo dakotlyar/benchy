@@ -443,11 +443,11 @@ echo "== B2. body limits: only the exact bundle upload pages take a body above W
 srv "head -c 27262976 /dev/zero > /tmp/body27m"
 post27() { docker exec "$HSRV" curl -sk -m 60 -o /dev/null -w '%{http_code}' -X POST --data-binary @/tmp/body27m "https://127.0.0.1:39443$1"; }
 export -f post27
-check "B2. an ordinary page with a bundle key added is limited to 24M (413): /?server_tenants&server_catalog" test "$(post27 '/?server_tenants&server_catalog')" = 413
-check "B2. ...the bundle key first, an ordinary key after it: /?server_catalog&x" test "$(post27 '/?server_catalog&x')" = 413
-check "B2. ...a bundle key given a value: /?server_catalog=1" test "$(post27 '/?server_catalog=1')" = 413
-check "B2. ...a bundle key of another page: /?r_server_update&admin_config" test "$(post27 '/?r_server_update&admin_config')" = 413
-check "B2. ...no query at all" test "$(post27 '/')" = 413
+code=$(post27 '/?server_tenants&server_catalog'); check "B2. an ordinary page with a bundle key added is limited to 24M (413): /?server_tenants&server_catalog (got $code)" test "$code" = 413
+code=$(post27 '/?server_catalog&x'); check "B2. ...the bundle key first, an ordinary key after it: /?server_catalog&x (got $code)" test "$code" = 413
+code=$(post27 '/?server_catalog=1'); check "B2. ...a bundle key given a value: /?server_catalog=1 (got $code)" test "$code" = 413
+code=$(post27 '/?r_server_update&admin_config'); check "B2. ...a bundle key of another page: /?r_server_update&admin_config (got $code)" test "$code" = 413
+code=$(post27 '/'); check "B2. ...no query at all (got $code)" test "$code" = 413
 for pg in server_catalog admin_config r_server_update; do
 	code=$(post27 "/?$pg")
 	check "B2. /?$pg still takes a body above 24M (not 413, got $code)" bash -c "[ -n '$code' ] && [ '$code' != 000 ] && [ '$code' != 413 ]"
