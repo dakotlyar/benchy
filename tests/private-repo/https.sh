@@ -441,7 +441,7 @@ check "...and a verified request works (private-repo-setup)" contains "private" 
 
 echo "== B2. body limits: only the exact bundle upload pages take a body above WEB_POST_MAX (24M)"
 srv "head -c 27262976 /dev/zero > /tmp/body27m"
-post27() { docker exec "$HSRV" curl -sk -m 60 -o /dev/null -w '%{http_code}' -X POST --data-binary @/tmp/body27m "https://127.0.0.1:39443$1"; }
+post27() { docker exec "$HSRV" curl -sk --http1.1 -m 60 -o /dev/null -w '%{http_code}' -X POST --data-binary @/tmp/body27m "https://127.0.0.1:39443$1"; }
 export -f post27
 code=$(post27 '/?server_tenants&server_catalog'); check "B2. an ordinary page with a bundle key added is limited to 24M (413): /?server_tenants&server_catalog (got $code)" test "$code" = 413
 code=$(post27 '/?server_catalog&x'); check "B2. ...the bundle key first, an ordinary key after it: /?server_catalog&x (got $code)" test "$code" = 413
