@@ -7,7 +7,14 @@
    "note": "Activity stream of the logged-in account",
    "who": "tenant"
   },
-  "admin": {
+  "account_audit": {
+   "crawl": [
+    "/?account_audit"
+   ],
+   "note": "What was changed in the account (read-only, 50 a page); account administrators at levels 1 and 2, refused for everyone else",
+   "who": "tenant"
+  },
+ "admin": {
    "crawl": [
     "/?admin"
    ],
