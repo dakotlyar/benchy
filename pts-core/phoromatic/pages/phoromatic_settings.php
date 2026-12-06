@@ -214,6 +214,11 @@ class phoromatic_settings implements pts_webui_interface
 					}
 				}
 
+				if(isset($_POST['account_settings_update']) && $audit_notices === '')
+				{
+					$audit_notices .= phoromatic_ui::message('ok', 'Settings saved.', '', null, true);
+				}
+
 				// A value with a ';' would start another variable in the stored string (a level 3 user could add one that is not offered here), so it
 				// is refused as a whole, not cut
 				$env_rejected = isset($_POST['env_var_update']) ? pts_env::rejected_posted_options('phoromatic') : array();
