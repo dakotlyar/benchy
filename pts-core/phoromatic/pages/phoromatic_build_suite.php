@@ -394,7 +394,7 @@ class phoromatic_build_suite implements pts_webui_interface
 				$st = phoromatic_native_suites::pin_state($account_id, $offer, $m);
 				if(in_array($st['state'], array('superseded', 'withdrawn', 'dropped'), true))
 				{
-					$data['updates'][] = array('pos' => $i, 'state' => $st['state'], 'newest' => $st['newest'], 'switch' => $st['state'] === 'withdrawn' ? phoromatic_catalog_sched::switch_target($account_id, $m['Ref'], $m['Version']) : null, 'why' => $st['why'] === null ? null : phoromatic_catalog_sched::clean($st['why']), 'ref' => $m['Ref'], 'version' => $m['Version']);
+					$data['updates'][] = array('pos' => $i, 'state' => $st['state'], 'newest' => $st['newest'], 'switch' => $st['state'] === 'withdrawn' ? phoromatic_catalog_sched::switch_target($account_id, $m['Ref'], $m['Version']) : null, 'older' => $st['state'] === 'withdrawn' && ($sw = phoromatic_catalog_sched::switch_target($account_id, $m['Ref'], $m['Version'])) !== null && phoromatic_catalog_sched::compare($sw, $m['Version']) < 0, 'locked' => $st['state'] === 'withdrawn' && phoromatic_catalog_sched::is_admin_ref($account_id, $m['Ref']) && !phoromatic_catalog_sched::level_one(), 'why' => $st['why'] === null ? null : phoromatic_catalog_sched::clean($st['why']), 'ref' => $m['Ref'], 'version' => $m['Version']);
 				}
 			}
 			$data['draft'] = array('id' => (int)$native_suite['SuiteID'], 'title' => $native_suite['Title'], 'description' => (string)$native_suite['Description'], 'members' => $members);
@@ -841,7 +841,7 @@ class phoromatic_build_suite implements pts_webui_interface
           esc(title) + " " + esc(u.version) + ": " + esc(u.newest) + ' is available. <input type="submit" class="bs-btn" value="Update to ' + esc(u.newest) + '" /></form>');
       } else if (u.state === "withdrawn" && u.switch) {
         parts.push('<form method="post" action="' + esc(D.action) + '" class="bs-upd"><input type="hidden" name="token_submit" value="' + esc(D.updateToken) + '" /><input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_switch" value="1" /><input type="hidden" name="ns_id" value="' + S.id + '" /><input type="hidden" name="ns_member" value="' + u.pos + '" />' +
-          '<span class="bs-m-err">' + esc(title) + " " + esc(u.version) + " was withdrawn" + (u.why ? ": " + esc(u.why) : "") + '.</span> <input type="submit" class="bs-btn" value="Switch to ' + esc(u.switch) + '" /></form>');
+          '<span class="bs-m-err">' + esc(title) + " " + esc(u.version) + " was withdrawn" + (u.why ? ": " + esc(u.why) : "") + '.</span> <input type="submit" class="bs-btn" value="Switch to ' + esc(u.switch) + (u.older ? " (older)" : "") + '"' + (u.locked ? " disabled" : "") + ' /></form>');
       } else parts.push("<p class=\"bs-m-err\">" + esc(title) + " " + esc(u.version) + (u.state === "withdrawn" ? " was withdrawn" + (u.why ? ": " + esc(u.why) : "") : " is no longer in this server's catalog") + ". Pick another version.</p>");
     });
     if (any > 1) parts.push('<form method="post" action="' + esc(D.action) + '"><input type="hidden" name="token_submit" value="' + esc(D.updateToken) + '" /><input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' + S.id + '" /><input type="submit" class="bs-btn bs-ghost" value="Update all" /></form>');

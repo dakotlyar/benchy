@@ -99,7 +99,7 @@ class phoromatic_local_suites implements pts_webui_interface
 		{
 			$offer = phoromatic_native_suites::offer($_SESSION['AccountID']);
 			$pinned = phoromatic_catalog::ready() ? phoromatic_catalog_sched::withdrawn_pins($_SESSION['AccountID']) : array('suites' => array());
-			if(!empty($pinned['suites']))
+			if(!PHOROMATIC_USER_IS_VIEWER && !empty($pinned['suites']))
 			{
 				$names = array();
 				foreach($pinned['suites'] as $sid => $w)

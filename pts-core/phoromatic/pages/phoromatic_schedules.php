@@ -199,7 +199,7 @@ class phoromatic_schedules implements pts_webui_interface
 		$out .= '</section>';
 		if(!empty($withdrawn))
 		{
-			$out .= '<p class="bx-pad"><strong>These schedules pin a test version that was withdrawn, so they are held until the version is changed.</strong> Open the schedule and use Switch, or pick another version.</p>' . self::group('sc-withdrawn', 'Uses a withdrawn test version', $withdrawn, $now);
+			$out .= (PHOROMATIC_USER_IS_VIEWER ? '' : '<p class="bx-pad"><strong>These schedules pin a test version that was withdrawn, so they are held until the version is changed.</strong> Open the schedule and use Switch, or pick another version.</p>') . self::group('sc-withdrawn', 'Uses a withdrawn test version', $withdrawn, $now);
 		}
 		$out .= self::group('sc-running', 'Running', $running, $now);
 		$out .= self::group('sc-next', 'Next up', $next, $now);

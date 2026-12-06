@@ -147,7 +147,7 @@ class phoromatic_catalog_sched
 		return $same ? $newest : null;
 	}
 	// The schedules and native suites of an account whose rows or members pin a version withdrawn in a catalog the account is served (the Main notice, the lists and the Switch buttons share it).
-	// array('count' => schedules + suites, 'schedules' => array(ScheduleID => array('title', 'items')), 'suites' => array(SuiteID => array('title', 'items'))); an item is array('ref', 'version', 'why',
+	// array('count' => switched-on schedules + suites no counted schedule holds, 'schedules' => array(ScheduleID => array('title', 'items')), 'suites' => array(SuiteID => array('title', 'items'))); an item is array('ref', 'version', 'why',
 	// 'newest' (newest version not withdrawn, or null), 'switch' (the same-major newest the button moves to, or null), 'pos' (a suite member's place in its suite, as Update takes it, else null)).
 	public static function withdrawn_pins($account_id)
 	{
@@ -173,12 +173,22 @@ class phoromatic_catalog_sched
 			}
 			return $seen[$key] === null ? null : array('ref' => $ref, 'version' => $version, 'pos' => $pos) + $seen[$key];
 		};
-		foreach(phoromatic_native_admin::rows_of('SELECT n.ScheduleID, n.Ref, n.Version, s.Title FROM phoromatic_schedules_native_tests n JOIN phoromatic_schedules s ON s.AccountID = n.AccountID AND s.ScheduleID = n.ScheduleID WHERE n.AccountID = :a AND n.Version IS NOT NULL ORDER BY s.Title COLLATE NOCASE, n.ScheduleID, n.Position', array(':a' => $account_id)) as $r)
+		// the schedules the list shows in its withdrawn group: switched on (a switched-off one is in Inactive), by the rows it would issue, a suite's members included
+		$held = array();
+		foreach(phoromatic_native_admin::rows_of('SELECT ScheduleID, Title FROM phoromatic_schedules WHERE AccountID = :a AND State = 1 ORDER BY Title COLLATE NOCASE, ScheduleID', array(':a' => $account_id)) as $sch)
 		{
-			if(($i = $item($r['Ref'], $r['Version'], null)) !== null)
+			foreach(phoromatic_native_suites::expanded_rows($account_id, (int)$sch['ScheduleID']) as $r)
 			{
-				$out['schedules'][(int)$r['ScheduleID']]['title'] = (string)$r['Title'];
-				$out['schedules'][(int)$r['ScheduleID']]['items'][] = $i;
+				if(($i = $item($r['Ref'], $r['Version'], null)) !== null)
+				{
+					$i['suite'] = $r['Suite'] === null ? null : (string)$r['Suite']['title'];
+					$out['schedules'][(int)$sch['ScheduleID']]['title'] = (string)$sch['Title'];
+					$out['schedules'][(int)$sch['ScheduleID']]['items'][] = $i;
+					if($r['Suite'] !== null)
+					{
+						$held[(int)$r['Suite']['id']] = true;
+					}
+				}
 			}
 		}
 		if(phoromatic_native_suites::ready())
@@ -195,7 +205,8 @@ class phoromatic_catalog_sched
 				}
 			}
 		}
-		$out['count'] = count($out['schedules']) + count($out['suites']);
+		// one count per schedule; a suite is counted only when no counted schedule already holds it
+		$out['count'] = count($out['schedules']) + count(array_diff_key($out['suites'], $held));
 		return $out;
 	}
 	// The versions of a test the picker may pin: the entries of the served tiers less every withdrawn one, newest first

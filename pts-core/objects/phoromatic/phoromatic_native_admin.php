@@ -992,14 +992,19 @@ class phoromatic_native_admin
 		}
 		return array(true, $version === null ? 'Not pinned any more: each system runs its own newest version.' : 'Pinned to ' . $version . '.');
 	}
-	// The "Switch to" button of a schedule row pinned to a withdrawn version ('' when the newest version is in another major series; the text still says what to do)
-	public static function switch_row_form($account_id, $schedule_id, $r, $pin, $disabled)
+	public static function switch_label($to, $from)
 	{
-		if(($to = phoromatic_catalog_sched::switch_target($account_id, $r['Ref'], $pin)) === null)
+		return 'Switch to ' . $to . (phoromatic_catalog_sched::compare($to, $from) < 0 ? ' (older)' : '');
+	}
+	// The "Switch to" button of a schedule row pinned to a withdrawn version ('' when the newest version is in another major series; the text still says what to do)
+	public static function switch_row_form($account_id, $schedule_id, $r, $pin, $disabled, $pick)
+	{
+		// (no button when the schedule's systems can't take the version: the post would be refused)
+		if(($to = phoromatic_catalog_sched::switch_target($account_id, $r['Ref'], $pin)) === null || !in_array($to, $pick['choices'], true))
 		{
 			return '';
 		}
-		return ' ' . self::form('<input type="hidden" name="native_test_switch" value="1" /><input type="hidden" name="native_test_ref" value="' . self::h($r['Ref']) . '" /><input type="hidden" name="native_test_options" value="' . self::h($r['OptionsJSON']) . '" /><input type="hidden" name="native_test_version" value="' . self::h($to) . '" /><input type="submit" value="Switch to ' . self::h($to) . '"' . ($disabled ? ' disabled="disabled"' : '') . ' />', 'schedules/' . (int)$schedule_id);
+		return ' ' . self::form('<input type="hidden" name="native_test_switch" value="1" /><input type="hidden" name="native_test_ref" value="' . self::h($r['Ref']) . '" /><input type="hidden" name="native_test_options" value="' . self::h($r['OptionsJSON']) . '" /><input type="hidden" name="native_test_version" value="' . self::h($to) . '" /><input type="submit" value="' . self::h(self::switch_label($to, $pin)) . '"' . ($disabled ? ' disabled="disabled"' : '') . ' />', 'schedules/' . (int)$schedule_id);
 	}
 	// The "Switch to" button of one suite member pinned to a withdrawn version; $back is where the page goes after ('list', 'edit' or 'sched:<id>'). '' when there is no same-series version.
 	public static function switch_member_form($account_id, $suite_id, $pos, $ref, $version, $back)
@@ -1008,7 +1013,7 @@ class phoromatic_native_admin
 		{
 			return '';
 		}
-		return ' ' . self::form('<input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_switch" value="1" /><input type="hidden" name="ns_back" value="' . self::h($back) . '" /><input type="hidden" name="ns_id" value="' . (int)$suite_id . '" /><input type="hidden" name="ns_member" value="' . (int)$pos . '" /><input type="submit" value="Switch to ' . self::h($to) . '" />', 'build_suite/native/' . (int)$suite_id);
+		return ' ' . self::form('<input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_switch" value="1" /><input type="hidden" name="ns_back" value="' . self::h($back) . '" /><input type="hidden" name="ns_id" value="' . (int)$suite_id . '" /><input type="hidden" name="ns_member" value="' . (int)$pos . '" /><input type="submit" value="' . self::h(self::switch_label($to, $version)) . '"' . (phoromatic_catalog_sched::is_admin_ref($account_id, $ref) && !phoromatic_catalog_sched::level_one() ? ' disabled="disabled"' : '') . ' />', 'build_suite/native/' . (int)$suite_id);
 	}
 	// A row's "Switch to" (post/redirect/get): the pinned version was withdrawn, and the newest of its own major series takes its place. true when it answered (the page has been redirected and must stop).
 	public static function switch_post($account_id, $schedule_id)
@@ -1166,7 +1171,7 @@ class phoromatic_native_admin
 	public static function withdrawn_notice($account_id)
 	{
 		$p = phoromatic_catalog_sched::withdrawn_pins($account_id);
-		if($p['count'] < 1)
+		if(PHOROMATIC_USER_IS_VIEWER || $p['count'] < 1)
 		{
 			return null;
 		}
@@ -1284,7 +1289,7 @@ class phoromatic_native_admin
 				$html .= self::label_html(phoromatic_catalog_sched::labels($account_id, $r['Ref'], $shown), $targets, $account_id, $r['Ref'], $pin);
 				if($pin !== null && ($why = phoromatic_catalog_sched::withdrawn($account_id, $r['Ref'], $pin)) !== null)
 				{
-					$html .= '<br /><span style="color: var(--ph-bad);">' . self::h($r['Ref'] . ' ' . $pin) . ' was withdrawn: ' . self::h($why) . '. Pick another version.</span>' . ($can_edit ? self::switch_row_form($account_id, $schedule_id, $r, $pin, $admin_row && !$level_one) : '');
+					$html .= '<br /><span style="color: var(--ph-bad);">' . self::h($r['Ref'] . ' ' . $pin) . ' was withdrawn: ' . self::h($why) . '. Pick another version.</span>' . ($can_edit ? self::switch_row_form($account_id, $schedule_id, $r, $pin, $admin_row && !$level_one, $pick) : '');
 				}
 				if($pin === null && $pick['default'] !== null && $can_edit)
 				{
