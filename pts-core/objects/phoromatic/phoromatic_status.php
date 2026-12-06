@@ -512,7 +512,7 @@ class phoromatic_status
 		return $notes;
 	}
 	// Everything the Main page's band and panels need, for the session's account:
-	//   band: counts (see counts()), results_today, last_upload_age (seconds or null), benches_on_hold
+	//   band: counts (see counts()), results_today (finished results since midnight: the number ?results#rs-today shows), last_upload_age (seconds or null), benches_on_hold
 	//   notes: running, idle, attention, offline, results (plain text or null; escape on output)
 	//   systems: up to 10 rows of classify_all() (attention first), systems_total
 	//   schedules: schedules_today() rows    latest: latest_results()
@@ -522,7 +522,7 @@ class phoromatic_status
 		$items = self::classify_all($account_id, $now);
 		$c = self::counts($items);
 		$upload_age = self::last_upload_age($account_id, $now);
-		$band = array('counts' => $c, 'results_today' => self::results_today($account_id, $now), 'last_upload_age' => $upload_age, 'benches_on_hold' => self::benches_on_hold($account_id));
+		$band = array('counts' => $c, 'results_today' => self::results($account_id, $now)['today_done'], 'last_upload_age' => $upload_age, 'benches_on_hold' => self::benches_on_hold($account_id));
 
 		$notes = self::notes($account_id, $items, $c, $upload_age);
 		return array('band' => $band, 'notes' => $notes, 'systems' => array_slice($items, 0, 10), 'systems_total' => count($items), 'schedules' => self::schedules_today($account_id, $items, $now), 'latest' => self::latest_results($account_id, 5));
