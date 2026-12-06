@@ -111,7 +111,7 @@ class phoromatic_main implements pts_webui_interface
 		$actions = '';
 		if(!PHOROMATIC_USER_IS_VIEWER)
 		{
-			$actions = '<div class="bx-actions">' . ($empty ? '' : '<a class="bx-btn" href="?benchmark">Run a benchmark</a>') . '<a class="bx-btn bx-btn--primary" href="?schedules">New schedule</a></div>';
+			$actions = '<div class="bx-actions">' . ($empty ? '' : '<a class="bx-btn" href="?benchmark">Run a benchmark</a>') . '<a class="bx-btn bx-btn--primary" href="?sched">New schedule</a></div>';
 		}
 		$lede = $empty ? 'Welcome' . ($group_name ? ' to ' . phoromatic_ui::h($group_name) : '') . '. Nothing has checked in yet.' : 'What your systems are doing right now. <time datetime="' . date('Y-m-d\TH:i:s', $now) . '">As of ' . date('H:i', $now) . '</time>.';
 		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">Main</h1><p class="bx-lede" id="bx-lede">' . $lede . '</p></div>' . $actions . '</div>';
@@ -126,7 +126,7 @@ class phoromatic_main implements pts_webui_interface
 		$out .= '<section class="bx-band" aria-label="Main summary">';
 		$out .= phoromatic_ui::stat('info', 'Running', $c['running'], $empty ? 'Nothing running' : ($notes['running'] === null ? ($c['running'] > 0 ? null : 'Nothing running') : $notes['running']), '?systems#st-running');
 		$out .= phoromatic_ui::stat('good', 'Idle', $c['idle'], $empty ? 'No systems yet' : $notes['idle'], '?systems#st-idle');
-		$out .= phoromatic_ui::stat($c['attention'] > 0 || $hold > 0 ? 'attention' : 'plain', 'Needs attention', $c['attention'], $c['attention'] > 0 || $hold > 0 ? $att_note : 'Nothing waiting', '?systems#st-attention');
+		$out .= phoromatic_ui::stat($c['attention'] > 0 || $hold > 0 ? 'attention' : 'plain', 'Needs attention', $c['attention'], $c['attention'] > 0 || $hold > 0 ? $att_note : 'Nothing waiting', $c['attention'] == 0 && $hold > 0 ? '?benches#bn-hold' : '?systems#st-attention');
 		$out .= phoromatic_ui::stat('na', 'Offline', $c['offline'], $notes['offline'] === null ? null : ucfirst($notes['offline']), '?systems#st-offline');
 		$out .= phoromatic_ui::stat('plain', 'Results today', $data['band']['results_today'], $notes['results'] === null ? 'None yet' : ucfirst($notes['results']), '?results#rs-today');
 		$out .= '</section>';

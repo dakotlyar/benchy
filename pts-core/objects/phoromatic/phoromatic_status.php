@@ -474,14 +474,25 @@ class phoromatic_status
 		}
 		$sched_ids = array_filter(array_keys($running_schedules));
 		$running_note = null;
-		if(count($sched_ids) === 1 && count($running_schedules) === 1)
+		$tickets_running = isset($running_schedules[0]);
+		if(count($sched_ids) === 1 && !$tickets_running)
 		{
 			$name = phoromatic_server::schedule_id_to_name(reset($sched_ids), $account_id);
 			$running_note = $name === false ? null : $name;
 		}
-		else if(count($sched_ids) > 1)
+		else if(count($sched_ids) > 0 || $tickets_running)
 		{
-			$running_note = count($sched_ids) . ' schedules';
+			// several schedules, or a schedule beside a benchmark ticket, or only a ticket: a count, never a blank note
+			$bits = array();
+			if(count($sched_ids) > 0)
+			{
+				$bits[] = count($sched_ids) . (count($sched_ids) === 1 ? ' schedule' : ' schedules');
+			}
+			if($tickets_running)
+			{
+				$bits[] = 'a benchmark run';
+			}
+			$running_note = implode(' and ', $bits);
 		}
 		$parts = array();
 		foreach(array('waiting_approval' => 'waiting for approval', 'not_responding' => 'not responding', 'acceptance' => 'need acceptance', 'not_set_up' => 'not set up') as $k => $text)
