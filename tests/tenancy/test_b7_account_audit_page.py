@@ -3,7 +3,7 @@
 WHAT IT PROVES (design D8, security notes K1 and K2):
   1. Scoping.   An account administrator sees the rows of their own account and nothing else: no row of another account, no row with AccountID = ''.
   2. K1.        A source IP is printed only when it is the account's own business (an agent, a machine, a user of the account). The IP of a root row,
-                of a server-console member action and of a SERVER_WIDE setting change is NOT printed; the page says "in the server audit" in its place.
+                of a server-console member action and of a SERVER_WIDE setting change is NOT printed; the page says "not shown here" in its place.
   3. K2.        Every column is escaped (Actor, ActorDetail, SubjectLabel, Detail keys and Detail values): the seed `"<b>&'` never arrives as a raw <b> tag.
   4. Links.     A subject is linked only when it is a system, bench or schedule that exists in THIS account. An audit row that names another account's
                 system, bench or schedule id (or an id that is not a number) gets no link.
@@ -169,7 +169,7 @@ class TestAccountAdminView(AuditBase):
             self.assertIn(ip, row_with(page, label)[5], label + ' keeps its IP: it is the bad-enrollment signal')
         for label, ip in (('row-root', '198.51.100.1'), ('row-console', '198.51.100.2'), ('row-wide', '198.51.100.3')):
             cell = row_with(page, label)[5]
-            self.assertIn('in the server audit', cell, label)
+            self.assertIn('not shown here', cell, label)
             self.assertNotIn(ip, cell, label + ' leaks the operator\'s address')
             self.assertNotIn(ip, page, label + ' leaks the operator\'s address anywhere on the page')
 
@@ -313,7 +313,7 @@ class TestServerAdminSwitchedIn(AuditBase):
         shown = [r for r in table_rows(page) + table_rows(self.page(self.sa, PAGE + '/2')) if 'member_added' in r[2]]
         self.assertGreaterEqual(len(shown), 2, 'the seeded row and the real one')
         for r in shown:
-            self.assertIn('in the server audit', r[5])
+            self.assertIn('not shown here', r[5])
             self.assertNotRegex(r[5], r'\d+\.\d+\.\d+\.\d+')
         self.sa.post('/?r_tenant_switch', {'account_id': self.st['T1']['aid'], 'token_submit': self.sa.token('/?settings')})
 
@@ -341,7 +341,7 @@ class TestRootDeleteRowHidesTheAddress(AuditBase):
                 found = (hit[0], page)
                 break
         self.assertIsNotNone(found, 'the delete row is on the page')
-        self.assertIn('in the server audit', found[0][5])
+        self.assertIn('not shown here', found[0][5])
         self.assertNotIn(rows[0]['SourceIP'], found[0][5])
 
 

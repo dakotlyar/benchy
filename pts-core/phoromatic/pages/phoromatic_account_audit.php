@@ -167,7 +167,7 @@ class phoromatic_account_audit implements pts_webui_interface
 				}
 				if(!phoromatic_admin_audit::ip_visible_on_account_page($row))
 				{
-					$ip = '<span class="bx-muted">in the server audit</span>';
+					$ip = '<span class="bx-muted">not shown here</span>';
 				}
 				else
 				{
