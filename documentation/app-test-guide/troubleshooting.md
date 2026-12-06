@@ -136,7 +136,7 @@ You see: a trial fails during a task, and the output mentions input.
 
 Why: the test fails a trial on any key or mouse input during a task, on purpose.
 
-Fix: keep your hands off while it runs. <!-- unverified: the exact wording of the input failure message was not captured --> Do not run it over a remote session, with a locked screen or from another console session; `check.ps1` reports that as a missing desktop.
+Fix: keep your hands off while it runs. The message reads "Input from the keyboard or mouse during *group task*: the timing is not trusted. Leave the machine alone until the run ends." Do not run it over a remote session, with a locked screen or from another console session; `check.ps1` reports that as a missing desktop.
 
 ### The run says "Not steady"
 

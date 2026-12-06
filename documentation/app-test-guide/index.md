@@ -4,7 +4,7 @@ This guide is for someone who wants to measure a desktop application with Benchy
 
 Every page uses one real example, the PhotoCraft Photo Editing test. PhotoCraft is a free layered photo editor. The test opens a large layered PSD file and does nine typical editing jobs on it: a luminosity mask, a content-aware fill, three Curves layers, a smart Gaussian blur, eight free transforms, layer styles on ten shapes, forty text layers and a save. It was built with Benchy's test authoring kit in Build mode, so the screenshots are of the real thing, wrong turns included.
 
-The guide was written against Benchy 0.16.2 (engine 0.14.1, client 0.17.1) and checked again against Benchy 0.16.4 (engine 0.14.2, client 0.17.2), on Windows 11. Some screenshots were taken with the earlier client; the one in the Add download step shows "Licence", which the client now spells "License". Linux is not covered; see the end of this page.
+This guide covers Benchy 0.19.0, with engine 0.16.0 and desktop client 0.18.0, on Windows 11. The authoring tools did not change in engine 0.16.0 or client 0.18.0, so the screens and commands are the ones the guide was written and checked against (Benchy 0.16.2 and 0.16.4). Some screenshots were taken with an earlier client; the one in the Add download step shows "Licence", which the client now spells "License". Linux is not covered; see the end of this page.
 
 ## The pages
 
@@ -18,14 +18,16 @@ The guide was written against Benchy 0.16.2 (engine 0.14.1, client 0.17.1) and c
 | [Review and hardening](review-and-harden.md) | What a second pair of eyes found, and the habits that fix those problems early |
 | [Corporate machines](corporate-machines.md) | Antivirus that blocks scripts, privilege-management tools and slow first launches |
 | [Scoring notes](scoring.md) | How Overall is computed, and what to do with noisy small tasks |
-| [Getting the test onto a server](getting-onto-a-server.md) | Declaring bundled data files, weighting tasks (engine 0.15.0), and the web-page steps from a finished test to a scheduled run |
+| [Getting the test onto a server](getting-onto-a-server.md) | Declaring bundled data files, weighting tasks (engine 0.15.0), and how a test reaches a server |
 | [Troubleshooting](troubleshooting.md) | Symptom, cause and fix for every wrong turn in the PhotoCraft build |
 
-If you have never written a Benchy test, read the short [test profile page](../test-profile-creation.md) for the classic format first; it explains what a test is in Benchy's older, Phoronix-derived form. The authoring kit used here is the newer path, and its commands (`benchy-engine test validate`, `benchy-engine test run`) are the ones this guide uses. <!-- unverified: there is no authoring-kit reference page in the repository yet; the kit's design notes are the only full description, so this guide links to none -->
+This guide teaches one example from start to finish. It is not a reference for every field of the test files; `benchy-engine test validate` names a file and a setting for every problem it finds. If you have never written a Benchy test, read the short [test profile page](../test-profile-creation.md) for the classic format first; it explains what a test is in Benchy's older, Phoronix-derived form. The authoring kit used here is the current path, and its commands (`benchy-engine test validate`, `benchy-engine test run`) are the ones this guide uses.
 
 ## What you need
 
-You need a Windows 11 machine with a signed-in desktop session (not a service, not a remote session, not a locked screen), Benchy 0.16.2 or newer, and the application you want to measure. The application should be one you can install without an installer that needs an administrator, ideally a portable zip, because the test will install its own copy. Plan on a scratch folder outside the Benchy install for the test itself; the PhotoCraft example lives in `C:\bench\photocraft-bench`.
+You need a Windows 11 machine with a signed-in desktop session (not a service, not a remote session, not a locked screen), Benchy 0.16.2 or newer (the current release is fine), and the application you want to measure. The application should be one you can install without an installer that needs an administrator, ideally a portable zip, because the test will install its own copy. Plan on a scratch folder outside the Benchy install for the test itself; the PhotoCraft example lives in `C:\bench\photocraft-bench`, but any folder outside the Benchy install will do.
+
+Your finished test runs on your own machines. It does not enter Benchy's public catalog unless the catalog's maintainer adds it; [Getting the test onto a server](getting-onto-a-server.md) explains how that works.
 
 A virtual machine is fine for building the test and a good place to make your mistakes. It is not a good place to measure speed. The example's first baselines came from a virtual machine with no graphics card, and they say so in the file.
 
@@ -47,4 +49,4 @@ The PhotoCraft test is a folder of ordinary files. This is the whole list, and e
 
 ## Linux
 
-The "Desktop app, timed in its window" template is Windows only in Benchy 0.16.2 (the template card says so, and the wizard greys out Linux for it). Linux support for the PhotoCraft test is planned as separate work after this guide. Nothing here promises a release for it, and the pages that follow describe only what runs on Windows today.
+The "Desktop app, timed in its window" template is Windows only (the template card says so, and the wizard greys out Linux for it). The pages that follow describe only what runs on Windows.

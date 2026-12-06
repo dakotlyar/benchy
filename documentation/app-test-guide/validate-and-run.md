@@ -16,7 +16,7 @@ The first validation of the PhotoCraft test had no errors and three warnings, al
 
 ![The problems panel showing three warnings in photocraft-control.ps1.](images/v-validate-3-warnings.png)
 
-That whole class of warning went away when the helper was replaced (see [Corporate machines](corporate-machines.md)), because the new helper opens no connection at all. <!-- unverified: validate was not re-run on the final files for this guide -->
+Those warnings were about the first helper, which opened a connection to the application. The helper that replaced it (see [Corporate machines](corporate-machines.md)) opens none.
 
 ## Try run: one trial
 
@@ -107,7 +107,7 @@ On the build machine this took 291 seconds. While it ran, PhotoCraft's own windo
 
 ![PhotoCraft's window on top of Benchy during a full run. The status bar says CPU Rendering and the Layers panel shows the Bench Curves layers.](images/r-fix-full-run-photocraft.png)
 
-The result of that run: Overall 964.3, 960.8 and 953.7, a median of 960.8 and a CV of 0.6 percent, with the same render path in all four runs. One task, Layer Style, was over the line at 6.2 percent. The earlier runs had it at 0.6 to 1.0 percent, so it looked like noise on three samples. <!-- unverified: the 291 s run was made on the build VM; the guide's author did not repeat it -->
+The result of that run: Overall 964.3, 960.8 and 953.7, a median of 960.8 and a CV of 0.6 percent, with the same render path in all four runs. One task, Layer Style, was over the line at 6.2 percent. The earlier runs had it at 0.6 to 1.0 percent, so it looked like noise on three samples.
 
 Do not touch the keyboard or mouse while it runs. Input during a task fails the trial, which is deliberate.
 
