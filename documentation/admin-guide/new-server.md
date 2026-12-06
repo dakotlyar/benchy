@@ -2,7 +2,7 @@
 
 This page takes a freshly installed, headless Ubuntu 26.04 server to a working Phoromatic server that is reached over HTTPS, with its first account created and the first test machine paired to it. It is written for the person who installs and looks after the server, not for someone at a desk who only runs benchmarks; that reader wants the [user guide](../user-guide/index.md). You need to be comfortable in a terminal and with `sudo`, but you do not need to know Benchy. It covers **Benchy 0.19.0**, installed from the two Debian packages `benchy_0.19.0_all.deb` and `benchy-server_0.19.0_all.deb`.
 
-Since 0.9.8 one command, `benchy-server-setup`, does the work that used to be a page of hand-made settings: it creates the database, fetches Caddy (the web server that provides HTTPS), turns HTTPS on, makes sure the welcome page offers no sign-up, creates your account, and starts the server. By the end you will have the server running as its own unprivileged user, started at boot by systemd, listening on one HTTPS port with a certificate from Benchy's built-in certificate authority (CA). The page also covers backing the server up, upgrading, removing it, moving its data to a new machine, and the messages you are most likely to meet.
+One command, `benchy-server-setup`, does the work: it creates the database, fetches Caddy (the web server that provides HTTPS), turns HTTPS on, makes sure the welcome page offers no sign-up, creates your account, and starts the server. By the end you will have the server running as its own unprivileged user, started at boot by systemd, listening on one HTTPS port with a certificate from Benchy's built-in certificate authority (CA). The page also covers upgrading, removing the server and the messages you are most likely to meet. Backups, restoring and the other day-two jobs are on [Day-two jobs](operations.md). Only Ubuntu 26.04 is covered; the packages also install on Ubuntu 24.04 and Debian 13, but only as far as `benchy version` was tried there.
 
 In this page the server is `server.example.com` with the address `203.0.113.10`, and the administrator is `yourname`. Replace them with your own. Whenever a Benchy command has to change the server's data, it is run as `sudo -u phoromatic env HOME=/var/lib/phoromatic benchy ...`, which means "as the server's own user, with that user's home folder". Benchy refuses to touch the server's data as anyone else, and the home folder decides which settings file and data it finds.
 
@@ -108,14 +108,14 @@ The user name must be four or more characters, made of letters, digits, dot, das
 
 ### Names, addresses and NAT
 
-The certificate is made for exactly the names and addresses in `--names`, so the list has to hold every one that a machine might use to reach the server: its host name, its own IP address, and, if a router or a virtual machine host forwards traffic to it (NAT or a port forward), the address that machines use on the other side. Those two addresses are different: a machine that dials the forwarded address connects to the host, which passes the connection on, and it expects to find the address it dialed in the certificate. For a server in a virtual machine at `10.0.0.10`, reached from other networks as `10.10.1.185` through its host, the list is:
+The certificate is made for exactly the names and addresses in `--names`, so the list has to hold every one that a machine might use to reach the server: its host name, its own IP address, and, if a router or a virtual machine host forwards traffic to it (NAT or a port forward), the address that machines use on the other side. Those two addresses are different: a machine that dials the forwarded address connects to the host, which passes the connection on, and it expects to find the address it dialed in the certificate. For a server in a virtual machine at `192.0.2.10`, reached from other networks as `198.51.100.185` through its host, the list is:
 
-    sudo benchy-server-setup --names server.example.com,10.0.0.10,10.10.1.185 \
+    sudo benchy-server-setup --names server.example.com,192.0.2.10,198.51.100.185 \
         --admin-user yourname --admin-email you@example.com
 
-Since 0.10.0 the server makes one certificate that carries all of them, so each name works, and a machine that connects by IP address and sends no server name gets the right certificate whichever address the connection arrived on. Before 0.10.0 Caddy made one certificate per name and gave a machine that dialed an address the certificate for the address the connection arrived on, so the forwarded address failed with "certificate is valid for 10.0.0.10, not 10.10.1.185". The fix for such a server is the upgrade, a restart of the service, and a `--names` list that includes the forwarded address; the CA and its fingerprint do not change, and machines that are already paired keep working. A machine paired by an address that you later leave out of `--names` has to be paired again. After a change, `sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-https-status` shows, for each name, either "ok, the certificate covers it" or "WRONG: it gets a certificate for ...". A forwarded address often reads "not checked: this machine cannot connect to it", because the server cannot dial its own forwarded address from the inside; test it from a machine on the other side instead:
+The server makes one certificate that carries all of them, so each name works, and a machine that connects by IP address and sends no server name gets the right certificate whichever address the connection arrived on. A machine paired by an address that you later leave out of `--names` has to be paired again. After a change, `sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-https-status` shows, for each name, either "ok, the certificate covers it" or "WRONG: it gets a certificate for ...". A forwarded address often reads "not checked: this machine cannot connect to it", because the server cannot dial its own forwarded address from the inside; test it from a machine on the other side instead:
 
-    curl --cacert root.crt https://10.10.1.185:39443/api/v2/server
+    curl --cacert root.crt https://198.51.100.185:39443/api/v2/server
 
 (`root.crt` is the CA certificate, `/var/lib/phoromatic/storage/tls/caddy-data/pki/authorities/local/root.crt`, copied from the server.) `--names` takes host names and IP addresses, written in lower case or not (Benchy lowers them), separated by commas with no spaces. Anything else, such as a name with an underscore or a semicolon, is refused with `"..." is not a host name or an IP address.` before anything changes. The one-certificate change is for the built-in CA (`internal` mode). With your own certificate (`file` mode) the certificate has to list the names itself, and with `acme` the names are the ones the certificate authority is asked for.
 
@@ -209,7 +209,7 @@ The welcome page has no form for creating an account: it says that account creat
 
 ### Accounts and registration
 
-Since 0.9.12 nobody can create an account from the welcome page, because there is no registration form any more. Before 0.9.10 the form was open by default, and in 0.9.10 and 0.9.11 an administrator could still open it. Now the only ways to get an account are the setup (which makes the first one), the `server-account-create` command and **Create an account** in the server console, which server administrators and root reach from the **Server** link (see [Look after the accounts](accounts.md)). Root's old **Create New Account Group** form on the **Admin** page is gone. A server that had registration open is closed when you upgrade it (see [Upgrading to 0.9.12](#upgrading-to-0912-the-settings-that-only-close)). Before 0.9.10, the default was open, so on a server that is still on an earlier release, check that registration is closed before you do anything else.
+Nobody can create an account from the welcome page, because there is no registration form. The only ways to get an account are the setup (which makes the first one), the `server-account-create` command and **Create an account** in the server console, which server administrators and root reach from the **Server** link (see [Look after the accounts](accounts.md)). Root's old **Create New Account Group** form on the **Admin** page is gone.
 
 Your account is the first one; the machines you pair belong to it. Each account is a separate space, with its own machines, schedules and results. To make another account:
 
@@ -230,9 +230,9 @@ What to tell people who used to sign themselves up: ask you. You make the accoun
 
 ### Who can change server-wide settings
 
-Some settings are shared by every account on the server. Since 0.9.13 they have a page of their own, **Server settings**, and the account's **Settings** page no longer carries them. Only a server administrator can change them. That is the root login, or a user who has been given the **server administrator role**. Since 0.9.11 the role is something you grant on purpose. It no longer depends on how many accounts the server has, and a user's level inside their account (**Group Administrator** and the rest) does not carry it: a Power User or even a Viewer can hold it.
+Some settings are shared by every account on the server. They have a page of their own, **Server settings**, and the account's **Settings** page does not carry them. Only a server administrator can change them. That is the root login, or a user who has been given the **server administrator role**. The role is something you grant on purpose. It does not depend on how many accounts the server has, and a user's level inside their account (**Group Administrator** and the rest) does not carry it: a Power User or even a Viewer can hold it.
 
-A server administrator reaches the page from **Server settings** in the **Server** bar that appears under the main menu on every page, or from the **Open Server settings** link at the bottom of **Settings**. The address is `?server_settings`. Anyone else who opens the address is told the page is for server administrators, and nothing they post changes anything. The page has these sections, in this order:
+A server administrator reaches the page from **Server settings** in the **Server** row at the top of every page, or from the **Open Server settings** link at the bottom of **Settings**. The address is `?server_settings`. Anyone else who opens the address is told the page is for server administrators, and nothing they post changes anything. The page has these sections, in this order:
 
 | Section | What it controls |
 |---|---|
@@ -243,12 +243,11 @@ A server administrator reaches the page from **Server settings** in the **Server
 | Shared download cache | A link to the **Download cache** page, where files are added. |
 | Set on the server only | The commands for the things that have no web form: accounts, the welcome message, server administrators and where the audit log is. |
 
-In 0.9.13 the old **Settings** page still accepted a save of these options from a page that was left open, and said where they had moved. 0.9.14 removed that: a form left open from an older version and saved on **Settings** no longer changes any server-wide option. Use **Server settings**.
+A form left open on an account's **Settings** page does not change any server-wide option. Use **Server settings**.
 
 Who has the role to begin with:
 
 - On a fresh server, the first account's level 1 user gets it, which is you after the setup.
-- When a server is upgraded to 0.9.11 and has exactly one account, that account's level 1 users get the role, so the server works as before. They keep it if a second account is added later.
 - When a server is upgraded and has more than one account, nobody has the role until root grants it. Root can always do what a server administrator can.
 
 Manage the role on the server, as the service user, like the other server commands:
@@ -324,7 +323,7 @@ Three commands change a server-wide setting: `phoromatic-client-phone-home`, `ph
 
 ### Results stay inside the account
 
-Results are visible only to the users of the account that owns them. Before 0.9.12 an account could let other accounts see its results, and an administrator could force sharing on for all of them. That is gone: the view of results shared by other groups and the sharing checkbox no longer exist, and the upgrade switches off every sharing setting that was on (see [Upgrading to 0.9.12](#upgrading-to-0912-the-settings-that-only-close)).
+Results are visible only to the users of the account that owns them. An account cannot share its results with other accounts, and there is no sharing setting.
 
 The results feed (RSS) link changes. A feed link now has the form `/rss.php?user=USERID&t=ACCOUNTID&v=KEY`, where the key is 64 hexadecimal characters made from a secret that only the server holds. The links people subscribed to before the upgrade stop working, and the feed reader gets an empty answer. Each person gets a new link from the **Results Feed** entry in the **Results** menu, or the feed icon at the top of the page. A wrong key, a missing key, a key from another account, and a suspended or removed account all get the same empty answer, so a stranger learns nothing from trying. The page's own feed autodiscovery link (the one a browser or reader finds in the page header) uses the same form, and is left out if the server cannot make the key. The feed shows only the account's own latest 30 results. To invalidate every feed link at once, remove `feed_secret` from the server's settings file (`phoromatic-settings.pt2so` in the storage folder); the server makes a new secret the next time one is needed. The upgrade to 0.9.12 makes the secret, so on an upgraded server the first feed request does not have to.
 
@@ -342,7 +341,7 @@ Think about the first one if many machines sit behind one address, which is what
 
 ### A storage folder that cannot be used
 
-Since 0.9.12, a `PhoromaticStorage` setting that names a folder the service user cannot write, cannot make, or that is a file, stops the server from starting. Before, Benchy quietly used a folder under the user data directory instead, and the server came up looking empty. Now the commands print an error and exit with status 78, and any web request gets a plain 503 answer, "The Phoromatic Server is not available: its storage cannot be used. The details are in the server log." The web page deliberately gives no path or setting name; the full message goes to the server log. The commands print the full message, which names the setting and the folder:
+A `PhoromaticStorage` setting that names a folder the service user cannot write, cannot make, or that is a file, stops the server from starting. The commands print an error and exit with status 78, and any web request gets a plain 503 answer, "The Phoromatic Server is not available: its storage cannot be used. The details are in the server log." The web page deliberately gives no path or setting name; the full message goes to the server log. The commands print the full message, which names the setting and the folder:
 
     ERROR: PhoromaticStorage is set to /srv/phoromatic/data/ but the folder does not exist and /srv cannot be written by phoromatic, so it cannot be made. The Phoromatic Server was not started and nothing was changed. Fix the owner or the mount of that folder (benchy-server-setup does this on a packaged server), or correct PhoromaticStorage in /var/lib/phoromatic/.benchy/user-config.xml. The server does not fall back to another folder when this setting is set.
 
@@ -484,7 +483,7 @@ Five checks, from the server's side.
 
    It prints `active`.
 
-5. A result arrives. The machine's agent must be running, so its state on the **Systems** page is `Idle (native agent)`. Open **Testing**, then the **Create a schedule** tab, give it a title and a description, tick your machine under **System Targets**, tick every day under **Active on**, and press **Create Schedule**. The new schedule's page opens. On the new schedule's page, scroll to **Native Tests**, find **STREAM** (`benchy/stream`, a memory test of about a minute that needs a compiler on the machine; `build-essential` provides one) and press **Add**. The section only offers tests once a paired machine's agent has connected, because the list comes from the machine. Then press **Run Test Schedule Now**; the machine picks the job up at its next check-in, within a minute or so. When the run finishes the machine goes back to `Idle (native agent)` and **Results** lists a result named after the schedule, for example `smoke - 2026-11-07`.
+5. A result arrives. The machine's agent must be running, so its state on the **Systems** page is `Idle (native agent)`. Open **Testing** in the main menu, choose **Create a schedule**, give it a title and a description, tick your machine under **System Targets**, tick every day under **Active on**, and press **Create Schedule**. The new schedule's page opens. On the new schedule's page, scroll to **Native Tests**, find **STREAM** (`benchy/stream`, a memory test of about a minute that needs a compiler on the machine; `build-essential` provides one) and press **Add**. The section only offers tests once a paired machine's agent has connected, because the list comes from the machine. Then press **Run Test Schedule Now**; the machine picks the job up at its next check-in, within a minute or so. When the run finishes the machine goes back to `Idle (native agent)` and **Results** lists a result named after the schedule, for example `smoke - 2026-11-07`.
 
    Expect two runs if the schedule's time of day has already passed today. A daily schedule whose run time is behind you runs once for today on its own, and **Run Test Schedule Now** adds a separate run on top of it. You then see two jobs and two results, and both are real. If you want just one result, set the run time for later today and leave out the button, and wait for the scheduled run. If it does not, see [If something goes wrong](#if-something-goes-wrong).
 
@@ -506,7 +505,7 @@ The output tells you only what changed. If you change the names, it says how the
 
 ### Change the setup
 
-Where the server keeps its data, where it keeps its download cache, which ports it listens on and which proxy it uses are set on the server itself. Since 0.9.13 the web pages no longer have forms for them: root's **Admin Config** page ends with a read-only block, **Managed by benchy-server-setup**, that shows what is in force now and the command that changes each one. This section is those commands in one place. Run them on the server. The commands that start `sudo -u phoromatic env HOME=/var/lib/phoromatic` are run as the service user, so the files they write belong to it.
+Where the server keeps its data, where it keeps its download cache, which ports it listens on and which proxy it uses are set on the server itself. The web pages have no forms for them: root's **Admin Config** page ends with a read-only block, **Managed by benchy-server-setup**, that shows what is in force now and the command that changes each one. This section is those commands in one place. Run them on the server. The commands that start `sudo -u phoromatic env HOME=/var/lib/phoromatic` are run as the service user, so the files they write belong to it.
 
 Check what is in force at any time:
 
@@ -568,7 +567,7 @@ Each candidate is asked one question, "who are you?", over HTTPS (see the next s
 
 While the built-in HTTPS is on, the server announces itself on the local network as a `_benchy._tcp` service. The announcement holds three things: that a Benchy server is here, its network name, and its HTTPS port. It never names an account, and it never mentions the plain-HTTP port. Anyone on the segment can read it, which is why it holds nothing else. If you don't want even that on the network, turn announcing off and rely on the DNS record or a typed address.
 
-**Announcing is on by default.** A server that you upgrade to 0.10.0 starts announcing at its first start after the upgrade, unless you had already turned the older announcement off (see below). If you want a quiet network, run `server-announce off` as soon as the upgrade is done.
+**Announcing is on by default.** If you want a quiet network, run `server-announce off` after the setup.
 
 The network name is what machines show for the server. It defaults to the host name. You can change it to anything up to 63 bytes (an accented letter takes two) that has no control characters in it.
 
@@ -643,7 +642,7 @@ Wrong guesses are limited twice. One address is locked out after ten wrong codes
 
 #### Windows machines: the installer and a named server
 
-The Windows installer (0.13.0) asks "Connect to a Benchy server (optional)" after it installs. It searches the network in the background, lists what it finds, and remembers the choice as a suggestion for the pairing form in Settings. Nothing is paired and no code is asked for. For unattended installs, `Benchy-Setup-0.14.0.exe /S /SERVER=https://server.example.com:39443` remembers that address; `/SERVER=auto` searches and remembers the server only when it finds exactly one; `/SERVER=none` remembers "don't connect". An address that is invalid or starts `http://` stops the install with exit code 2 before anything changes. See [Installing Benchy](../user-guide/install.md#installing-on-windows).
+The Windows installer asks "Connect to a Benchy server (optional)" after it installs. It searches the network in the background, lists what it finds, and remembers the choice as a suggestion for the pairing form in Settings. Nothing is paired and no code is asked for. For unattended installs, `Benchy-Setup-0.18.0.exe /S /SERVER=https://server.example.com:39443` remembers that address; `/SERVER=auto` searches and remembers the server only when it finds exactly one; `/SERVER=none` remembers "don't connect". An address that is invalid or starts `http://` stops the install with exit code 2 before anything changes. See [Installing Benchy](../user-guide/install.md#installing-on-windows).
 
 To name the server for every user of a computer, write two values under `HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Benchy`: `Server` (text, `https://host:port`) and `DisableDiscovery` (number, 1 stops Benchy searching the network, so only that server and an address a person types are used). `deploy/windows-installer/benchy-server-policy.example.reg` in the Benchy source is a commented example that you can import or push with Group Policy Preferences. The named server is listed first and marked as set by the administrator. It is still only a suggestion.
 
@@ -668,213 +667,41 @@ Use your own subnet and interface. Nothing needs to be opened on the client side
 
 ### Upgrade
 
-Installing a newer pair of packages replaces the program files and the unit; your settings and data are untouched. Upgrading restarts a server that is running, so the web pages and the launcher stay on the same version; a stopped server stays stopped, and reinstalling the same version touches nothing.
+An update replaces the program files and the service unit. Your settings, accounts, results and certificate authority are not touched. The server restarts as part of an update, so the web pages and the launcher stay on the same version; a machine that is running a test keeps running it and uploads when the server is back. There are two ways to update, and both end the same way. Read the release notes for the new version first. They say whether a step is needed on your side, and whether the database changes (after a release that changes the database, going back means restoring a backup).
 
-1. Back up (below).
-2. Get the new packages onto the server and check them, as in step 1.
-3. Install both together:
+Before either route, make a backup (see [Back up](operations.md#back-up)). The web route also keeps its own copy of the database and puts the old version back by itself if the new one does not start, but a backup of your own costs a few minutes and covers everything else.
+
+#### From the web page
+
+You need to be a server administrator (see [Who can change server-wide settings](#who-can-change-server-wide-settings)). You do not need a shell. The page works on a server installed from the packages, where the update service that comes with `benchy-server` is switched on. If it is not, the page says so and shows the `apt` command instead.
+
+1. Log in and open **Server settings** in the **Server** row. Find the **Server updates** section. It says which version this server runs.
+2. Press **Check GitHub**. The server fetches its update from GitHub only when you press the button, and nothing about your server is sent. A newer release appears in the table with its version, date and notes, marked **Newer**. (**Check GitHub** also fetches the engine, components and public catalog bundles for the version you run; [The signed test catalog](catalog.md#fetch-the-bundles-from-github) says what those lines mean.)
+3. Under the table, a line starting **Update to** and the new version asks you to enter your password to confirm. Type it. If machines are running tests right now, the page lists them and shows a box, **Update anyway; their results upload when the server is back.** Tick it only if that is acceptable, or come back when they are done.
+4. Press **Update server**. The server restarts and is unavailable for a few minutes. The page keeps trying and follows the update. Before it installs anything, the server's update service takes a copy of the database, and it puts the old version back by itself if the new one does not start. The server audit records who asked for the update.
+5. When the page comes back, look at the version at the top of the **Server updates** section, and at the **Server** row's health line.
+
+If you already have the update file, `benchy-server-update-0.19.0.zip` from the release page, you can press **Upload** instead of **Check GitHub**. A server on 0.16.3 through 0.18.x that uses HTTPS turns that upload away as too large, so on those servers use **Check GitHub**, or put the file on the server and import it from the command line:
+
+    sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-update-import benchy-server-update-0.19.0.zip
+
+Then press **Update** on the page. From 0.19.0 on, the upload pages take files up to 130 MB.
+
+The page also says if the version that is running now is not held, so that there is nothing to go back to if the update fails. In that case press **Check GitHub** first, or upload the update file of the running version.
+
+#### From the command line
+
+Use this on a server that cannot reach GitHub, or when you prefer a shell.
+
+1. Get the new packages onto the server and check them, as in [step 1](#1-get-both-packages-onto-the-server).
+2. Install both together:
 
        sudo apt install ./benchy_NEW_all.deb ./benchy-server_NEW_all.deb
 
-4. Run `cd / && benchy version` and the checks in step 7. Read the release notes first: they say whether the database changes, because after a release that changes the database, going back means restoring a backup. Release 0.9.8 has no database change. Releases 0.9.11 and 0.9.12 change the database, as the next two sections explain. Release 0.9.13 has none (see [Upgrading to 0.9.13](#upgrading-to-0913-the-settings-pages)). Release 0.9.14 changes the database once more (see [Upgrading to 0.9.14](#upgrading-to-0914-accounts-memberships-and-the-server-console)), and so does 0.9.15, by one step (see [Upgrading to 0.9.15](#upgrading-to-0915-the-signed-test-catalog-and-the-no-phone-home-fixes)). Release 0.10.0 takes three steps and changes how passwords are stored, which makes going back harder than before: read [Upgrading to 0.10.0](#upgrading-to-0100-what-changes) and [Going back from 0.10.0](#going-back-from-0100) before you start. Release 0.9.10 had none, but it changes two things you will notice: registration is closed on every server (see [Accounts and registration](#accounts-and-registration)), and the server-wide settings listed under [Who can change server-wide settings](#who-can-change-server-wide-settings) move to the root login or the only account's level 1 user. If your day-to-day administrator is a level 2 user, or the server has more than one account, log in as root for those. Going back to 0.9.9 has one consequence to know about: on a server that never had registration set, 0.9.9 treats it as open again, so anyone who can reach the server can create an account. Run `server-registration closed` yourself before you go back, or right after, so that it stays closed.
+3. Run `cd / && benchy version` and the checks in [step 7](#7-check-that-it-works).
 
-Before 0.9.10, a logged-in user of level 1, 2 or 3, in any account, could change or add files in the server's shared copies of the standard test profiles, even with the test profile creator turned off. For a profile version with no cached archive, the server's built-in test mirror could then hand a changed copy to clients. After upgrading, check the `test-profiles` folder under the server's Benchy data, in `pts/`, `system/`, `windows/` and `git/`, for profiles that do not match OpenBenchmarking.org: changed `install.sh` files, versions you do not recognize, folders you did not expect. On a package server that is `/var/lib/phoromatic/.benchy/test-profiles/`. On a server run from a source tree or by hand, it is the `test-profiles` folder inside the `.benchy` folder of the user that runs the server; `benchy server-info` prints the settings file's location on its `Configuration file` line, and the `test-profiles` folder is in the same `.benchy` folder. Remove anything that should not be there. If you are unsure about a profile, compare it with the one on OpenBenchmarking.org.
+If you are several releases behind, or you want to go back, see [Old versions](old-versions.md).
 
-#### Upgrading to 0.9.11: the database changes
-
-0.9.11 moves the database to schema version 59. The change runs once, the first time the new server starts and uses the database, and a lock keeps two processes from running it at the same time. It adds the server administrator roles, the server audit and the room for suspended and deleted accounts. An account with an empty group name is given one: the oldest such account becomes "Default" and any other becomes "Account " followed by its ID. Accounts made later are not renamed.
-
-Before it changes anything it makes a copy of the database in `storage/backups/`, named `phoromatic-pre-59-<timestamp>.db`. The file is readable only by the service user, in a folder with the same limit, and the copy is checked before it is used. At most the newest earlier copy is kept beside a fresh one. Because it is inside `storage/`, the usual backup of that folder (see [Back up](#back-up)) includes it. You do not have to do anything with it unless the upgrade goes wrong.
-
-If the copy cannot be made (a full or read-only disk, say), the upgrade waits and nothing is changed. The server keeps serving at the old schema. Registration and the server-administrator commands say that a database upgrade is pending. The server tries again every five minutes, and the file `<storage>/migrate.retry` is the marker for that wait. The reason is in `phoromatic.log`. Fix it, and the next try does the upgrade; you do not need to restart anything.
-
-#### Upgrading to 0.9.12: the settings that only close
-
-0.9.12 moves the database to schema version 60. It runs the same way as the step before it: once, at the first start, behind a lock, after a copy of the database in `storage/backups/`, named after the first step it takes. A server already at schema 59 (any 0.9.11 server) gets `phoromatic-pre-60-<timestamp>.db`. A server coming straight from 0.9.10, at schema 58, takes both steps in one go and makes one copy for the whole upgrade, `phoromatic-pre-59-<timestamp>.db`, which holds the database as it was before either step. A new server made by 0.9.12 has nothing to upgrade and makes no copy. If the copy cannot be made, or a step stops on an internal error, the upgrade waits and retries every five minutes, exactly as described above.
-
-What the step does is close things. It never opens anything. It switches off:
-
-- results shared with other accounts, forced result sharing and public results, in every account;
-- **Auto-approve new systems** in every account;
-- adding new users to an existing account on sign-up, and the test profile creator, in the server's settings;
-- open registration: a server whose registration text was empty or had never been set now shows the closed message;
-- the server-wide auto-approve policy, which always ends as "forbidden";
-- and it makes the secret that feed links are keyed with.
-
-The policy ends "forbidden" on every upgrade, even if you had set it to "allowed" before; allow it again afterwards if you want it. The accounts' own boxes are switched off either way, and stay off when you allow the policy again, so turn them on in the accounts that want them.
-
-Anything that is open in the server's settings file when the step runs is closed, even after a failed attempt and a rollback, and a value that has been closed stays closed. The before-values in the audit entry come from the first attempt's record; the record of a failed attempt is kept with no age limit, and when the step is tried again, anything still open is closed. Everything it changed is written down before it is changed (if the server stops in the middle, the values from before are kept in `<storage>/migrate-60.before` until the step has finished, so the audit entry still shows the real old values; the file is removed once the database is at 60), in one entry of the server audit (the `migration` entry for schema 60, in `phoromatic-server-audit.log` and the `phoromatic_server_audit` table). It names the backup file, lists for each of the three account settings the accounts that had it on, and shows the server settings as they were. If someone asks why their sharing stopped, that entry is the answer.
-
-Some things change for people, not only for the server. Feed links stop working and need to be made again. Test profiles can no longer be created on the web. Systems wait for approval even in accounts that used to approve automatically. Tell your users before you upgrade.
-
-#### Upgrading to 0.9.13: the settings pages
-
-0.9.13 does not change the database: it stays at schema version 60, there is no new upgrade step, and the first start makes no backup copy. You can check with `PRAGMA user_version` before and after; it prints 60 both times. What changes is what people see and what is recorded:
-
-- The account **Settings** page covers one account only, in groups, with a plain line under each option. The server-wide options moved to **Server settings** (see [Who can change server-wide settings](#who-can-change-server-wide-settings)), and root's **Admin Config** page lost its forms for ports, proxy and storage (see [Change the setup](#change-the-setup)). Tell your server administrators where the options went.
-- The **Users** page describes each level as it works, and the account audit gains rows for level changes, new users, the auto-approve box, test options and the client update script.
-- A Power User can run commands on the account's test machines, as the table under [User names and levels](#user-names-and-levels) says. Nothing changed in that; the page now says it.
-- Fixes: a reflected cross-site scripting hole on **Settings**, the schedule page and the benchmark page; values with `&` in them no longer being cut short when saved (clients still receive an `&` written as `&amp;`, so avoid `&` in test option values for now); multiple-choice test options being cleared on save; editing a schedule deleting its uploaded scripts (there is now a checkbox, **Remove the script now set**, to remove one on purpose); a test option containing `;` (now refused with a message); and clients now apply only the test options the server's pages offer, logging and skipping any other name.
-
-A save of the moved server options from a page left open still went through in 0.9.13 and said where the options are now. 0.9.14 removed that.
-
-#### Upgrading to 0.9.14: accounts, memberships and the server console
-
-0.9.14 moves the database to schema version 62, in two steps. It runs the way the earlier steps did: once, at the first start, behind a lock, after a checked copy of the database in `storage/backups/`. A server coming from 0.9.13 or 0.9.12 is at schema 60 and takes both steps in one go with one copy, named after the first step, `phoromatic-pre-61-<timestamp>.db`. A server already at schema 61 (a 0.9.14 pre-release) gets `phoromatic-pre-62-<timestamp>.db`. If the copy cannot be made, the upgrade waits and retries every five minutes, exactly as described under 0.9.11.
-
-Step 61 adds memberships. Every user becomes a member of the account they had, at the level they had, and two columns on the user record (whether the server has turned them off, and the account they used last). Step 62 adds two more columns for the password hash described below; it changes no password. Nothing changes for anyone's sign-in. A server administrator role that belongs to nobody who still has an account is removed.
-
-Other things happen at the first start of 0.9.14 that are not database steps:
-
-- The shared copy of the first account's private test repository is removed, once. Before 0.9.14 that copy sat in the server's shared cache where every account could read it. Each account now has its own private repository folder, `accounts/ID/private-repo/view/` in the storage folder, built from its own uploaded tests the first time anyone in that account needs it. Nothing the account uploaded is lost: the uploads are kept as they were, and the view is made from them.
-- A marker is written to the server audit (`notice_marker`). It decides who sees the one-time notice described in [What changed in this upgrade](accounts.md#what-changed-in-this-upgrade-the-one-time-notice).
-- The server starts the hourly sweep that finishes interrupted purges.
-
-What people see: a **Server** link for server administrators, with the console described in [Look after the accounts](accounts.md); an account switcher for anyone who belongs to more than one account; a **Last used** line for each member on the **Users** page; and the one-time notice for Group Administrators and server administrators. Root's **Admin** page lost the **Create New Account Group**, **Override User Password** and **Disable User** forms, which are on the console now. Mail the server sends for an account (new systems, warnings, hung systems, result uploads) goes to the members of the account who asked for it, wherever their own account is.
-
-A security fix is part of this release. A request with a padded file path on two of the pages that add a test, and the same trick in an uploaded result file, could read another account's private test definitions. Both are closed. Nothing needs doing on the server after the upgrade.
-
-Results that include a test the signed catalog refused no longer cause the whole result upload to be rejected; the tests that ran are kept and the refused one carries an error. See [the JSON events page](../json-events.md) for the new error codes, `catalog_refused` and `catalog_state_corrupt`.
-
-Passwords: at a user's next sign-in the server stores their password again in PHP's modern hash (bcrypt), made from the password they just typed. Root gets the same, kept in the settings file. The old hash is kept next to it and is not changed, so going back to 0.9.13 still works. Everything that sets a password writes both: a user's own password page, a new user, the console's **Set password**, and `phoromatic.set-root-admin-password`. Nobody is asked to change a password. 0.10.0 drops the old hash; see [Upgrading to 0.10.0](#upgrading-to-0100-passwords).
-
-#### Upgrading to 0.9.15: the signed test catalog and the no-phone-home fixes
-
-0.9.15 moves the database to schema version 63, one step, in the same way as the earlier ones: once, at the first start, behind a lock, after a checked copy of the database in `storage/backups/`, named `phoromatic-pre-63-<timestamp>.db`. A server coming from 0.9.13 or earlier takes steps 61 and 62 as well in the same go, and its one copy is named after the first of them. If the copy cannot be made, the upgrade waits and retries every five minutes, as described under 0.9.11. A server made new by 0.9.15 has nothing to upgrade and makes no copy.
-
-Step 63 adds the tables for the signed test catalog (see [The signed test catalog](catalog.md)). The first import adds a `catalog/` folder to the storage folder for the stored bundles. Step 63 changes nothing that already exists. On a server installed from the packages, the first start after the step imports the free catalog bundle that the `benchy-server` package carries, once, and records it in the server audit as `catalog_imported`. A server run from a source tree has no such bundle and imports it by hand; the upgrade notes for that are in the release's runbook, and the command is `benchy server-catalog-import`. After the upgrade, `benchy server-catalog-status` should show the free catalog as `served` and, on a package server, `The bundle that came with this version: imported`.
-
-What people see: a **Test catalog** page in the server console, pins and labels on native tests in schedules, and schedules with a test that needs administrator rights held with a reason instead of failing. All of it is in [The signed test catalog](catalog.md). Machines whose engine is older than 0.6.0 are untouched: they ignore the catalog.
-
-`server-catalog-import` with no file now prints its usage and exits with an error (status 2), so a script notices.
-
-Two smaller changes for servers run from a source tree. Creating an account no longer needs PHP's `mbstring` extension; before, a server without it answered the account page with an error (a 500). `install-sh` now also warns, while it installs, when a PHP extension Benchy needs is not loaded (`dom`, `zip`, `curl`, `mbstring`, `sqlite3` or `ctype`), and names the package to install, for example `apt install php-mbstring`. Install it and restart the Phoromatic server. Package installs bring these in by themselves.
-
-The rest of 0.9.15 closes two small leaks, and one of them concerns every server that was set up before 29 September 2026.
-
-A Phoromatic server can tell openbenchmarking.org its local address and port, so that a machine with the same public address can find it. The setting for that is `AdvertiseServiceOpenBenchmarkRelay`. The shipped default has been `FALSE` since 29 September 2026, but a settings file written before that, or one that never had the line, was still read as `TRUE`, and the server published its address at start and once a day after. From 0.9.15 a missing line means `FALSE`. The server also never publishes while `NoPhoneHome` is on, even if the line says `TRUE`. `NoPhoneHome` is on by default, so in practice the only servers that still publish are ones where someone turned both on on purpose. If you want the old behavior back, set both in the server's settings file, which on a package server is `/var/lib/phoromatic/.benchy/user-config.xml` (the service does not read `/etc/benchy.xml`):
-
-    sudo -u phoromatic env HOME=/var/lib/phoromatic benchy user-config-set AdvertiseServiceOpenBenchmarkRelay=TRUE NoPhoneHome=FALSE
-    sudo systemctl restart phoromatic-server
-
-The server needs the restart to pick either change up. Turning `NoPhoneHome` off also lets Benchy send the anonymous reports it otherwise holds back; [Things worth knowing](../user-guide/good-to-know.md) lists them.
-
-An address already published earlier is out of Benchy's hands; there is no way for the server to withdraw it.
-
-The other change is for the older PHP client, the one that finds servers with `avahi-browse`. When openbenchmarking.org could not be reached, it used to fetch the list of tests, test descriptions and suites from any server it had found on the network, including one nobody had set up. It now takes those only from a server it was told about: one named on the `PhoromaticServers` line in its own settings, or the one it enrolled with. A client that found its server by itself counts that server as its own from its second run on, after it has saved which server it connected to. A server that has only announced itself on the network is still used for the download cache, but a file from it is accepted only when the test profile gives a checksum and the file matches it; a file without a checksum, or a check turned off with `NO_FILE_HASH_CHECKS`, is accepted only from a server the client was told about. If one address is announced on more than one port, the client keeps the one it was told about. The client's own question to openbenchmarking.org about servers that share its public address is no longer sent while `NoPhoneHome` is on.
-
-The announcement the server makes on the local network under the names `_http._tcp` and `_https._tcp`, which is how the older client finds it, is switched by one setting, `AdvertiseServiceZeroConf` (on by default). Set it to `FALSE` if you do not want the server to announce itself.
-
-#### Upgrading to 0.10.0: what changes
-
-0.10.0 moves the database from schema 63 to 67, four steps, in the same way as the earlier ones: once, at the first start, behind a lock, after one checked copy of the database in `storage/backups/`. The copy is named after the first step that runs, so a server coming from 0.9.15 gets `phoromatic-pre-64-<timestamp>.db`; a server coming from an older release takes its earlier steps in the same go and the copy is named after the first of them. If the copy cannot be made, the upgrade waits and retries every five minutes, as described under 0.9.11. A server made new by 0.10.0 has nothing to upgrade and makes no copy. On a source-tree server the first web request after the restart does the work, and the first request can take a little longer than usual.
-
-| Step | What it does |
-|---|---|
-| 64 | Adds a kind to enrollment codes, so that a code can be a join code. Nothing existing changes. |
-| 65 | Adds the tables for suites of catalog tests. Nothing existing changes. |
-| 66 | Adds what results that people run themselves need: a table that keeps each uploaded run once, who ran it and what the machine reported about its tests, and the account setting that turns such results on or off (on by default). Nothing existing changes. |
-| 67 | Drops the old password hash (next section). This one cannot be undone by older releases. |
-
-What you will see after the upgrade:
-
-- **One certificate for every name.** With the built-in CA (HTTPS mode `internal`, the usual case) the server now makes a single certificate that lists every name and address in `--names`, instead of letting Caddy make one per name. A machine that reaches the server through NAT or a port forward, by an address that is not the server's own, used to fail with "certificate is valid for A, not B"; it works now. The CA and its fingerprint are the ones the server had, so paired machines need nothing. The first start makes the certificate; Caddy restarts for a few seconds when it is made and again when it is renewed (it lasts 30 days and is renewed with 10 left, by a check the service runs every few hours). `server-https-status` says what a client that sends no server name gets and what each name on the list gets. Give the setup every name and address a machine might use (see [Run the setup again](#run-the-setup-again)). If the server cannot make the one certificate, it falls back to one per name and says so in `server-https-status`.
-- **The server announces itself on the local network**, by default. See [Let machines find the server](#let-machines-find-the-server); run `server-announce off` if you do not want that.
-- **Join codes** on the Systems page and `enroll-code-create --join`, and the "who are you" answer at `/api/v2/server`.
-- **Suites of catalog tests** on the **Build a suite** page and on schedules (see [The signed test catalog](catalog.md#suites-of-catalog-tests)).
-- **Administrator tests can run.** A schedule that was held with "Update the engine on this system to 0.7.0 or later" is now released on every machine whose engine is 0.8.0 (the Windows installer of 0.11.0 carries it), subject to the machine being set up or someone at it approving.
-- The **Server settings** page shows a red line about old database copies, see below.
-
-0.9.15 already stopped the server from publishing its address to openbenchmarking.org; nothing changes in 0.10.0. The PHP client's upload (`benchy phoromatic.upload-result`) is stricter: it only counts a result as uploaded when the server stored it (the old "Result Uploaded" for a machine that was still waiting for approval was wrong), it sends system logs only when asked, and it talks only to the server it was told about.
-
-#### Upgrading to 0.10.0: passwords
-
-Until now the server kept two hashes of every password: the modern one, and the old fast one beside it, so that going back a version still worked. 0.10.0 removes the old one. At its first start, as the last step of the database upgrade (after the checked copy of the database, like every step), every account loses its old hash and keeps only the modern one. Root's password, which lives in the settings file, is converted the same way.
-
-Nobody has to do anything. People who have signed in since 0.9.14 already have a modern hash, and the server keeps it. People who have not (an account nobody has used for a while, or root) have only the old hash. For them the server wraps it: it makes a modern hash from the old one and throws the old one away. The next time the person signs in with their usual password the server checks it through the wrap and replaces it with a plain modern hash. Nobody is locked out and nobody gets a new password.
-
-Check it from the database, read-only (run as the service user; on a package server `sudo -u phoromatic php -r ...` works the same):
-
-    sudo -u phoromatic php -r '$d=new SQLite3("/var/lib/phoromatic/storage/phoromatic.db",SQLITE3_OPEN_READONLY); echo $d->querySingle("PRAGMA user_version"),"\n",$d->querySingle("SELECT COUNT(*) FROM phoromatic_users WHERE Password != \"!\""),"\n";'
-
-It prints `67` and then `0`. `Password` holds `!` and nothing else, and `PasswordLegacyFp` is empty. The column stays only because older releases name it when someone signs in. Then sign in as yourself and as `rootadmin` in a browser.
-
-**The database copies still hold the old hashes.** The copies the server made before earlier upgrades, `phoromatic-pre-59-*.db` up to `phoromatic-pre-64-*.db` from this upgrade in `storage/backups/`, were taken before the old hash was dropped, so they still contain it. The server does not delete them, because they are your way back if an upgrade goes wrong. While any are there, the **Server settings** page shows a red line, for example:
-
-> 3 older database copies in `storage/backups/` still hold the old password hashes. Delete them once you are sure you will not go back to 0.9.15 or older.
-
-(With one copy it says "1 older database copy ... still holds ... Delete it".) The count is every copy made at or before schema step 67. Look at them with `sudo ls -la /var/lib/phoromatic/storage/backups/`, and when you have run on 0.10.0 long enough to be sure, delete the ones you no longer need, for example `sudo rm /var/lib/phoromatic/storage/backups/phoromatic-pre-59-*.db`, one by one or all at once; the line goes away when none are left. Your own backups of the server (copies of the storage folder, a Proxmox backup of the machine) hold the hashes too, and deleting those is up to you.
-
-If a rolled-back server writes old hashes again (see the next section), the server clears them at the first start after you upgrade, with no step to run and no backup.
-
-#### Upgrading to 0.12.1: only the engine
-
-0.12.1 changes one thing: the Windows installer carries engine 0.10.1 instead of 0.10.0, which the new Office test in catalog release 3 needs. The server code, the database and the settings are the same as in 0.12.0, so a server on 0.12.0 gains nothing by upgrading. You can skip it, or upgrade for consistency, in which case the steps above apply and nothing else changes. To get the new engine onto a Windows machine, run the 0.12.1 installer on it.
-
-#### Upgrading to 0.13.0: engine updates from the server
-
-0.13.0 adds the pieces that let the server hand engine updates to the machines paired with it. The upgrade steps above apply as usual, and the database is unchanged. Nothing changes for your machines until you import a signed engine bundle with `benchy server-engine-import`, as described in [The signed test catalog](catalog.md#engine-updates-from-the-server); until then the server offers no engine and everything runs as before. 0.13.0 is the last release whose Windows installer you have to run by hand on every machine: after it, engines come from the server.
-
-#### Going back from 0.10.0
-
-Going back from 0.10.0 to 0.9.15 or older is code only, as the other steps are, with one exception: **no password works afterwards.** 0.9.15 and older can only check the old hash, and 0.10.0 removed it. After the rollback:
-
-- Every sign-in fails with the usual "The user-name or password did not match our records", for every person and for `rootadmin`. A few tries from one address bring up "Too Many Failed Log-Ins" for some minutes; that is the usual lock-out, not a second problem. Wait it out.
-- Machines are not affected. Agents and clients sign in with tokens, so schedules keep running and results keep uploading.
-- Nothing is lost and nothing crashes.
-
-To get back in, on the server, as the user the service runs as:
-
-1. Run `sudo -u phoromatic env HOME=/var/lib/phoromatic benchy phoromatic.set-root-admin-password` and set root's password. 0.9.15 writes both hashes.
-2. Sign in as `rootadmin`, open the server console's **Users** page and use **Set password** for each person. Tell them their new password.
-3. When you upgrade to 0.10.0 again, the passwords you set are the ones that work for those people, and the server removes the old hashes the older release wrote at its first start. People you did not set a password for cannot sign in while you are back, but they have the password they had before once you upgrade again.
-
-When the benchy-server package is replaced by an older version, the 0.10.0 package prints a warning with these steps before it goes. That only works for the package; on a server run from a source tree, this section is the warning.
-
-Restoring the copy this upgrade made (named after the first step it took: `phoromatic-pre-64-*.db` when you came from 0.9.15) instead has every old hash in it, but loses everything written since the upgrade (results, schedules, the audit). It is for a rollback within hours that is going back for another reason. Root's password is in the server's settings file (`phoromatic-settings.pt2so`, in the storage folder), which the copy does not include, so step 1 is needed either way, unless you also put back a copy of that file taken before the upgrade.
-
-The rest of 0.10.0 goes back without trouble:
-
-- **Suites of catalog tests.** A 0.9.15 server does not know native suites. The suite rows stay in the database untouched (step 65 only added tables), but 0.9.15 reads a suite on a schedule as an ordinary test and sends it to the machine as `native:N`, which the machine does not have, so the job fails with `not_found`. Nothing crashes and nothing is lost: the schedule page loads, and the suites and their schedule rows come back when you upgrade again. If scheduled runs matter while you are back, take the suites off the schedules first (**Remove suite** on the schedule page).
-- **The certificate.** Caddy goes back to a certificate for each name. The CA and fingerprint are the same. A NAT address fails again with "certificate is valid for A, not B".
-- **Announcing, join codes and `/api/v2/server`.** 0.9.15 knows none of them. It does not announce `_benchy._tcp`, and the machines' "Find servers" finds nothing from it. A join code made on 0.10.0 does not work on it; use a pairing string.
-- **Enrollment codes** made on 0.10.0 stay in the database and are ignored by older releases except that a join code is not a valid ordinary code.
-
-#### Going back from 0.9.15
-
-Going back from 0.9.15 to 0.9.14 or 0.9.13 is code only. They run on the schema 63 database and ignore what they do not know: the catalog tables and the `catalog/` folder stay as they are, and when you upgrade again they are found as you left them, and importing the bundle again changes nothing. After the rollback:
-
-- Machines are not offered the catalog. What they already installed keeps running, but a test they have not installed yet cannot be fetched from the server, and that job fails.
-- Version pins on schedules are ignored. The older server sends no version, so each machine runs its own newest version, and the result records the version that ran. A pinned schedule can therefore measure something different until you upgrade again.
-- A schedule with a test that needs administrator rights is no longer held. The older server sends the job and the agent refuses it with a message.
-- The **Test catalog** page and the labels are gone with the code. Audit rows 0.9.15 wrote stay and are ignored.
-
-The `pre-63` copy is for the case where something breaks. You do not need it for a rollback.
-
-#### Going back from 0.9.14
-
-Going back from 0.9.14 to 0.9.13 is code only. 0.9.13 runs on the schema 62 database and ignores what it does not know. After the rollback:
-
-- Accounts made, suspended or deleted in the console are served by 0.9.13 as plain accounts: an active one works, a suspended one is refused at sign-in, and a deleted one is an unknown account. Root's **Admin** page lists the accounts again.
-- A person who belongs to several accounts sees only their own account. Their other memberships are kept in the database. Levels set while 0.9.14 was running are what 0.9.13 uses, and a user turned off on the server stays refused. The administrators of their other accounts do not see them on their **Users** page.
-- The private repository goes back to the shared copy. 0.9.13 builds it again, for the oldest account only, so other accounts see no private tests until you upgrade again. Nothing is deleted. When you upgrade again each account's own view is rebuilt, but the shared copy that 0.9.13 made is left on disk: its test profiles are ignored, though the names of the oldest account's private suites can show in other accounts' suite lists. Delete the `private` folders under the server's test-profiles, test-suites and scratch folders by hand after the second upgrade.
-- The server console, the account switcher and the one-time notice are gone with the code. The notice does not come back for people who dismissed it.
-- Audit rows that 0.9.14 wrote stay in the database and are ignored.
-- Passwords: because the old hash was kept, everyone can still sign in on 0.9.13, root included. A password changed on 0.9.13 after the rollback is the one that works when you upgrade again; the server notices the old hash moved and ignores the modern one made earlier.
-
-The `pre-61` copy (or `pre-62`, on a server that was already at 61) is for the case where something breaks. You do not need it for a rollback.
-
-#### Going back from 0.9.13 or 0.9.12
-
-Going back from 0.9.13 to 0.9.12 is code only: both run on the same database. Rolling back to 0.9.11 or 0.9.10 works on a database at schema 60, as the earlier steps did. The settings stay closed: the older releases honor the same values, so nothing sharing or auto-approving is turned back on by the rollback. Feed links made by 0.9.12 do not work in the older releases, and the older releases' feed links do not work in 0.9.12, so people need new ones after either move. Going back to 0.9.9 still reopens registration on a server that never set it; run `server-registration closed` first.
-
-#### Going back from 0.9.11 to 0.9.10
-
-Rolling back to 0.9.10 works on a database that has been upgraded to 59. Install the older packages and start the server; 0.9.10 does not need the new data and ignores it. What changes in the meantime: a suspended account works again on the web and for version 1 clients (paired native agents of a suspended account stay refused), and server roles are ignored, so only root and the old single-account rule apply. Accounts created while you are rolled back have no server role once you upgrade again; grant it then if they need it. The `pre-59` copy is for the case where something breaks; you do not need to restore it for a rollback. Going back to 0.9.10 keeps registration as it was set; going back to 0.9.9 reopens it on a server that never set it (see above).
-
-#### A server run from a source tree
-
-A server installed from a source tree upgrades with `deploy.sh`: it pulls the new code, runs `install-sh` to copy it to `/usr/share/benchy`, and restarts the service. The database upgrade above happens at that first start, with the same backup. If systemd warns that the unit file changed on disk after `install-sh` has rewritten it, run `sudo systemctl daemon-reload` and restart the service again.
 
 ### Remove, and purge
 
@@ -886,45 +713,9 @@ A server installed from a source tree upgrades with `deploy.sh`: it pulls the ne
 
 A storage folder you placed outside `/var/lib/phoromatic` is never deleted, and the `phoromatic` user is always kept.
 
-### Back up
+### Back up and restore
 
-Everything the server needs is in `/var/lib/phoromatic/storage`: the database (`phoromatic.db`), every account's results and uploaded files, and the `tls` folder with the built-in CA and its private key. Losing the `tls` folder means a new CA with a new fingerprint, and every paired machine has to be paired again. The settings file is rebuilt by the setup, and the rest of `/var/lib/phoromatic/.benchy` is a cache and the logs, so neither needs to be in the backup.
-
-Copy the storage folder with the service stopped, so that the database is not written to while you copy it:
-
-    sudo systemctl stop phoromatic-server
-    sudo mkdir -p /root/backups
-    sudo tar -C / -czf /root/backups/phoromatic-$(date +%Y%m%d-%H%M).tgz var/lib/phoromatic/storage
-    sudo systemctl start phoromatic-server
-    sudo ls -l /root/backups
-
-The archive holds the CA's private key and password hashes, so keep it where only you can read it, and copy it off the machine. `/root` is already private. It is about 18 MB on a new server, most of it Caddy.
-
-### Restore, or move to another machine
-
-To put a backup, or the storage folder of another server, onto a machine, install the two packages there, but do not run the setup yet. Then:
-
-1. Unpack the data into `/var/lib/phoromatic/storage/` and give it to the service user. The numbers behind the `phoromatic` user differ from machine to machine, so always set the owner:
-
-       sudo tar -C / -xzf /root/backups/phoromatic-20261107-0425.tgz var/lib/phoromatic/storage
-       sudo chown -R phoromatic: /var/lib/phoromatic/storage
-
-   Unpack only the `storage` folder, as above. If you unpack a path that includes `/var/lib/phoromatic/.benchy`, `tar` makes that folder owned by root and the server cannot write its log or its lock file there. In that case the service will not start, and its log says so in plain words: `The Phoromatic Server could not start: ` followed by the path, who owns it, and the `chown` command that fixes it. Running `sudo benchy-server-setup` repairs the owner of the service's home folder (`/var/lib/phoromatic`, if a restore left that one owned by root too) and of everything inside `.benchy` and the storage folder, and it tells you which files it changed. It only looks at folders inside the service's home. If you gave `--storage-path` a folder somewhere else, the setup says that its owner is not looked at or changed, and you set it yourself with `chown`. `sudo benchy-server-setup --check` reports a wrong owner as `DIFFERENT` without changing anything.
-2. Run the setup with the names, and nothing else:
-
-       sudo benchy-server-setup --names server.example.com,203.0.113.10
-
-The setup finds the accounts in the database and the CA in the `tls` folder. It says how many accounts it found, asks for no new account, and starts the server with the same CA fingerprint. Machines that were paired to the old server reconnect once the new one answers at the same name. If the new machine has a different name or address, put it in `--names`, and point the name at the new machine.
-
-A new, empty `--storage-path` is a new server, not a restore: it needs `--admin-user`, `--admin-email` and a password, like a first run. If a database already exists in Benchy's fallback folder, `/var/lib/phoromatic/.benchy/phoromatic/`, the setup refuses to start a second server beside it unless you name that folder with `--storage-path` or move the old one away.
-
-### A server you set up by hand with 0.9.7
-
-You can install `benchy-server` over a server made by hand from the 0.9.7 version of this page, which used the same layout. Run the setup once afterwards; with no flags it only checks and fills in what is missing. A server that was enabled with the stock unit that 0.9.7 shipped runs as root, and is left running as it is when `benchy-server` is installed, because restarting it under the new settings would bring up an empty server. The install prints this warning:
-
-    benchy-server: phoromatic-server is running as root (or is restarting by itself), not as phoromatic, so it was NOT restarted. It will come up as phoromatic with an EMPTY database the next time it restarts or the machine reboots. Stop and disable it now (sudo systemctl disable --now phoromatic-server), then run: sudo benchy-server-setup
-
-Do what it says. If that server kept its data somewhere other than `/var/lib/phoromatic/storage/`, copy it there first (see [Restore, or move to another machine](#restore-or-move-to-another-machine)). The hand-setup instructions themselves are no longer in this guide; the 0.9.7 version of this page is in the project's history if you need them.
+Backups, restoring and moving a server to another machine are on the [Day-two page](operations.md#back-up). Back up before every upgrade and before you purge anything.
 
 ## If something goes wrong
 
@@ -952,7 +743,7 @@ Every start writes a short block of settings, so you can see which file and port
 | The setup stops with `... is a symbolic link` naming the settings file (`/var/lib/phoromatic/.benchy/user-config.xml`) or the storage folder, or `--check` shows it as `DIFFERENT` | The setup will not change the owner or mode of whatever a link points to. Find out who made the link, replace it with the real file or folder, and run the setup again. |
 | A script starts the server and expects it to end when its input closes, but it keeps running (or the reverse) | A server started by systemd, with no terminal on its input, is treated as a service and keeps running. A script that wants the old behavior, where the server ends when its input does, sets `PTS_FORCE_DAEMONIZED=0`. Any other value makes the server behave as a service. |
 | `Note: /etc/benchy.xml exists but this server does not read it` in the log, in `server-info` or in `--check`; or: I changed `/etc/benchy.xml` and nothing happened | A server that runs as `phoromatic` does not read `/etc/benchy.xml`. Its settings file is `/var/lib/phoromatic/.benchy/user-config.xml`. The file exists because Benchy was once run as root on this machine. Leave it alone or delete it (a new one is created readable by root only, because it can hold passwords), and change settings with `sudo -u phoromatic env HOME=/var/lib/phoromatic benchy user-config-set NAME=VALUE`, then restart the service. |
-| `phoromatic-server is running as root (or is restarting by itself), not as phoromatic, so it was NOT restarted` when you install `benchy-server` | A server from before 0.9.8 is running as root. See [A server you set up by hand with 0.9.7](#a-server-you-set-up-by-hand-with-097). |
+| `phoromatic-server is running as root (or is restarting by itself), not as phoromatic, so it was NOT restarted` when you install `benchy-server` | A server from before 0.9.8 is running as root. See [A server set up by hand with 0.9.7](old-versions.md#a-server-set-up-by-hand-with-097). |
 | `PHP SQLite3 support must first be enabled before accessing the Phoromatic server` | `php-sqlite3` is missing. `sudo apt install php-sqlite3`, then run the setup. |
 | `ERROR: The Phoromatic database ... belongs to phoromatic, but this command is running as a different user.` | You ran a server command as yourself or as root. Run it as `sudo -u phoromatic env HOME=/var/lib/phoromatic benchy ...`. The server's own error messages give the command in that form, so paste it as it is. |
 | `Port NNNN chosen as random port for this instance` in the log | The service has no port, so the `benchy-server` drop-in is not in effect. Run `sudo systemctl daemon-reload`, then `sudo benchy-server-setup --check` to see what differs. |
@@ -978,7 +769,6 @@ Every start writes a short block of settings, so you can see which file and port
 | A browser, or `curl`, refuses the certificate | Expected until the CA is trusted: see step 5. For `curl`, use `--cacert` with the CA root file, or `-k` for a one-off test. |
 | Every log-in fails with `Too Many Failed Log-Ins`, even with the right password | The address has had ten failures within five minutes and is locked for up to five more. Wait, and see [Failed log-ins](#failed-log-ins), especially if a reverse proxy makes everyone share one address. |
 | A paired machine says the certificate is for a different name | The name or address in its pairing string is not one of the `--names`. Run the setup again with every name and address, including the new one (and any NAT or port-forward address on the host), and make a new pairing string while browsing by the right name. `server-https-status` shows what each name on the list is given. |
-| Before 0.10, only one of two addresses worked ("certificate is valid for 10.0.0.10, not 10.10.1.185") | The server was reached by an address other than its own, through NAT. Upgrade to 0.10 and restart the service; the certificate then carries every name, the CA and its fingerprint stay the same, and machines that are already paired keep working. |
 | The machine's page says `Enrolled, waiting for the agent` for a long time | The machine paired, but its agent is not running or cannot reach the server on port 39443. Check on the machine. |
 
 For messages on the machine's side (an expired code, a fingerprint that does not match) see [When something goes wrong](../user-guide/troubleshooting.md#pairing-and-the-tray).
@@ -986,17 +776,15 @@ For messages on the machine's side (an expired code, a fingerprint that does not
 ## Limits to know about
 
 - The Phoromatic server runs on Linux. This page covers Ubuntu 26.04, which the installer was built and checked on; the packages also install on Debian 13 and Ubuntu 24.04, but those were only checked as far as `benchy version`.
-- A server installed from a source tree with `install-sh` does not need `benchy-server` and keeps working as it is, but it does not get the standard layout. Running `sudo sh deploy/deb-package/benchy-server/benchy-server-setup --check` in the source tree compares it with the layout.
 - Certificates from the built-in CA are for names and addresses you list. If the server's address changes, run the setup again with the new one and re-pair the machines that used the old one. A certificate from your own authority or from Let's Encrypt is possible too; see [Built-in HTTPS for the Phoromatic server](../https.md).
 - One PHP web server serves everything, with eight workers by default. That is plenty for a handful of machines; for more, see "PHP workers" in [`https.md`](../https.md).
 - Email from the server is not set up. It needs a working `sendmail` program on the machine, either named by its full path or found on the server's `PATH`, in PHP's `sendmail_path` setting; without one the server skips sending mail, so its email features do nothing. Since 0.9.13 the **Your notifications** part of the **Settings** page says so: "This server can't send email yet, so these have no effect until its administrator sets up mail."
 - There is no RPM of the server package yet.
-- On a first Windows launch of 0.9.14 and earlier, the desktop client's **Engine** chip waits while the PHP side installs Cygwin, so it can look stuck for a while before the first test. 0.9.15 no longer installs Cygwin on its own for a read-only command; see the [user guide](../user-guide/install.md#installing-on-windows).
-- A test that needs administrator rights (one with `[elevated_run]` or `[machine_install]`) runs from a schedule only on Windows, on a machine whose engine is 0.8.0 or later, and only after the test is accepted at the machine once and each run is either approved by a person there or the machine has been set up to run unattended. Anywhere else the server holds the schedule and says why. Suites cannot hold such a test yet.
-- A machine that runs unattended cannot send its person's own results at all yet (the upload-only credential for it is planned for a later release); scheduled results are not affected.
+- A test that needs administrator rights (one with `[elevated_run]` or `[machine_install]`) runs from a schedule only on Windows, on a machine whose engine is 0.8.0 or later, and only after the test is accepted at the machine once and each run is either approved by a person there or the machine has been set up to run unattended. Anywhere else the server holds the schedule and says why. An account administrator can put such a test in a suite (see [Suites of catalog tests](catalog.md#suites-of-catalog-tests)).
+- A machine that runs unattended cannot send its person's own results at all; scheduled results are not affected.
 - Join codes need the built-in HTTPS, and with your own certificate or ACME they need a plain (not wildcard) first name in `--names`. Discovery finds a server on the same network segment, and on other VLANs only through the DNS record described under [Machines on other VLANs](#machines-on-other-vlans-one-dns-record).
-- The server audit has a web page (**Server audit**, 50 rows to a page, read-only), but an account's own audit has none; read `phoromatic-admin-audit.log` or the `phoromatic_admin_audit` table. Neither page nor log can be searched or filtered yet.
-- Purge is by hand only, and it does not take a copy first. If you may want the account again, back up the storage folder (see [Back up](#back-up)) before you purge.
+- The server audit has a web page (**Server audit**, 50 rows to a page, read-only), and each account's administrators have an **Audit log** page for their own account (see [Look after the accounts](accounts.md#the-audit-log-of-one-account)). Neither can be searched or filtered; the same rows are in `phoromatic-server-audit.log` and `phoromatic-admin-audit.log` beside the server log.
+- Purge is by hand only, and it does not take a copy first. If you may want the account again, back up the storage folder (see [Back up](operations.md#back-up)) before you purge.
 - A server administrator sees an account's members, counts and state without joining it, but needs to join as a member to see its systems and results. Root cannot join an account.
 - Memberships come from the server only: there is no single sign-on, and no way for a user to ask to join an account.
 - When a native test fails to install on a paired machine, for example because the machine has no compiler, the server shows only "No test produced a result."
