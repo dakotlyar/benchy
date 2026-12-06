@@ -4,6 +4,18 @@
   <img alt="Benchy" src="pts-core/static/images/brand/benchy-phoromatic-light.svg" height="40">
 </picture>
 
+## Start here
+
+Benchy is a benchmarking tool for your own computers, with a server that sends them scheduled work and collects the results. This is Benchy 0.19.0, with engine 0.16.0 and desktop client 0.18.0. The guides below are written for people, not as a command reference, and each one starts from nothing. Pick the one that matches what you are doing.
+
+| If you are | Start with |
+|---|---|
+| Sitting at a Linux or Windows computer and want to run a benchmark, or pair it with your team's server | The [user guide](documentation/user-guide/index.md). It begins with installing Benchy, including the Debian package and the Windows installer, then runs a first benchmark and shows how to pair the machine. On a company Windows PC, read [On a work PC](documentation/user-guide/install.md#on-a-work-pc) first. |
+| Setting up or looking after a Phoromatic server (Ubuntu 26.04) | The [administrator's guide](documentation/admin-guide/index.md): install the two packages, run the setup, update the server from its web page, back it up and hand it over. |
+| Writing a Benchy test for a desktop program on Windows | The [application test guide](documentation/app-test-guide/index.md). |
+
+The upstream Phoronix Test Suite documentation, kept below, still describes the command line and the test format, but it knows nothing about the Phoromatic server, pairing or the Windows client.
+
 **Benchy** is a personal fork of the Phoronix Test Suite, developed by
 Phoronix Media. It's one of the most comprehensive testing and benchmarking
 platforms available for Linux, Solaris, macOS, Windows, and BSD operating
@@ -12,7 +24,7 @@ test installation to execution and reporting. All tests are meant to be
 easily reproducible, easy-to-use, and support fully automated execution.
 Benchy, like upstream, is open-source under the GNU GPLv3 license.
 
-[Benchy Documentation](documentation/benchy.md) (also available as
+[Benchy command reference](documentation/benchy.md) (also available as
 [HTML](documentation/benchy.html) and [PDF](documentation/benchy.pdf); see the
 [upstream Phoronix Test Suite documentation](https://github.com/phoronix-test-suite/phoronix-test-suite/blob/master/documentation/phoronix-test-suite.md)
 for the original).
@@ -47,10 +59,10 @@ or other trigger-driven basis. Phoromatic is designed for enterprise and allows
 for the easy management of multiple networked systems running Phoronix Test
 Suite clients via a single web-based interface.
 
-Full details on Benchy's setup and usage is available from the included
-HTML/PDF documentation within the benchy package and from the
-[documentation directory](documentation/). Two guides there are written for people
-rather than as a command reference: the
+The command reference is the included HTML/PDF documentation within the benchy
+package and the [documentation directory](documentation/). It is the upstream
+text and is out of date in places. Three guides there are written for people
+rather than as a reference: the
 [user guide](documentation/user-guide/index.md) for someone who runs Benchy on
 their own machines, the
 [administrator's guide](documentation/admin-guide/index.md) for the person who
@@ -69,7 +81,7 @@ not all of the test profiles/suites are compatible with all architectures.
 
 Benchy can be installed for system-wide usage or run locally without
 installation from the extracted tar.gz/zip package. The only hard dependency
-of Benchy is having command-line support for PHP (PHP 5.3+) installed. A
+of Benchy is having command-line support for PHP installed. A
 complete PHP stack (e.g. with web server) is **not** needed, but merely the
 PHP command-line support, which is widely available from operating system
 package managers under the name `php`, `php7-cli`, `php5-cli`, `php7` or
