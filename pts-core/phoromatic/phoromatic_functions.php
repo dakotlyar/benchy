@@ -353,7 +353,7 @@ function phoromatic_webui_header_logged_in()
 		$server .= '<span class="bx-server__health"><span class="bx-dot bx-dot--' . $tone . '" aria-hidden="true"></span>' . $health . '</span></nav>';
 	}
 
-	return phoromatic_frame_open($top, $server, phoromatic_tls_web::banner() . phoromatic_account_notice(), $tabs);
+	return phoromatic_frame_open($top, $server, phoromatic_tls_web::banner() . phoromatic_account_notice() . phoromatic_ui::take_flash(), $tabs);
 }
 function phoromatic_user_menu()
 {

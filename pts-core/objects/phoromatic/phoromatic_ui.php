@@ -83,6 +83,21 @@ class phoromatic_ui
 		$value = isset($_COOKIE[$cookie_name]) && is_string($_COOKIE[$cookie_name]) ? $_COOKIE[$cookie_name] : '';
 		return '<div class="bx-field"><label class="bx-label" for="' . self::h($id) . '">' . self::h($label) . '</label><input type="text" id="' . self::h($id) . '" onchange="javascript:document.cookie=\'' . self::h(self::js_str($cookie_name)) . '=\' + this.value + \'\'; location.reload();" value="' . self::h($value) . '" placeholder="' . self::h($placeholder) . '" /></div>';
 	}
+	// A message that survives one redirect (post/redirect/get): flash() in the handler that redirects, and the page frame prints it once on the next page view
+	public static function flash($tone, $text)
+	{
+		$_SESSION['UiFlash'] = array('tone' => $tone === 'error' ? 'error' : 'ok', 'text' => (string)$text);
+	}
+	public static function take_flash()
+	{
+		$flash = isset($_SESSION['UiFlash']) && is_array($_SESSION['UiFlash']) ? $_SESSION['UiFlash'] : null;
+		unset($_SESSION['UiFlash']);
+		if($flash === null || !isset($flash['text']))
+		{
+			return '';
+		}
+		return self::message($flash['tone'], '<strong>' . self::h($flash['text']) . '</strong>', '', null, true);
+	}
 	public static function message($tone, $html, $title = '', $action = null, $live = true)
 	{
 		// The one message component (flash, notice, banner). $html must already be escaped; $title is plain text, escaped here. $action is

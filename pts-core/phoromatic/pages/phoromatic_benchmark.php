@@ -326,7 +326,9 @@ class phoromatic_benchmark implements pts_webui_interface
 
 				if($result)
 				{
+					phoromatic_ui::flash('ok', $is_new ? 'Benchmark started.' : 'Benchmark saved.');
 					header('Location: ?benchmark/' . $ticket_id);
+					return;
 				}
 				}
 			}

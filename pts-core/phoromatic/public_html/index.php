@@ -109,12 +109,9 @@ if(substr($PAGE_REQUEST, 0, 2) == 'r_' || isset($_GET['download']) || isset($_GE
 	return;
 }
 
-// The log-in page starts a new session id once the password is right, which needs the headers still unsent: its output waits in a buffer
-// until the page is done
-if(PAGE_REQUEST == 'welcome')
-{
-	ob_start();
-}
+// Every page buffers its output until it is done, so a handler can still send a header after the page frame has been written: the log-in page starts
+// a new session id, and the forms redirect after saving (post/redirect/get). Resource, download and export requests returned above and are not buffered.
+ob_start();
 
 ?>
 <!DOCTYPE html>

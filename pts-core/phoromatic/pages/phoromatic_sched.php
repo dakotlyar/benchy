@@ -222,7 +222,10 @@ class phoromatic_sched implements pts_webui_interface
 
 			if($result)
 			{
+				// post/redirect/get: the redirect works because index.php buffers the page, and a reload of the target cannot save the schedule again
+				phoromatic_ui::flash('ok', $is_new ? 'Schedule created.' : 'Schedule saved.');
 				header('Location: ?schedules/' . $schedule_id);
+				return;
 			}
 		}
 
