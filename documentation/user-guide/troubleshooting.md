@@ -137,7 +137,7 @@ The account already has 200 machines waiting on the Systems page. Ask an adminis
 
 ### My results feed link stopped working
 
-Since 0.9.12 the links that feed readers use have a longer form, with a key the server makes. Links made before the upgrade give an empty feed. Open the server's **Results** menu, choose **Results Feed**, and subscribe with the new link. The feed holds your own account's results only.
+Since 0.9.12 the links that feed readers use have a longer form, with a key the server makes. Links made before the upgrade give an empty feed. Open **Results** in the server's top bar, choose the **Results feed** tab, and subscribe with the new link. The feed holds your own account's results only.
 
 ### ... is no longer available to you. You are now in ...
 

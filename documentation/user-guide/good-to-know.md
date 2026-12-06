@@ -64,7 +64,7 @@ One visible change for an agent that was started from an administrator prompt by
 
 ## Test benches
 
-If you use test rigs managed through a Phoromatic server you may see **Benches** in the server's menu. A bench is a physical machine set up for comparing a *part*, such as a processor or a motherboard that gets swapped in and out. The server records which part is in the bench at any time (a "session"), so that results are filed against the part and not just the machine. A bench can hold several systems, so a dual-boot rig appears as one bench with a Linux side and a Windows side. A swap can involve up to four parts at once, for example a processor, a board and a cooler.
+If you use test rigs managed through a Phoromatic server you may see **Benches** in the bar across the top of the server's pages. A bench is a physical machine set up for comparing a *part*, such as a processor or a motherboard that gets swapped in and out. The server records which part is in the bench at any time (a "session"), so that results are filed against the part and not just the machine. A bench can hold several systems, so a dual-boot rig appears as one bench with a Linux side and a Windows side. A swap can involve up to four parts at once, for example a processor, a board and a cooler.
 
 For an everyday desktop or laptop you can ignore benches. If your machine is on one:
 

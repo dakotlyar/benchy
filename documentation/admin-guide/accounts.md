@@ -4,19 +4,21 @@ A Phoromatic server holds one or more accounts. Each account is a separate works
 
 Before 0.9.14 most of this was done on the command line, or by root on the **Admin** page, or not at all. Now a server administrator does it in the browser, and the same actions have commands for working on the server itself.
 
-## The Server link
+## The Server row
 
-A server administrator has a **Server** link in the menu at the top of every page. (A server administrator is the root login, or a user who has been given the role; [Who can change server-wide settings](new-server.md#who-can-change-server-wide-settings) says how.) The link opens the server console, which has five pages. A row of links at the top of each one moves between them.
+A server administrator sees a second bar under the main menu on every page, headed **Server**. (A server administrator is the root login, or a user who has been given the role; [Who can change server-wide settings](new-server.md#who-can-change-server-wide-settings) says how.) The bar links to the pages of the server console, and the page you are on is marked. At its right end a short line says which Benchy version the server runs, which engine it hands out (or "no engine served") and whether HTTPS is on. The row has five pages, and it stays in place while you move between them.
 
 | Page | Address | What it is for |
 |---|---|---|
 | Accounts | `?server_tenants` | The list of accounts, and creating, renaming and changing the state of each. |
-| Users | `?server_users` | Everyone who can sign in to the server: turning a user off or on, and setting a new password. |
-| Server settings | `?server_settings` | The options that cover every account. See [Who can change server-wide settings](new-server.md#who-can-change-server-wide-settings). For root the link goes to **Admin Config**. |
-| Test catalog | `?server_catalog` | The signed catalog of tests the server hands to machines: what it holds, and importing a new bundle. See [The signed test catalog](catalog.md). |
+| Server users | `?server_users` | Everyone who can sign in to the server: turning a user off or on, and setting a new password. |
+| Server settings | `?server_settings` | The options that cover every account. See [Who can change server-wide settings](new-server.md#who-can-change-server-wide-settings). Root has the same options on **Admin Config**. |
+| Test catalog | `?server_catalog` | The signed catalog of tests the server hands to machines: what it holds, and importing a new bundle. See [The signed test catalog](catalog.md). Root finds the same section on **Admin Config**. |
 | Server audit | `?server_audit` | A page you can only read: everything done to the server and its accounts. |
 
-Anyone else who types one of these addresses is told that the page is for server administrators, and nothing they send changes anything. Every button in the console sends the page's security token, so a link on another site cannot press it for you.
+The row is only a convenience. Anyone else who types one of these addresses is told that the page is for server administrators, and nothing they send changes anything.
+
+Root has no account, so root's pages carry no main menu at all: just the brand, the dark-mode switch and **Logout**, with the Server row below. For root the row reads **Overview**, **Server settings**, **Test catalog**, **Accounts**, **Server users**, **Server audit** and **Data tools**. **Overview** and **Data tools** are the pages that used to be called **Admin** and **Admin Data**; their addresses (`?admin`, `?admin_data`) have not changed. Every button in the console sends the page's security token, so a link on another site cannot press it for you.
 
 ## Accounts and their states
 
@@ -41,7 +43,7 @@ Account names can be up to 64 characters, in any language, with no control chara
 
 ### Rename
 
-Open the account and use the **Rename** box. Only server administrators can rename an account. The Group Administrators of the account see its name on their **Users** page but cannot change it.
+Open the account and use the **Rename** box. Only server administrators can rename an account. The Group Administrators of the account see its name on their **Users** page (under **Account** in the main menu) but cannot change it.
 
 ### Suspend and resume
 
@@ -102,11 +104,11 @@ A server administrator who needs to look at an account's systems or results has 
 
 ## Users on the whole server
 
-The **Users** page of the console lists every login on the server: the user's own account, every account they belong to and at which level (with the account's state if it is not active), their last sign-in, and whether they are on or off. Two things are done here.
+The **Server users** page of the console lists every login on the server: the user's own account, every account they belong to and at which level (with the account's state if it is not active), their last sign-in, and whether they are on or off. Two things are done here.
 
 **Turn off or on.** **Turn off** stops the person signing in to any account, and ends a session they already have at its next click. **Turn on** reverses it. Nothing else about them is removed. You cannot turn yourself off.
 
-**Set a new password.** Type the new password twice and press **Set password**. It has to be at least six characters. The old password stops working at once and the person signs in with the new one. This is what root's **Override User Password** form on the **Admin** page used to do, and what root's **Disable User** form did for turning off. Both forms are gone from the **Admin** page; the page now says where to go.
+**Set a new password.** Type the new password twice and press **Set password**. It has to be at least six characters. The old password stops working at once and the person signs in with the new one. This is what root's **Override User Password** form on the **Admin** page used to do, and what root's **Disable User** form did for turning off. Both forms are gone from root's **Overview** page; the page now says where to go.
 
 Since 0.10.0 a password set here is stored in the modern hash only. The old fast hash that 0.9.14 and 0.9.15 kept beside it is gone, which means a rollback to 0.9.15 or older cannot check it: see [Going back from 0.10.0](new-server.md#going-back-from-0100), which also says how to set passwords again afterwards.
 
@@ -128,7 +130,24 @@ Since 0.10.0 a person can upload the result of a test they ran themselves on one
 
 Changes that affect the server as a whole go in the server audit, which no account can see or alter. Since 0.9.14 it has a page, **Server audit** in the console, with the newest row first, 50 to a page. Each row has the time, who did it (and from which address, for a person at the browser), the action, the account, what it was about and the details. Rows cannot be changed or removed. The same rows are also copied to `phoromatic-server-audit.log` beside the server log, as before.
 
-Since 0.9.15 the same page also shows `catalog_imported` and `catalog_import_refused`, for the signed test catalog (see [The signed test catalog](catalog.md#the-audit)). The actions you will see for accounts and users are `tenant_created`, `tenant_renamed`, `tenant_suspended`, `tenant_resumed`, `tenant_deleted`, `tenant_restored` and `tenant_purged`; `member_added`, `member_level_changed` and `member_removed`; `server_admin_joined_tenant` and `server_admin_left_tenant`; and `user_disabled`, `user_enabled` and `user_password_reset`. The ones that concern a particular account (members, joining and leaving, a user turned off, a password set) are also written to that account's own audit, so its administrators' side of the story is complete. A person who belongs to several accounts has the row in each of them. An account's own audit has no page. It is the `phoromatic_admin_audit` table and `phoromatic-admin-audit.log`, as described in [The server audit](new-server.md#the-server-audit). As before, a change and its audit row are one step: if the row cannot be written, the change is not made and the page says so.
+Since 0.9.15 the same page also shows `catalog_imported` and `catalog_import_refused`, for the signed test catalog (see [The signed test catalog](catalog.md#the-audit)). The actions you will see for accounts and users are `tenant_created`, `tenant_renamed`, `tenant_suspended`, `tenant_resumed`, `tenant_deleted`, `tenant_restored` and `tenant_purged`; `member_added`, `member_level_changed` and `member_removed`; `server_admin_joined_tenant` and `server_admin_left_tenant`; and `user_disabled`, `user_enabled` and `user_password_reset`. The ones that concern a particular account (members, joining and leaving, a user turned off, a password set) are also written to that account's own audit, so its administrators' side of the story is complete. A person who belongs to several accounts has the row in each of them. An account's own audit is the `phoromatic_admin_audit` table and `phoromatic-admin-audit.log`, as described in [The server audit](new-server.md#the-server-audit); the account's administrators read it on their own page, described next. As before, a change and its audit row are one step: if the row cannot be written, the change is not made and the page says so.
+
+### The audit log of one account
+
+Each account's administrators (Group Administrators and Administrators) have a page of their own for the account's side of the story. Open **Account** in the main menu, then the **Audit log** tab (the address is `?account_audit`). It lists what was changed in that account, newest first, 50 rows to a page, with **Newer** and **Older** links under the table. The columns are:
+
+| Column | What it shows |
+|---|---|
+| When | How long ago, with the full time when you hover over it. |
+| Who | Whether it was a user, root or a system, and the name. |
+| What | A plain-English name for the change, such as "Bench created" or "Member added", with the raw action name underneath. An action that has no plain name shows as it is recorded. |
+| About | What was changed. A system, bench or schedule of this account is a link. |
+| Detail | A count such as "5 fields". Open it to read each field; a long value is cut short, with **Show all** under it. |
+| Source IP | The address the change came from, for changes made by people and machines of the account. |
+
+The **Source IP** column reads "not shown here" for a change made by the server's own operators: anything done as root, a server administrator adding, removing, turning off or setting the password of a member or joining or leaving the account, and the settings that cover the whole server. Those addresses are kept in the server audit, which only server administrators can read. A row with no address at all shows a dash.
+
+The page is read only. A Viewer or Power User who opens the address is told it is for account administrators and sees no rows. Root has no account and does not get the page. A server administrator sees the audit of the account they are currently in; the history of the server itself stays on **Server audit**. A new account shows "Nothing recorded yet".
 
 ## What changed in this upgrade: the one-time notice
 
@@ -155,4 +174,4 @@ Suspending, deleting or turning off while people are signed in works at their ne
 | "There is no user named ...; nothing was changed." | The user name in **Add an existing user** does not exist. User names must match exactly. |
 | "The form expired or was not submitted from this site; nothing was changed. Please try again." | The page was open too long, or the request came from somewhere else. Reload and try again. |
 | "The server is waiting to finish a database upgrade (the reason is in the server log), so this cannot be done yet; nothing was changed." | The upgrade to 0.9.14 has not finished. The server retries every five minutes; see [Upgrade](new-server.md#upgrade). |
-| The console's **Members** list says "turned off on the server" for a person who cannot sign in | They were turned off on the **Users** page. Turn them on there. |
+| The console's **Members** list says "turned off on the server" for a person who cannot sign in | They were turned off on the **Server users** page. Turn them on there. |

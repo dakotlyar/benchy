@@ -2,7 +2,7 @@
 
 Since 0.9.15 a Phoromatic server can hold a signed list of tests, the test catalog, and hand it to the machines that run native agents. The catalog is made and signed by the publisher of the tests, not by your server, and a machine checks the signature itself before it trusts anything, so the server is only the post office. This page is for the people who run the server. It shows how the catalog gets onto the server, how to see what the server holds, how a schedule can pin a test to one version, what the labels on a test mean, and what happens to tests that need administrator rights. It covers **Benchy 0.9.15**.
 
-From 0.10.0 the tests in the catalog can also be put together into suites on the **Build Suite** page (see [Suites of catalog tests](#suites-of-catalog-tests)), and a schedule can run scheduled tests that need administrator rights on machines that are set up for it (see [Tests that need administrator rights](#tests-that-need-administrator-rights)).
+From 0.10.0 the tests in the catalog can also be put together into suites on the **Build a suite** page, under **Tests** (see [Suites of catalog tests](#suites-of-catalog-tests)), and a schedule can run scheduled tests that need administrator rights on machines that are set up for it (see [Tests that need administrator rights](#tests-that-need-administrator-rights)).
 
 If you only want to upgrade a server, read [Upgrading to 0.9.15](new-server.md#upgrading-to-0915-the-signed-test-catalog-and-the-no-phone-home-fixes) first. Nothing in this page has to be done for an upgrade to work.
 
@@ -61,7 +61,7 @@ It prints one line, the tier, the generation, the sequence, and the number of te
 
 ### Import in the browser
 
-A server administrator can also import on the **Test catalog** page: the **Server** link in the menu, then **Test catalog** (the address is `?server_catalog`; root finds the same section on **Admin Config**). Choose the `.zip` file next to **Import a catalog bundle** and press **Import**. The page limit is 24 MiB, which is plenty for a catalog (the free bundle is about 70 KB). A larger file is turned back with the message that it is bigger than the page accepts and the command to use on the server instead.
+A server administrator can also import on the **Test catalog** page: **Test catalog** in the **Server** bar under the main menu (the address is `?server_catalog`; root finds the same section on **Admin Config**). Choose the `.zip` file next to **Import a catalog bundle** and press **Import**. The page limit is 24 MiB, which is plenty for a catalog (the free bundle is about 70 KB). A larger file is turned back with the message that it is bigger than the page accepts and the command to use on the server instead.
 
 Importing a bundle replaces the server's built-in list of tests with the catalog's list, so the tests offered for a schedule change after an import.
 
@@ -69,7 +69,7 @@ The page shows, for each tier, whether it is served, the release, the date it wa
 
 ### Fetch the bundles from GitHub
 
-A server that is managed only from its web page can fetch the bundles itself. A server administrator opens the **Server** link in the menu, then **Server settings** and the **Server updates** section, and presses **Check GitHub**. Since Benchy 0.16.4 that does more than look for a server update. It also reads the GitHub release for the version the server runs now (not the newest release) and fetches its bundles from it: the engine bundle, the components bundle, the public catalog and, from 0.18.0, the Linux components bundle. Only when the button is pressed does the server contact GitHub, and nothing about your server is sent.
+A server that is managed only from its web page can fetch the bundles itself. A server administrator opens **Server settings** in the **Server** bar and goes to the **Server updates** section, and presses **Check GitHub**. Since Benchy 0.16.4 that does more than look for a server update. It also reads the GitHub release for the version the server runs now (not the newest release) and fetches its bundles from it: the engine bundle, the components bundle, the public catalog and, from 0.18.0, the Linux components bundle. Only when the button is pressed does the server contact GitHub, and nothing about your server is sent.
 
 The page then lists one line for each of Engine, Components, Components (Linux) and Public catalog. A line says the bundle was imported, or that it is already offered (the server holds that bundle or a newer one), or that it is not on the release, in which case you upload it on this page as above. A refused bundle shows in red with the reason, in the same words the import uses. Fetched bundles pass the same signature and file checks as uploaded ones, and the audit entry says they came from GitHub. The last line always reads "The gaming catalog is never on GitHub. Upload it on the Test catalog page.", because the gaming catalog is not a public file.
 
@@ -158,7 +158,7 @@ Machines need engine 0.13.0 or later to receive a named catalog. An older engine
 
 ## Suites of catalog tests
 
-Since 0.10.0 you can build a suite from the catalog's tests. A suite is a set of tests with their settings, saved under one name, so that a schedule can run them together and a change to the suite reaches every schedule that uses it. Until now the **Build Suite** page (**Testing**, **Local Suites**, **Build Suite**) only knew the Phoronix test profiles and the suites it saved only ran on machines with the PHP engine.
+Since 0.10.0 you can build a suite from the catalog's tests. A suite is a set of tests with their settings, saved under one name, so that a schedule can run them together and a change to the suite reaches every schedule that uses it. Until now the **Build a suite** tab (**Tests**, then **Build a suite**) only knew the Phoronix test profiles and the suites it saved only ran on machines with the PHP engine.
 
 The page now builds both kinds. At the top an **Engine** switch chooses **Native engine** or **Phoronix engine**. The switch locks once the suite holds a test, because each engine runs only its own tests, so one suite is one kind. The rest of this section is about the native engine.
 

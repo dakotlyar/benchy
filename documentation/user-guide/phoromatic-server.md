@@ -88,16 +88,21 @@ If you use the desktop client with the PHP engine, its upload step uses the same
 
 Open the server in a browser at `https://server.example:39443/` and sign in with the account the administrator gave you. The first time, your browser will warn that the certificate is not trusted, because it is signed by the house's own CA. Compare the fingerprint the browser shows with the one from the administrator, accept it for this site, or ask for the CA file to import into your browser or system.
 
-The menu across the top has the main areas:
+The bar across the top has the main areas, and most of them have a row of tabs just under the bar. On a narrow screen such as a phone, the areas fold into a menu button at the left of the bar.
 
-| Menu | What you will find |
+| Area | What you will find |
 |---|---|
-| Systems | Every machine on the account, when each last checked in, and a padlock beside the ones that last connected over HTTPS. |
-| Results | The recent results from all machines, with graphs. Open one to see its tests, numbers and the hardware and software of the machine that produced it. |
-| Testing | Test schedules, which tell connected machines what to run and when. Administrators mostly use this. |
-| Main | **Settings** has your own email notifications and the options for your whole account, with a plain line under each one. If an option is greyed out and marked "Locked by server", the server's administrator has set a rule that overrides it, and the line under it says which. A Viewer sees the same page read-only. **Users** is for administrators of the account. |
+| Main | A summary of the account: how many systems are running, idle or need attention, today's schedules and the latest results. |
+| Systems | Every machine on the account, grouped by what it is doing now, with when each last checked in and a padlock beside the ones that last connected over HTTPS. The tabs are **Systems**, **Dashboard**, **Maintenance table** and **Component table**. |
+| Benches | Test benches, the physical rigs for comparing a part. See [Test benches](good-to-know.md#test-benches). |
+| Tests | The test profiles you can run, with the tabs **Test profiles**, **Build a suite**, **Local suites** and **Private repository**. A Viewer sees fewer of them. |
+| Testing | Test schedules, which tell connected machines what to run and when. The tabs are **Schedules**, **Create a schedule** and **Run a benchmark**. A Viewer sees the schedules only. |
+| Results | The recent results from all machines, grouped as in progress, today and earlier, with the tabs **Results**, **Tracker** and **Results feed**. Open a result to see its tests, numbers and the hardware and software of the machine that produced it. |
+| Account | **Settings** has your own email notifications and the options for your whole account, with a plain line under each one. If an option is greyed out and marked "Locked by server", the server's administrator has set a rule that overrides it, and the line under it says which. A Viewer sees the same page read-only. The other tabs are **Users** and **Audit log** (for administrators of the account only), **Activity** and **Password**. |
 
-If you are one of the server's administrators there is also a **Server** link in the menu. It opens the server console, where accounts are looked after (see the [administrator's guide](../admin-guide/accounts.md)), and the console has **Server settings** in its row of links, as does the bottom of the **Settings** page. That page holds the options that cover every account on the server: whether new systems wait for approval, whether clients may contact OpenBenchmarking.org, the HTTPS certificate and the native agent connections. Other users do not see the link, and the page tells them it is for server administrators. Root has the same options on **Admin Config**.
+Your own name is at the right end of the bar. Its menu has **Change password** and **Logout**, and next to it is a switch for dark mode. The search box searches results and tests.
+
+If you are one of the server's administrators there is a second bar, headed **Server**, under the first on every page. It opens the server console, where accounts are looked after (see the [administrator's guide](../admin-guide/accounts.md)), and it has **Server settings** among its links, as does the bottom of the **Settings** page. That page holds the options that cover every account on the server: whether new systems wait for approval, whether clients may contact OpenBenchmarking.org, the HTTPS certificate and the native agent connections. Other users do not see the bar, and the page tells them it is for server administrators. Root has the same options on **Server settings** in its own row, which opens **Admin Config**.
 
 To compare, open a result and look for the **Compare Results** box beside it. It lists similar results; tick the ones you want and press **Compare Results** to see them on the same graphs. Putting results from different machines on one graph is the main reason to send them to the server.
 
@@ -110,17 +115,17 @@ You can also work from the terminal:
 
 Uploaded results are private to your Phoromatic account. Other accounts on the same server cannot see them (before 0.9.12 an account could share its results with others; that is gone), and they are not published to OpenBenchmarking.org.
 
-If you read your results in a feed reader, use the link from **Results Feed** in the **Results** menu. Links made before 0.9.12 no longer work and give an empty feed.
+If you read your results in a feed reader, use the link on the **Results feed** tab under **Results**. Links made before 0.9.12 no longer work and give an empty feed.
 
 ## Working in more than one account
 
 Your login can belong to several accounts on the same server, at a different level in each. You might be a Group Administrator of the lab's account and a Viewer in a colleague's, for instance. An administrator of the server sets this up for you; you cannot add yourself to an account.
 
-If you belong to only one account, nothing looks different. When you belong to two or more, the header shows a menu next to the clock with the name of the account you are in and a small arrow. Open it to see every account you belong to with your level in each, for example "Lab A - Group Administrator" and "Lab B - Viewer". Your current account is marked "(this account)". Click another account's name to move to it. You land on that account's main page, because the page you were on belonged to the account you left. An account that is suspended or that you have been turned off in is listed greyed out and cannot be clicked.
+If you belong to only one account, nothing looks different. When you belong to two or more, the top bar shows a menu with the name of the account you are in and a small arrow, just left of the dark-mode switch. Open it to see every account you belong to with your level in each, for example "Lab A - Group Administrator" and "Lab B - Viewer". Your current account is marked "(this account)". Click another account's name to move to it. You land on that account's main page, because the page you were on belonged to the account you left. An account that is suspended or that you have been turned off in is listed greyed out and cannot be clicked.
 
 Each account is a separate space. A machine, schedule, result or private test in one is not visible from another, and the level you have there decides what you can do there. A Viewer in one account can be an administrator in another. The next time you sign in, the server opens the account you used last.
 
-The **Users** page of an account lists its members. Each shows a "Last used" line, the last time that person was in this account, or "Never". A person who belongs to the account but whose own account is another one is marked "(member from another account)". Only administrators of the account open that page.
+The **Users** tab under **Account** lists the account's members. Each shows a "Last used" line, the last time that person was in this account, or "Never". A person who belongs to the account but whose own account is another one is marked "(member from another account)". Only administrators of the account open that page.
 
 ## When an account is no longer available to you
 
