@@ -89,7 +89,7 @@ class phoromatic_maintenance_table implements pts_webui_interface
 					$c = substr($c, 0, $x);
 				}
 
-				$main .= '<td>' . ($type == 'Current Task' ? $c : htmlspecialchars($c)) . '</td>';
+				$main .= '<td>' . ($type == 'Current Task' ? phoromatic_task_html($c) : htmlspecialchars($c)) . '</td>';
 			}
 			$main .= '</tr>';
 		}
