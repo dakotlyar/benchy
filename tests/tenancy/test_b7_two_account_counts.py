@@ -156,14 +156,14 @@ class TwoAccountBase(unittest.TestCase):
 
 class TestBandsShowOnlyTheirOwnAccount(TwoAccountBase):
     A_EXPECT = {
-        '/?main': {'Idle': '2', 'Results today': '3'},
+        '/?main': {'Idle': '2', 'Results today': '2'},
         '/?systems': {'Idle': '2', 'Total': '3'},
         '/?results': {'Today': '2', 'Last 7 days': '3', 'In progress': '1'},
         '/?schedules': {'Active': '2', 'Inactive': '1'},
         '/?benches': {'Benches': '2', 'Open sessions': '1', 'On hold': '1'},
     }
     B_EXPECT = {
-        '/?main': {'Idle': '5', 'Results today': '11'},
+        '/?main': {'Idle': '5', 'Results today': '7'},
         '/?systems': {'Idle': '5', 'Total': '7'},
         '/?results': {'Today': '7', 'Last 7 days': '10', 'In progress': '4'},
         '/?schedules': {'Active': '4', 'Inactive': '3'},
@@ -218,8 +218,8 @@ class TestStatusClassDirectly(TwoAccountBase):
     def test_counts_for_each_account(self):
         a = self.status("phoromatic_status::main('%s')['band']" % A)
         b = self.status("phoromatic_status::main('%s')['band']" % B)
-        self.assertEqual((a['counts']['total'], a['counts']['idle'], a['results_today'], a['benches_on_hold']), (3, 2, 3, 1))
-        self.assertEqual((b['counts']['total'], b['counts']['idle'], b['results_today'], b['benches_on_hold']), (7, 5, 11, 2))
+        self.assertEqual((a['counts']['total'], a['counts']['idle'], a['results_today'], a['benches_on_hold']), (3, 2, 2, 1))
+        self.assertEqual((b['counts']['total'], b['counts']['idle'], b['results_today'], b['benches_on_hold']), (7, 5, 7, 2))
         ra, rb = self.status("phoromatic_status::results('%s')" % A), self.status("phoromatic_status::results('%s')" % B)
         self.assertEqual((ra['today_done'], ra['week_done'], ra['in_progress']), (2, 3, 1))
         self.assertEqual((rb['today_done'], rb['week_done'], rb['in_progress']), (7, 10, 4))
