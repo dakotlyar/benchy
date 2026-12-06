@@ -772,9 +772,9 @@ class phoromatic_benches implements pts_webui_interface
 		// The radio group shared by promote and swap: create from detection / create new / pick from inventory / unspecified
 		$html = '<p><label><input type="radio" name="source" value="detected"' . ($default_source == 'detected' ? ' checked="checked"' : '') . ' /> Create from detected hardware</label> ';
 		$html .= '<label><input type="radio" name="source" value="new"' . ($default_source == 'new' ? ' checked="checked"' : '') . ' /> Create new component</label></p>';
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Class under test:</div><select name="class" id="bench_class" onchange="bench_prefill(this.value);">' . self::class_options($class) . '</select></p>';
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Label (shown in graphs):</div><input type="text" name="label" id="bench_label" maxlength="64" style="width: 400px;" value="' . self::h($prefill_label) . '" /></p>';
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Serial (optional):</div><input type="text" name="serial" maxlength="128" style="width: 400px;" /></p>';
+		$html .= '<div class="bx-field"><label>Class under test: <select name="class" id="bench_class" onchange="bench_prefill(this.value);">' . self::class_options($class) . '</select></label></div>';
+		$html .= '<div class="bx-field"><label>Label (shown in graphs): <input type="text" name="label" id="bench_label" maxlength="64" value="' . self::h($prefill_label) . '" /></label></div>';
+		$html .= '<div class="bx-field"><label>Serial (optional): <input type="text" name="serial" maxlength="128" /></label></div>';
 		$detected_map = array();
 		foreach(phoromatic_bench::DETECTABLE as $c)
 		{
@@ -907,8 +907,8 @@ class phoromatic_benches implements pts_webui_interface
 				$html .= '</select></p>';
 			}
 		}
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Constant parts:</div><input type="text" name="config" maxlength="500" style="width: 500px;" value="' . self::h($open && $open['Config'] !== null ? $open['Config'] : phoromatic_bench::constant_parts_text($detected, $class)) . '" /></p>';
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Note (optional):</div><textarea name="notes" style="width: 500px;"></textarea></p>';
+		$html .= '<div class="bx-field"><label>Constant parts: <input type="text" name="config" maxlength="500" value="' . self::h($open && $open['Config'] !== null ? $open['Config'] : phoromatic_bench::constant_parts_text($detected, $class)) . '" /></label></div>';
+		$html .= '<div class="bx-field"><label>Note (optional): <textarea name="notes"></textarea></label></div>';
 		$html .= '<h3>What happens</h3><ol>' . ($open ? '<li>S' . (int)$open['SessionID'] . ' ends now and the new session starts, in one step, audited.</li>' : '<li>A new session starts, audited.</li>') .
 			'<li>For a CPU, GPU, motherboard or memory, tests stay on hold until the bench reports a part of that class other than the previous one (classes detection cannot see take effect at the next task). Memory is told apart by its size only: after swapping to a kit of the same size, use &quot;Use current hardware&quot; on the bench page.</li>' . self::swap_wait_lines($members) . '<li>Then the detected hardware becomes the new baseline and the schedules run again, including today\'s (a schedule runs once per component, not once per day).</li></ol>';
 		return $html . '<p><input type="submit" value="' . ($open ? 'Swap' : 'Start session') . '" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
@@ -1042,12 +1042,12 @@ class phoromatic_benches implements pts_webui_interface
 		{
 			return $html . '<p><em>No results match.</em></p>';
 		}
-		$html .= self::form_open('benches/' . $id . '/reassign', 'reassign_confirm') . '<table class="bench_reassign" style="width: 100%;"><tr><th><input type="checkbox" onclick="var b = this.form.querySelectorAll(\'input[name=&quot;upload_ids[]&quot;]\'); for(var i = 0; i < b.length; i++) { b[i].checked = this.checked; }" /></th><th>Result</th><th>System</th><th>Uploaded</th><th>Session now</th></tr>';
+		$html .= self::form_open('benches/' . $id . '/reassign', 'reassign_confirm') . '<div class="bx-table-wrap" role="region" aria-label="Results to move" tabindex="0"><table class="bx-table bench_reassign"><tr><th><input type="checkbox" onclick="var b = this.form.querySelectorAll(\'input[name=&quot;upload_ids[]&quot;]\'); for(var i = 0; i < b.length; i++) { b[i].checked = this.checked; }" /></th><th>Result</th><th>System</th><th>Uploaded</th><th>Session now</th></tr>';
 		foreach($rows as $r)
 		{
 			$html .= '<tr><td><input type="checkbox" name="upload_ids[]" value="' . (int)$r['UploadID'] . '" /></td><td><a href="?result/' . self::h($r['PPRID']) . '">' . self::h($r['Title']) . '</a></td><td>' . self::h($r['SystemTitle']) . '</td><td>' . self::h(substr($r['UploadTime'], 0, 16)) . '</td><td>' . ($r['BenchSessionID'] !== null ? 'S' . (int)$r['BenchSessionID'] . ($r['BenchSessionSource'] === 'reassign' ? ' <small>(reassigned)</small>' : '') : '<em>none</em>') . '</td></tr>';
 		}
-		return $html . '</table><p>Move the ticked results to <select name="target">' . self::target_options($bench) . '</select> <input type="submit" value="Review&hellip;" /> <small>At most ' . phoromatic_bench::MAX_REASSIGN . ' per action.</small></p></form>';
+		return $html . '</table></div><p>Move the ticked results to <select name="target">' . self::target_options($bench) . '</select> <input type="submit" value="Review&hellip;" /> <small>At most ' . phoromatic_bench::MAX_REASSIGN . ' per action.</small></p></form>';
 	}
 	protected static function reassign_confirm_page($bench)
 	{
@@ -1201,12 +1201,12 @@ class phoromatic_benches implements pts_webui_interface
 				$rows['Detected ' . phoromatic_bench::class_name($class)][] = $v !== null ? self::h($v) : '<em>not detected</em>';
 			}
 		}
-		$table = '<table class="bench_add_compare" style="width: 100%;">' . $head . '</tr>';
+		$table = '<div class="bx-table-wrap" role="region" aria-label="Hardware compared" tabindex="0"><table class="bx-table bench_add_compare">' . $head . '</tr>';
 		foreach($rows as $label => $cells)
 		{
 			$table .= '<tr><th>' . self::h($label) . '</th><td>' . implode('</td><td>', $cells) . '</td></tr>';
 		}
-		$html .= $table . '</table>';
+		$html .= $table . '</table></div>';
 		$warnings = phoromatic_bench::member_warnings(self::$aid, $members, $sys, $open);
 		if(!empty($warnings))
 		{
@@ -1249,18 +1249,18 @@ class phoromatic_benches implements pts_webui_interface
 		if($d['kind'] == 'awaiting')
 		{
 			$html .= '<h2>Use current hardware</h2><p>Only if the new ' . self::h($class) . ' is already in the bench and detection cannot tell it from the previous one (e.g. two samples of one model). The detected hardware becomes S' . (int)$open['SessionID'] . '\'s baseline and tests run.</p>' .
-				$form . '<p><label><input type="checkbox" name="confirm_checked" value="1" /> The new part is in the bench</label></p><p>Note (optional): <input type="text" name="note" maxlength="300" style="width: 400px;" /></p><p><input type="submit" value="Use current hardware" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
+				$form . '<p><label><input type="checkbox" name="confirm_checked" value="1" /> The new part is in the bench</label></p><div class="bx-field"><label>Note (optional): <input type="text" name="note" maxlength="300" /></label></div><p><input type="submit" value="Use current hardware" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
 		}
 		else if($d['kind'] == 'drift')
 		{
-			$html .= '<div style="float: left; width: 48%;"><h2>A different ' . self::h($class) . ' is in the bench</h2><p>Start a new session; the swap page opens prefilled with the detected hardware.</p><p><a href="?benches/' . $id . '/swap&prefill=' . self::h($m['SystemID']) . '">Start new session&hellip;</a></p></div>';
-			$html .= '<div style="float: left; width: 48%;"><h2>Same ' . self::h($class) . ', continue</h2><p>Only if the same physical part is in the bench and just its name changed (BIOS, microcode or kernel update). Moves ' . self::h($m['Title']) . '\'s baseline forward; the start record stays.</p>' .
-				$form . '<p><label><input type="checkbox" name="confirm_checked" value="1" /> I checked the ' . self::h($class) . ' in the bench</label></p><p>Note (optional): <input type="text" name="note" maxlength="300" style="width: 300px;" /></p><p><input type="submit" value="Continue with S' . (int)$open['SessionID'] . '" /></p></form></div><div style="clear: both;"></div>';
+			$html .= '<section class="bx-card"><h2>A different ' . self::h($class) . ' is in the bench</h2><p>Start a new session; the swap page opens prefilled with the detected hardware.</p><p><a href="?benches/' . $id . '/swap&prefill=' . self::h($m['SystemID']) . '">Start new session&hellip;</a></p></section>';
+			$html .= '<section class="bx-card"><h2>Same ' . self::h($class) . ', continue</h2><p>Only if the same physical part is in the bench and just its name changed (BIOS, microcode or kernel update). Moves ' . self::h($m['Title']) . '\'s baseline forward; the start record stays.</p>' .
+				$form . '<p><label><input type="checkbox" name="confirm_checked" value="1" /> I checked the ' . self::h($class) . ' in the bench</label></p><div class="bx-field"><label>Note (optional): <input type="text" name="note" maxlength="300" /></label></div><p><input type="submit" value="Continue with S' . (int)$open['SessionID'] . '" /></p></form></section>';
 		}
 		else
 		{
 			$html .= '<h2>Update baseline and constant parts</h2><p>Tests keep running either way. Updating moves the changed parts of ' . self::h($m['Title']) . '\'s baseline forward, so new results are no longer marked. Or put the old part back and the notice clears itself.</p>' .
-				$form . '<p>Constant parts: <input type="text" name="config" maxlength="500" style="width: 500px;" value="' . self::h($open['Config']) . '" /></p><p>Note (optional): <input type="text" name="note" maxlength="300" style="width: 400px;" /></p><p><input type="submit" value="Update baseline" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
+				$form . '<div class="bx-field"><label>Constant parts: <input type="text" name="config" maxlength="500" value="' . self::h($open['Config']) . '" /></label></div><div class="bx-field"><label>Note (optional): <input type="text" name="note" maxlength="300" /></label></div><p><input type="submit" value="Update baseline" /> <a href="?benches/' . $id . '">Cancel</a></p></form>';
 		}
 		return $html;
 	}
@@ -1292,9 +1292,9 @@ class phoromatic_benches implements pts_webui_interface
 		}
 		$detected = phoromatic_bench::detected_for_system($sys);
 		$html .= self::form_open('benches/promote/' . self::h($sys['SystemID']), 'promote');
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Bench name:</div><input type="text" name="title" maxlength="64" style="width: 400px;" value="' . self::h(substr($sys['Title'], 0, 64)) . '" /> <small>The system title stays &quot;' . self::h($sys['Title']) . '&quot;.</small></p>';
+		$html .= '<div class="bx-field"><label>Bench name: <input type="text" name="title" maxlength="64" value="' . self::h(substr($sys['Title'], 0, 64)) . '" /></label><p class="bx-help">The system title stays &quot;' . self::h($sys['Title']) . '&quot;.</p></div>';
 		$html .= '<h2>Component in the bench now</h2>' . self::component_choice($detected, 'cpu', (string)pts_hardware_summary::display_value($detected, 'cpu'), 'detected', phoromatic_bench::in_stock_components(self::$aid));
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Constant parts:</div><input type="text" name="config" maxlength="500" style="width: 500px;" value="' . self::h(phoromatic_bench::constant_parts_text($detected, 'cpu')) . '" /> <small>free text, prefilled from detection</small></p>';
+		$html .= '<div class="bx-field"><label>Constant parts: <input type="text" name="config" maxlength="500" value="' . self::h(phoromatic_bench::constant_parts_text($detected, 'cpu')) . '" /></label><p class="bx-help">free text, prefilled from detection</p></div>';
 		$html .= '<p>The system\'s baseline (CPU, GPU, board, memory) is taken from its last check-in. Audit: bench_create, component_create, session_start.</p>';
 		return $html . '<p><input type="submit" value="Promote to bench" /> <a href="?systems/' . self::h($sys['SystemID']) . '">Cancel</a></p></form>';
 	}
@@ -1304,18 +1304,18 @@ class phoromatic_benches implements pts_webui_interface
 	protected static function component_form($c, $locked_class)
 	{
 		$v = function($k) use ($c) { return $c && isset($c[$k]) ? self::h($c[$k]) : ''; };
-		$html = '<p><div style="width: 200px; font-weight: bold; float: left;">Label (shown in graphs):</div><input type="text" name="label" maxlength="64" style="width: 400px;" value="' . $v('Label') . '" /></p>';
-		$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">Class' . ($locked_class ? ' (locked: has sessions)' : '') . ':</div>' . ($locked_class ? '<input type="hidden" name="class" value="' . $v('Class') . '" />' . $v('Class') : '<select name="class">' . self::class_options($c ? $c['Class'] : 'cpu') . '</select>') . '</p>';
+		$html = '<div class="bx-field"><label>Label (shown in graphs): <input type="text" name="label" maxlength="64" value="' . $v('Label') . '" /></label></div>';
+		$html .= '<div class="bx-field"><label>Class' . ($locked_class ? ' (locked: has sessions)' : '') . ': ' . ($locked_class ? '<input type="hidden" name="class" value="' . $v('Class') . '" />' . $v('Class') : '<select name="class">' . self::class_options($c ? $c['Class'] : 'cpu') . '</select>') . '</label></div>';
 		foreach(array('serial' => array('Serial', 'Serial'), 'vendor' => array('Vendor', 'Vendor'), 'model' => array('Model', 'Model'), 'revision' => array('Revision', 'Revision'), 'photo_url' => array('PhotoURL', 'Photo link (opened by your browser only)')) as $name => $spec)
 		{
-			$html .= '<p><div style="width: 200px; font-weight: bold; float: left;">' . $spec[1] . ':</div><input type="text" name="' . $name . '" maxlength="' . ($name == 'photo_url' ? 500 : 128) . '" style="width: 400px;" value="' . $v($spec[0]) . '" /></p>';
+			$html .= '<div class="bx-field"><label>' . $spec[1] . ': <input type="text" name="' . $name . '" maxlength="' . ($name == 'photo_url' ? 500 : 128) . '" value="' . $v($spec[0]) . '" /></label></div>';
 		}
-		return $html . '<p><div style="width: 200px; font-weight: bold; float: left;">Notes:</div><textarea name="notes" style="width: 400px;">' . $v('Notes') . '</textarea></p>';
+		return $html . '<div class="bx-field"><label>Notes: <textarea name="notes">' . $v('Notes') . '</textarea></label></div>';
 	}
 	protected static function components_page()
 	{
 		$html = '<h1>Components</h1><p>A component is one physical part. Retire it when it leaves the lab; it cannot be deleted once a session used it. Renaming relabels its past results.</p>';
-		$html .= '<table style="width: 100%;"><tr><th>Component</th><th>Class</th><th>Serial</th><th>Where</th><th>Sessions</th><th>Results</th><th></th></tr>';
+		$html .= '<div class="bx-table-wrap" role="region" aria-label="Components" tabindex="0"><table class="bx-table"><tr><th>Component</th><th>Class</th><th>Serial</th><th>Where</th><th>Sessions</th><th>Results</th><th></th></tr>';
 		foreach(phoromatic_bench::components(self::$aid) as $c)
 		{
 			if($c['RetiredOn'] !== null)
@@ -1343,7 +1343,7 @@ class phoromatic_benches implements pts_webui_interface
 			$photo = $c['PhotoURL'] !== null ? ' <a href="' . self::h($c['PhotoURL']) . '" rel="noopener noreferrer" target="_blank">photo</a>' : '';
 			$html .= '<tr><td>' . self::h($c['Label']) . $photo . '</td><td>' . self::h($c['Class']) . '</td><td>' . $serial . '</td><td>' . $where . '</td><td>' . (int)$c['SessionCount'] . '</td><td>' . (int)$c['ResultCount'] . '</td><td>' . $actions . '</td></tr>';
 		}
-		$html .= '</table>';
+		$html .= '</table></div>';
 		if(self::$can)
 		{
 			$html .= '<h2>Add component</h2>' . self::form_open('benches/components', 'component_create') . self::component_form(null, false) . '<p><input type="submit" value="Add component" /></p></form>';
