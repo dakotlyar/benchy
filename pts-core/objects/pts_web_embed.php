@@ -178,11 +178,11 @@ class pts_web_embed
 			{
 				$secondary_message = '- <em>Most Popular</em>';
 			}
-			else if($popularity < 4)
+			else if($popularity !== false && $popularity < 4)
 			{
 				$secondary_message = '- <em>Very Popular</em>';
 			}
-			else if($popularity < 6)
+			else if($popularity !== false && $popularity < 6)
 			{
 				$secondary_message = '- <em>Quite Popular</em>';
 			}
