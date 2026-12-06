@@ -107,7 +107,7 @@ echo "== mirror 4b. the same tree under a root service is refused"
 docker run -d --name "${MR}-rootsrv" --network "$QC_NET" -p 127.0.0.1::8080 -e PTS_USER_PATH_OVERRIDE=/data -v "${MR}-data":/data -v "${MR}-tree":/bench -w /bench/pts-core/phoromatic/public_html \
 	"$QC_IMAGE" php -d display_errors=0 -d log_errors=1 -S 0.0.0.0:8080 -t /bench/pts-core/phoromatic/public_html >/dev/null
 RPORT=$(docker port "${MR}-rootsrv" 8080/tcp | head -1 | sed 's/.*://')
-for i in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/$RPORT) 2>/dev/null && break; sleep 0.5; done
+for i in $(seq 1 60); do [ "$(curl -s -o /dev/null -m 2 -w '%{http_code}' "http://127.0.0.1:$RPORT/")" != 000 ] && break; sleep 0.5; done
 check "a server that runs as root gets nothing from the package copy (root could change it)" sh -c "! curl -s -m 60 'http://127.0.0.1:$RPORT/openbenchmarking-cache.php?test=$PROFILE&repo=pts' | grep -q ."
 check "and the reason is in its log" sh -c "docker logs ${MR}-rootsrv 2>&1 | grep -q 'package profile was not served'"
 docker rm -f "${MR}-rootsrv" >/dev/null 2>&1
