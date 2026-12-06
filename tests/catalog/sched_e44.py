@@ -1014,11 +1014,11 @@ def withdrawn_view(fleet, l1):
     # the tier filter: a withdrawal in the private catalog is not shown to an account that isn't granted it
     out = tn.cli('server-catalog-import', '/bundles/priv2.zip')
     check('bundle priv2 imported', 'Imported the' in out, out)
-    r = tn.srv_sh('sh /bench/benchy server-account-create --user tierb --email b@example.com --account-id SCHDB44', stdin=tn.PW + '\n')
+    r = tn.srv_sh('sh /bench/benchy server-account-create --user tierb --email b@example.com --account-id SCHDB4', stdin=tn.PW + '\n')
     check('a second account made (no private catalog)', 'Account created' in r, r)
     lb = tn.Browser().login('tierb')
-    execsql("INSERT INTO phoromatic_schedules (AccountID, ScheduleID, Title, Description, State, ActiveOn, RunAt, RunTargetSystems, RunTargetGroups, RunPriority, LastModifiedBy) VALUES ('SCHDB44', 9001, 'b sched', 'qc', 1, '0', '00.00', '', '', 100, 'qc')")
-    execsql("INSERT INTO phoromatic_schedules_native_tests (AccountID, ScheduleID, Position, Ref, OptionsJSON, Description, AddedOn, AddedBy, Version) VALUES ('SCHDB44', 9001, 0, 'benchy/adm', '{}', 'd', 'now', 'qc', '1.0.0')")
+    execsql("INSERT INTO phoromatic_schedules (AccountID, ScheduleID, Title, Description, State, ActiveOn, RunAt, RunTargetSystems, RunTargetGroups, RunPriority, LastModifiedBy) VALUES ('SCHDB4', 9001, 'b sched', 'qc', 1, '0', '00.00', '', '', 100, 'qc')")
+    execsql("INSERT INTO phoromatic_schedules_native_tests (AccountID, ScheduleID, Position, Ref, OptionsJSON, Description, AddedOn, AddedBy, Version) VALUES ('SCHDB4', 9001, 0, 'benchy/adm', '{}', 'd', 'now', 'qc', '1.0.0')")
     sa1 = new_schedule('a adm', [new], [('benchy/adm', '1.0.0')])
     pa = flat(l1.get('/?schedules/%d' % sa1)[2])
     check('the account that is granted private sees the private withdrawal: reason, Main line', 'private-only reason' in pa and '1 schedule or suite uses a withdrawn test version.' in flat(l1.get('/')[2]), pa[-800:])
@@ -1026,7 +1026,7 @@ def withdrawn_view(fleet, l1):
     check('the account that is not granted private sees no reason, on the schedule page', 'private-only reason' not in pb and 'was withdrawn' not in pb, pb[-800:])
     check('  nor a line on Main, nor a group on the list, nor the reason anywhere on the suites list', 'withdrawn test version' not in flat(lb.get('/')[2]) and 'sc-withdrawn' not in lb.get('/?schedules')[2] and 'private-only reason' not in flat(lb.get('/?local_suites')[2]))
     drop_schedule(sa1)
-    execsql("DELETE FROM phoromatic_schedules WHERE AccountID='SCHDB44'; DELETE FROM phoromatic_schedules_native_tests WHERE AccountID='SCHDB44'")
+    execsql("DELETE FROM phoromatic_schedules WHERE AccountID='SCHDB4'; DELETE FROM phoromatic_schedules_native_tests WHERE AccountID='SCHDB4'")
 
 
 def main():
