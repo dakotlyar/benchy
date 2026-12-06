@@ -177,7 +177,8 @@ class phoromatic_admin_data implements pts_webui_interface
 		{
 			return '<form method="post" action="/?admin_data/delete/' . $path . '" onsubmit="return confirm(\'' . $confirm . '\');">' . write_token_in_form() . '<input type="submit" value="' . $h($label) . '" class="bx-btn bx-btn--danger" /></form>';
 		};
-		$account_name = function($account_id) use ($h) { return $h((string)phoromatic_server::account_id_to_group_name($account_id)); };
+		// an account with no group name shows its id, so the Account column is never empty
+		$account_name = function($account_id) use ($h) { $name = trim((string)phoromatic_server::account_id_to_group_name($account_id)); return $h($name !== '' ? $name : (string)$account_id); };
 
 		// Test results: the checkbox ids are the ones phoromatic.js looks for (selection for the comparison and for the removal button)
 		$rows = array();
@@ -189,8 +190,7 @@ class phoromatic_admin_data implements pts_webui_interface
 			$box = preg_match('/^[A-Za-z0-9_-]+$/', $pprid) ? '<input type="checkbox" id="result_compare_checkbox_' . $pprid . '" onclick="javascript:phoromatic_checkbox_toggle_result_comparison(\'' . $pprid . '\');" onchange="return false;" aria-label="Select this result" />' : '';
 			$rows[] = '<tr id="result_select_' . $h($pprid) . '"><td>' . $box . '</td><td>' . $h($test_result_row['Title']) . '</td><td>' . $h(phoromatic_server::system_id_to_name($test_result_row['SystemID'], $test_result_row['AccountID'])) . '</td><td>' . $h(phoromatic_server::user_friendly_timedate($test_result_row['UploadTime'])) . '</td><td>' . (int)$test_result_row['TimesViewed'] . ' Times Viewed</td></tr>';
 		}
-		$main .= '<div id="phoromatic_result_compare_info_box" hidden="hidden"></div>';
-		$main .= $card('ad-results', 'Recent Test Results', array('', 'Title', 'System', 'Uploaded', 'Views'), $rows, 'No Results Found', '<a onclick="javascript:phoromatic_admin_delete_results(); return false;" href="#"><div id="phoromatic_result_delete_box" hidden="hidden">Delete Selected Results</div></a>');
+		$main .= $card('ad-results', 'Recent Test Results', array('', 'Title', 'System', 'Uploaded', 'Views'), $rows, 'No Results Found');
 
 		foreach(array(array('ad-sched', 'Active Test Schedules', 'State >= 1'), array('ad-sched-off', 'Inactive Test Schedules', 'State < 1')) as $def)
 		{
