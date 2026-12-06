@@ -119,7 +119,9 @@ class phoromatic_results implements pts_webui_interface
 			{
 				$result_limit = 100;
 			}
-			$min_date = strtotime(phoromatic_server::account_created_on($_SESSION['AccountID']));
+			$created_on = phoromatic_server::account_created_on($_SESSION['AccountID']);
+			// root has no account, so no creation date: fall back to a year back instead of handing strtotime() a null
+			$min_date = is_string($created_on) && $created_on !== '' && strtotime($created_on) !== false ? strtotime($created_on) : strtotime('-1 year');
 			$default_start_date = max($min_date, strtotime('-1 year'));
 			$min_date = date('Y-m-d', $min_date);
 			$time_start = strtotime(isset($_POST['time_start']) && !empty($_POST['time_start']) ? $_POST['time_start'] : $min_date);
