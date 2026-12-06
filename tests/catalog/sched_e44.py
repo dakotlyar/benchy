@@ -953,9 +953,9 @@ def withdrawn_view(fleet, l1):
     check('nothing is pinned to a withdrawn version: no line on Main, no group on the schedules list', 'withdrawn test version' not in main0 and 'sc-withdrawn' not in l1.get('/?schedules')[2])
     s1 = new_schedule('wd inside', [new], [('benchy/wd', '1.1.1')])
     s2 = new_schedule('wd across', [new], [('benchy/wdx', '1.0.0')])
-    s3 = new_schedule('wd fine', [new], [('benchy/wd', '1.1.0')])
     b = poll(new)
     check('a bundle that withdraws 1.1.1: the schedule is held, with the reason and the way out', b['job'] is None and b['hold'] in ('benchy/wd 1.1.1 was withdrawn: bad build. Pick another version.', 'benchy/wdx 1.0.0 was withdrawn: old series is unsafe. Pick another version.'), b)
+    s3 = new_schedule('wd fine', [new], [('benchy/wd', '1.1.0')])
     # a suite whose member pins a withdrawn version
     execsql("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) VALUES ('%s', 77, 'wd suite', NULL, 1, 'now', 'qc')" % A)
     execsql("INSERT INTO phoromatic_native_suite_members (AccountID, SuiteID, Position, Ref, Version, OptionsJSON) VALUES ('%s', 77, 0, 'benchy/wd', '1.1.2', '{}')" % A)
