@@ -2128,3 +2128,5 @@ p.bx-bad { font-weight: 600; }
 .bx-strong { font-weight: 600; }
 .bx-card > form + form, .bx-card > section + form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ph-rule); }
 .bx-card textarea { max-width: 100%; box-sizing: border-box; }
+/* Selects outside a bx-field (inline in a sentence, as on the bench swap form) never run past their card on a phone */
+.bx-page select { max-width: 100%; }

@@ -780,7 +780,7 @@ class phoromatic_benches implements pts_webui_interface
 		{
 			$detected_map[$c] = (string)pts_hardware_summary::display_value($detected, $c);
 		}
-		$html .= '<p><small>Detected: ' . self::h(implode(' &middot; ', array_filter($detected_map))) . '</small></p>';
+		$html .= '<p><small>Detected: ' . implode(' &middot; ', array_map(function($v) { return self::h($v); }, array_filter($detected_map))) . '</small></p>';
 		$html .= '<script type="text/javascript">var bench_detected = ' . json_encode($detected_map, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '; function bench_prefill(c) { var l = document.getElementById("bench_label"); if(bench_detected[c] !== undefined && bench_detected[c] !== "") { l.value = bench_detected[c].substr(0, 64); } }</script>';
 		$html .= '<p><label><input type="radio" name="source" value="inventory"' . ($default_source == 'inventory' ? ' checked="checked"' : '') . (empty($in_stock) ? ' disabled="disabled"' : '') . ' /> Use a component from the inventory</label> <select name="component_id"><option value="">&mdash;</option>';
 		foreach($in_stock as $c)
