@@ -92,7 +92,7 @@ class phoromatic_system_claim implements pts_webui_interface
 			else if(((isset($_POST['ip_claim']) && !empty($_POST['ip_claim'])) || (isset($_POST['mac_claim']) && !empty($_POST['mac_claim']))) && verify_submission_token() && phoromatic_private_repo_web::origin_ok())
 			{
 				$claimed = is_string($_POST['ip_claim']) && is_string($_POST['mac_claim']) ? phoromatic_system_admin::claim($_SESSION['AccountID'], $_POST['ip_claim'], $_POST['mac_claim'], isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?')) : array('ok' => false, 'message' => 'Enter an IP address, a MAC address or both.');
-				$main .= '<p' . ($claimed['ok'] ? '' : ' style="color: red;"') . '><strong>' . htmlspecialchars($claimed['message']) . '</strong></p>';
+				$main .= phoromatic_ui::message($claimed['ok'] ? 'ok' : 'error', '<strong>' . phoromatic_ui::h($claimed['message']) . '</strong>', '', null, true);
 			}
 			if(isset($_POST['remove_claim']) && is_string($_POST['remove_claim']) && strpos($_POST['remove_claim'], ',') !== false && verify_submission_token() && phoromatic_private_repo_web::origin_ok())
 			{
