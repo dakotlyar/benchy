@@ -367,6 +367,15 @@ class phoromatic_benches implements pts_webui_interface
 		}
 		return phoromatic_ui::pill($tone, self::h($text), true);
 	}
+	// A disabled member (State < 0) shows "Disabled" like the systems page, not whatever the classifier would say about a machine that is switched off on purpose
+	protected static function system_pill($m, $st)
+	{
+		if((int)$m['State'] < 0)
+		{
+			return phoromatic_ui::pill('na', 'Disabled', true);
+		}
+		return phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other');
+	}
 	// Member systems as small status pills (the classifier's label and tone) linking to each system
 	protected static function member_chips($members, $now)
 	{
@@ -375,7 +384,7 @@ class phoromatic_benches implements pts_webui_interface
 		{
 			$st = phoromatic_status::system(self::$aid, $m, $now);
 			$family = phoromatic_bench::os_family($m);
-			$chips[] = '<a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a>' . ($family !== null ? ' (' . self::h($family) . ')' : '') . ' ' . phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other');
+			$chips[] = '<a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a>' . ($family !== null ? ' (' . self::h($family) . ')' : '') . ' ' . self::system_pill($m, $st);
 		}
 		return implode('<br />', $chips);
 	}
@@ -560,7 +569,7 @@ class phoromatic_benches implements pts_webui_interface
 			$os = phoromatic_bench::os_name($m);
 			$st = phoromatic_status::system(self::$aid, $m, $now);
 			$html .= '<tr><td><a href="?systems/' . self::h($m['SystemID']) . '">' . self::h($m['Title']) . '</a> <small>' . self::h($m['SystemID']) . '</small></td><td>' . ($os !== null ? self::h($os) : '&mdash;') . '</td><td>' . phoromatic_ui::age($st['age_seconds'], $st['late'], $now) . '</td><td>' .
-				phoromatic_ui::pill($st['tone'], $st['state'] === 'other' ? phoromatic_task_html($st['label']) : self::h($st['label']), true, $st['state'] === 'other') . ' ' . self::state_pill(self::member_state($m, $open)) . '</td>' . $base . '<td>' . $task . '</td>' .
+				self::system_pill($m, $st) . ' ' . self::state_pill(self::member_state($m, $open)) . '</td>' . $base . '<td>' . $task . '</td>' .
 				($remove ? '<td><a href="?benches/' . $id . '/demote&amp;system=' . self::h($m['SystemID']) . '">Remove from bench&hellip;</a></td>' : '') . '</tr>';
 		}
 		return $html . '</tbody></table></div></section>';
