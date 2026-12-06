@@ -51,8 +51,9 @@ class phoromatic_maintenance_table implements pts_webui_interface
 			$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 			$stmt->bindValue(':system_id', $row['SystemID']);
 			$latest_result = $stmt->execute();
-			$latest_result = $latest_result->fetchArray();
-			$latest_result = $latest_result['UploadTime'];
+			$latest_result = $latest_result ? $latest_result->fetchArray() : false;
+			// a system with no results has no row at all
+			$latest_result = $latest_result ? $latest_result['UploadTime'] : null;
 
 			$components[$row['SystemID']]['Last Communication'] = date('H:i d F', strtotime($row['LastCommunication']));
 			$components[$row['SystemID']]['Current Task'] = $row['CurrentTask'];
@@ -64,13 +65,14 @@ class phoromatic_maintenance_table implements pts_webui_interface
 			$system_ids[$row['SystemID']] = $row['Title'];
 		}
 
-		$main .= '<div style="margin: 10px auto; overflow: auto;"><table width="100%">';
+		$main .= '<div class="bx-table-wrap" role="region" aria-label="System vitals" tabindex="0"><table class="bx-table">';
 		$component_types = array('Last Communication', 'Current Task', 'Benchy', 'Last IP', 'MAC', 'Wake-On-LAN', 'Latest Result Upload');
-		$main .= '<tr><th>&nbsp;</th>';
+		$main .= '<thead><tr><th>&nbsp;</th>';
 		foreach($component_types as $type)
 		{
 			$main .= '<th>' . $type . '</th>';
 		}
+		$main .= '</tr></thead><tbody>';
 		foreach($components as $system_id => $component_array)
 		{
 			$main .= '<tr>';
@@ -91,7 +93,7 @@ class phoromatic_maintenance_table implements pts_webui_interface
 			}
 			$main .= '</tr>';
 		}
-		$main .= '</table></div>';
+		$main .= '</tbody></table></div>';
 
 		$right = null;
 		echo phoromatic_webui_main($main, phoromatic_webui_right_panel_logged_in($right));
