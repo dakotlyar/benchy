@@ -212,7 +212,9 @@ class phoromatic_benchmark implements pts_webui_interface
 					$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 					$stmt->bindValue(':ticket_id', $PATH[0]);
 					$result = $stmt->execute();
+					phoromatic_ui::flash('ok', 'Benchmark removed.');
 					header('Location: /?benchmark');
+					return;
 				}
 				else if($ticket_action === 'repeat' && phoromatic_post_allowed())
 				{
