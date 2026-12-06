@@ -107,6 +107,10 @@ class phoromatic_main implements pts_webui_interface
 		{
 			$out .= phoromatic_ui::message('warn', '<strong>' . phoromatic_ui::h(strip_tags(substr($acceptance, 0, strpos($acceptance, '</strong>')))) . '</strong> <a href="?systems">See the systems list</a>.', '', null, false);
 		}
+		if(phoromatic_catalog::ready() && ($withdrawn = phoromatic_native_admin::withdrawn_notice($account)) !== null)
+		{
+			$out .= phoromatic_ui::message('warn', '<strong>' . phoromatic_ui::h($withdrawn[0]) . '</strong> <a href="' . phoromatic_ui::h($withdrawn[1]) . '">See the list</a>.', '', null, false);
+		}
 
 		$actions = '';
 		if(!PHOROMATIC_USER_IS_VIEWER)

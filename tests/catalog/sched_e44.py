@@ -941,6 +941,94 @@ def title_escaping(fleet, l1, l2):
     drop_schedule(adm_s)
 
 
+def withdrawn_view(fleet, l1):
+    """0.19.1: schedules and suites that pin a withdrawn version: the hold, the Main line, the list groups, the Switch button (same major series only, audited, CSRF), and the tier filter"""
+    new = fleet['new']
+    for b in ('wd5',):
+        out = tn.cli('server-catalog-import', '/bundles/%s.zip' % b)
+        check('bundle %s imported' % b, 'Imported the' in out, out)
+    time.sleep(1.2)
+    hello(new)
+    main0 = flat(l1.get('/')[2])
+    check('nothing is pinned to a withdrawn version: no line on Main, no group on the schedules list', 'withdrawn test version' not in main0 and 'sc-withdrawn' not in l1.get('/?schedules')[2])
+    s1 = new_schedule('wd inside', [new], [('benchy/wd', '1.1.1')])
+    s2 = new_schedule('wd across', [new], [('benchy/wdx', '1.0.0')])
+    s3 = new_schedule('wd fine', [new], [('benchy/wd', '1.1.0')])
+    b = poll(new)
+    check('a bundle that withdraws 1.1.1: the schedule is held, with the reason and the way out', b['job'] is None and b['hold'] in ('benchy/wd 1.1.1 was withdrawn: bad build. Pick another version.', 'benchy/wdx 1.0.0 was withdrawn: old series is unsafe. Pick another version.'), b)
+    # a suite whose member pins a withdrawn version
+    execsql("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) VALUES ('%s', 77, 'wd suite', NULL, 1, 'now', 'qc')" % A)
+    execsql("INSERT INTO phoromatic_native_suite_members (AccountID, SuiteID, Position, Ref, Version, OptionsJSON) VALUES ('%s', 77, 0, 'benchy/wd', '1.1.2', '{}')" % A)
+    main = flat(l1.get('/')[2])
+    check('Main says 3 schedules or suites use a withdrawn test version, and links to the list', '3 schedules or suites use a withdrawn test version.' in main and 'href="?schedules#sc-withdrawn"' in main, main[main.find('withdrawn') - 300:main.find('withdrawn') + 200])
+    page = flat(l1.get('/?schedules')[2])
+    grp = page[page.find('id="sc-withdrawn"'):] if 'id="sc-withdrawn"' in page else ''
+    grp = grp[:grp.find('</section>')]
+    check('the schedules list has a group with the two schedules, and not the one on a good version', 'wd inside' in grp and 'wd across' in grp and 'wd fine' not in grp and 'Withdrawn version' in grp, grp[:600])
+    check('  and the suite list names the suite and says why', 'wd suite' in flat(l1.get('/?local_suites')[2]) and 'benchy/wd 1.1.2 was withdrawn: bad build' in flat(l1.get('/?local_suites')[2]))
+    # the button: the same major series only
+    p1 = flat(l1.get('/?schedules/%d' % s1)[2])
+    p2 = flat(l1.get('/?schedules/%d' % s2)[2])
+    check('the row inside its series offers Switch to 1.1.0 (the newest version not withdrawn)', 'value="Switch to 1.1.0"' in p1 and 'benchy/wd 1.1.1 was withdrawn: bad build' in p1, p1[-1500:])
+    check('  the row whose newer version is another series has the text and no button', 'benchy/wdx 1.0.0 was withdrawn: old series is unsafe' in p2 and 'Switch to' not in p2, p2[-1200:])
+    n0 = len(audit('native_test_version_set', s1))
+    path = '/?schedules/%d' % s1
+    fields = {'native_test_switch': '1', 'native_test_ref': 'benchy/wd', 'native_test_options': '{}', 'native_test_version': '1.1.0'}
+    st, _, _ = l1.post(path, dict(fields))
+    check('CSRF: a switch without the token is refused and changes nothing', 'Version' in sql("SELECT Version FROM phoromatic_schedules_native_tests WHERE AccountID='%s' AND ScheduleID=%d" % (A, s1))[0] and sql("SELECT Version FROM phoromatic_schedules_native_tests WHERE AccountID='%s' AND ScheduleID=%d" % (A, s1))[0]['Version'] == '1.1.1' and len(audit('native_test_version_set', s1)) == n0, st)
+    st, h, _ = l1.post(path, dict(fields, token_submit=l1.token(path), native_test_version='1.1.1'))
+    check('a switch to a version that is not the newest of the series is refused', sql("SELECT Version FROM phoromatic_schedules_native_tests WHERE AccountID='%s' AND ScheduleID=%d" % (A, s1))[0]['Version'] == '1.1.1')
+    st, h, _ = l1.post(path, dict(fields, token_submit=l1.token(path)))
+    after = sql("SELECT Version FROM phoromatic_schedules_native_tests WHERE AccountID='%s' AND ScheduleID=%d" % (A, s1))[0]['Version']
+    check('the switch redirects (post/redirect/get) and the row is on 1.1.0', st in (302, 303) and after == '1.1.0', (st, after))
+    a = audit('native_test_version_set', s1)
+    check('  it is audited as a version change, from 1.1.1 to 1.1.0, through the switch', len(a) == n0 + 1 and '"from":"1.1.1"' in a[-1]['Detail'].replace(' ', '') and '"to":"1.1.0"' in a[-1]['Detail'].replace(' ', '') and 'withdrawn_switch' in a[-1]['Detail'], a[-1:] if a else a)
+    check('  and the next page says so once', 'Switched benchy/wd from 1.1.1 to 1.1.0.' in flat(l1.get(path)[2]) and 'Switched benchy/wd' not in flat(l1.get(path)[2]))
+    # across a major series: a forged post is refused
+    n1 = len(audit('native_test_version_set', s2))
+    path2 = '/?schedules/%d' % s2
+    for to in ('2.0.0', '1.0.0'):
+        l1.post(path2, {'native_test_switch': '1', 'native_test_ref': 'benchy/wdx', 'native_test_options': '{}', 'native_test_version': to, 'token_submit': l1.token(path2)})
+    check('across series: a forged switch to 2.0.0 is refused, nothing is written or audited', sql("SELECT Version FROM phoromatic_schedules_native_tests WHERE AccountID='%s' AND ScheduleID=%d" % (A, s2))[0]['Version'] == '1.0.0' and len(audit('native_test_version_set', s2)) == n1)
+    # the suite member
+    sp = flat(l1.get('/?local_suites')[2])
+    check('the suite member inside its series offers Switch to 1.1.0 too', 'value="Switch to 1.1.0"' in sp, sp[sp.find('wd suite'):][:1500])
+    sf = {'native_suite_update': '1', 'ns_switch': '1', 'ns_back': 'list', 'ns_id': '77', 'ns_member': '0'}
+    l1.post('/?build_suite/native/77', dict(sf))
+    check('CSRF: a suite switch without the token changes nothing', sql("SELECT Version FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=77" % A)[0]['Version'] == '1.1.2')
+    st, h, _ = l1.post('/?build_suite/native/77', dict(sf, token_submit=l1.token('/?build_suite/native/77')))
+    mv = sql("SELECT Version FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=77" % A)[0]['Version']
+    check('the suite switch redirects back to the list and the member is on 1.1.0', st in (302, 303) and 'local_suites' in str(h.get('Location')) and mv == '1.1.0', (st, h.get('Location'), mv))
+    sa = audit('native_suite_changed')
+    check('  it is audited as a suite change (revision 2)', len(sa) >= 1 and sql("SELECT Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=77" % A)[0]['Revision'] == 2, sa[-1:] if sa else sa)
+    # "Update all" never moves a withdrawn member
+    execsql("UPDATE phoromatic_native_suite_members SET Version='1.1.1' WHERE AccountID='%s' AND SuiteID=77" % A)
+    l1.post('/?build_suite/native/77', {'native_suite_update': '1', 'ns_id': '77', 'token_submit': l1.token('/?build_suite/native/77')})
+    check('Update all leaves a withdrawn member where it is', sql("SELECT Version FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=77" % A)[0]['Version'] == '1.1.1')
+    # nothing left pinned to a withdrawn version: no line
+    execsql("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=77; DELETE FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=77" % (A, A))
+    drop_schedule(s2)
+    check('with every pin on a good version there is no line on Main and no group', 'withdrawn test version' not in flat(l1.get('/')[2]) and 'sc-withdrawn' not in l1.get('/?schedules')[2])
+    drop_schedule(s1)
+    drop_schedule(s3)
+    # the tier filter: a withdrawal in the private catalog is not shown to an account that isn't granted it
+    out = tn.cli('server-catalog-import', '/bundles/priv2.zip')
+    check('bundle priv2 imported', 'Imported the' in out, out)
+    r = tn.srv_sh('sh /bench/benchy server-account-create --user tierb --email b@example.com --account-id SCHDB44', stdin=tn.PW + '\n')
+    check('a second account made (no private catalog)', 'Account created' in r, r)
+    lb = tn.Browser().login('tierb')
+    execsql("INSERT INTO phoromatic_schedules (AccountID, ScheduleID, Title, Description, State, ActiveOn, RunAt, RunTargetSystems, RunTargetGroups, RunPriority, LastModifiedBy) VALUES ('SCHDB44', 9001, 'b sched', 'qc', 1, '0', '00.00', '', '', 100, 'qc')")
+    execsql("INSERT INTO phoromatic_schedules_native_tests (AccountID, ScheduleID, Position, Ref, OptionsJSON, Description, AddedOn, AddedBy, Version) VALUES ('SCHDB44', 9001, 0, 'benchy/adm', '{}', 'd', 'now', 'qc', '1.0.0')")
+    sa1 = new_schedule('a adm', [new], [('benchy/adm', '1.0.0')])
+    pa = flat(l1.get('/?schedules/%d' % sa1)[2])
+    check('the account that is granted private sees the private withdrawal: reason, Main line', 'private-only reason' in pa and '1 schedule or suite uses a withdrawn test version.' in flat(l1.get('/')[2]), pa[-800:])
+    pb = flat(lb.get('/?schedules/9001')[2])
+    check('the account that is not granted private sees no reason, on the schedule page', 'private-only reason' not in pb and 'was withdrawn' not in pb, pb[-800:])
+    check('  nor a line on Main, nor a group on the list, nor the reason anywhere on the suites list', 'withdrawn test version' not in flat(lb.get('/')[2]) and 'sc-withdrawn' not in lb.get('/?schedules')[2] and 'private-only reason' not in flat(lb.get('/?local_suites')[2]))
+    drop_schedule(sa1)
+    execsql("DELETE FROM phoromatic_schedules WHERE AccountID='SCHDB44'; DELETE FROM phoromatic_schedules_native_tests WHERE AccountID='SCHDB44'")
+
+
 def main():
     setup()
     l1 = tn.Browser().login('schedadmin')
@@ -958,7 +1046,7 @@ def main():
     }
     # the systems page and the picker read these as native systems
     execsql("UPDATE phoromatic_systems SET EnginePolicy='native' WHERE AccountID='%s'" % A)
-    for name, fn in (('pins', lambda: pins(fleet, l1)), ('labels', lambda: labels(fleet, l1)), ('admin', lambda: admin_rules(fleet, l1)), ('level', lambda: level_rules(fleet, l1, l2, viewer)), ('review', lambda: review_fixes(fleet, l1, l2)), ('escape', lambda: title_escaping(fleet, l1, l2)), ('page', lambda: page_checks(l1, l2, viewer))):
+    for name, fn in (('pins', lambda: pins(fleet, l1)), ('labels', lambda: labels(fleet, l1)), ('admin', lambda: admin_rules(fleet, l1)), ('level', lambda: level_rules(fleet, l1, l2, viewer)), ('review', lambda: review_fixes(fleet, l1, l2)), ('escape', lambda: title_escaping(fleet, l1, l2)), ('page', lambda: page_checks(l1, l2, viewer)), ('withdrawn', lambda: withdrawn_view(fleet, l1))):
         if len(sys.argv) < 2 or sys.argv[1] in ('all', name):
             print('-- ' + name)
             fn()

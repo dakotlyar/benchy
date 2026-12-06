@@ -192,10 +192,23 @@ class phoromatic_catalog
 		}
 		return self::rows('SELECT * FROM phoromatic_catalog_entries WHERE Kind = \'test\' AND ID = :id AND Tier IN (' . implode(', ', $marks) . ') ORDER BY Tier, Version', $binds) ?: array();
 	}
-	// The reason an id@version was withdrawn, in any tier (a revocation crosses tiers, catalog spec 8.5), or null
-	public static function revoked_reason($ref_at_version)
+	// The reason an id@version was withdrawn in a catalog this account is served, or null. A withdrawal in a catalog the account isn't granted is not its to read, and doesn't hold its schedules
+	// ($tiers is the account's served tiers when the caller already has them).
+	public static function revoked_reason($ref_at_version, $account_id, $tiers = null)
 	{
-		$rows = self::rows('SELECT Reason FROM phoromatic_catalog_revoked WHERE Ref = :r LIMIT 1', array(':r' => $ref_at_version));
+		$tiers = $tiers === null ? self::tiers_for_account($account_id) : $tiers;
+		if(empty($tiers))
+		{
+			return null;
+		}
+		$binds = array(':r' => $ref_at_version);
+		$marks = array();
+		foreach(array_values($tiers) as $i => $tier)
+		{
+			$binds[':t' . $i] = $tier;
+			$marks[] = ':t' . $i;
+		}
+		$rows = self::rows('SELECT Reason FROM phoromatic_catalog_revoked WHERE Ref = :r AND Tier IN (' . implode(', ', $marks) . ') LIMIT 1', $binds);
 		return $rows ? (string)$rows[0]['Reason'] : null;
 	}
 	public static function revoked($tier)

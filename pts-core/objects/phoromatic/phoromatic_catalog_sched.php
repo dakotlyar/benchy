@@ -127,11 +127,76 @@ class phoromatic_catalog_sched
 		}
 		return null;
 	}
-	// Why id@version was withdrawn (in any tier: a revocation crosses tiers), or null
-	public static function withdrawn($ref, $version)
+	// Why id@version was withdrawn in a catalog this account is served, or null
+	public static function withdrawn($account_id, $ref, $version, $tiers = null)
 	{
-		$why = phoromatic_catalog::revoked_reason($ref . '@' . $version);
+		$why = phoromatic_catalog::revoked_reason($ref . '@' . $version, $account_id, $tiers);
 		return $why === null ? null : self::clean($why);
+	}
+	// The version the "Switch to" button offers for a pinned id@version that was withdrawn: the newest version the account's catalogs still hold that isn't withdrawn, only when it is in the
+	// same major series as the pin (a jump across majors is the person's to make); null otherwise. $newest is that newest version, or null when there is none (the text still names it).
+	public static function switch_target($account_id, $ref, $version, &$newest = null)
+	{
+		$versions = self::catalog_versions($account_id, $ref);
+		$newest = empty($versions) ? null : $versions[0];
+		if($newest === null || $newest === $version || !self::valid_version($version))
+		{
+			return null;
+		}
+		$same = explode('.', $newest, 2)[0] === explode('.', $version, 2)[0];
+		return $same ? $newest : null;
+	}
+	// The schedules and native suites of an account whose rows or members pin a version withdrawn in a catalog the account is served (the Main notice, the lists and the Switch buttons share it).
+	// array('count' => schedules + suites, 'schedules' => array(ScheduleID => array('title', 'items')), 'suites' => array(SuiteID => array('title', 'items'))); an item is array('ref', 'version', 'why',
+	// 'newest' (newest version not withdrawn, or null), 'switch' (the same-major newest the button moves to, or null), 'pos' (a suite member's place in its suite, as Update takes it, else null)).
+	public static function withdrawn_pins($account_id)
+	{
+		$out = array('count' => 0, 'schedules' => array(), 'suites' => array());
+		if(!phoromatic_catalog::ready())
+		{
+			return $out;
+		}
+		$tiers = phoromatic_catalog::tiers_for_account($account_id);
+		$seen = array();
+		$item = function($ref, $version, $pos) use ($account_id, $tiers, &$seen)
+		{
+			if(!is_string($version) || $version === '')
+			{
+				return null;
+			}
+			$key = $ref . '@' . $version;
+			if(!array_key_exists($key, $seen))
+			{
+				$why = self::withdrawn($account_id, $ref, $version, $tiers);
+				$newest = null;
+				$seen[$key] = $why === null ? null : array('why' => $why, 'switch' => self::switch_target($account_id, $ref, $version, $newest), 'newest' => $newest);
+			}
+			return $seen[$key] === null ? null : array('ref' => $ref, 'version' => $version, 'pos' => $pos) + $seen[$key];
+		};
+		foreach(phoromatic_native_admin::rows_of('SELECT n.ScheduleID, n.Ref, n.Version, s.Title FROM phoromatic_schedules_native_tests n JOIN phoromatic_schedules s ON s.AccountID = n.AccountID AND s.ScheduleID = n.ScheduleID WHERE n.AccountID = :a AND n.Version IS NOT NULL ORDER BY s.Title COLLATE NOCASE, n.ScheduleID, n.Position', array(':a' => $account_id)) as $r)
+		{
+			if(($i = $item($r['Ref'], $r['Version'], null)) !== null)
+			{
+				$out['schedules'][(int)$r['ScheduleID']]['title'] = (string)$r['Title'];
+				$out['schedules'][(int)$r['ScheduleID']]['items'][] = $i;
+			}
+		}
+		if(phoromatic_native_suites::ready())
+		{
+			foreach(phoromatic_native_suites::all($account_id) as $ns)
+			{
+				foreach(phoromatic_native_suites::members($account_id, (int)$ns['SuiteID']) as $at => $m)
+				{
+					if(($i = $item($m['Ref'], $m['Version'], $at)) !== null)
+					{
+						$out['suites'][(int)$ns['SuiteID']]['title'] = (string)$ns['Title'];
+						$out['suites'][(int)$ns['SuiteID']]['items'][] = $i;
+					}
+				}
+			}
+		}
+		$out['count'] = count($out['schedules']) + count($out['suites']);
+		return $out;
 	}
 	// The versions of a test the picker may pin: the entries of the served tiers less every withdrawn one, newest first
 	public static function catalog_versions($account_id, $ref)
@@ -139,7 +204,7 @@ class phoromatic_catalog_sched
 		$out = array();
 		foreach(phoromatic_catalog::entries_of_id(phoromatic_catalog::tiers_for_account($account_id), $ref) as $r)
 		{
-			if(self::valid_version($r['Version']) && self::withdrawn($ref, $r['Version']) === null)
+			if(self::valid_version($r['Version']) && self::withdrawn($account_id, $ref, $r['Version']) === null)
 			{
 				$out[$r['Version']] = true;
 			}
@@ -344,7 +409,7 @@ class phoromatic_catalog_sched
 			// a member of a suite is named with its suite
 			$who = self::clean($r['Ref']) . ' ' . $r['Version'] . ($r['Suite'] !== null ? ' (in suite ' . self::clean($r['Suite']['title'], 60) . ')' : '');
 			// 2. a pinned version that was withdrawn
-			if(($why = self::withdrawn($r['Ref'], $r['Version'])) !== null)
+			if(($why = self::withdrawn($account_id, $r['Ref'], $r['Version'])) !== null)
 			{
 				return self::held(2, $who . ' was withdrawn: ' . $why . '. Pick another version.');
 			}
@@ -612,7 +677,7 @@ class phoromatic_catalog_sched
 		if(count($set) == 1 && $set[0] !== null && self::valid_version($set[0]))
 		{
 			$out['choices'] = array_values(array_unique(array_merge(array($set[0]), $versions)));
-			if(self::withdrawn($ref, $set[0]) === null)
+			if(self::withdrawn($account_id, $ref, $set[0]) === null)
 			{
 				$out['default'] = $set[0];
 			}

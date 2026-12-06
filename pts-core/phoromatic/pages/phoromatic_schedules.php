@@ -68,13 +68,17 @@ class phoromatic_schedules implements pts_webui_interface
 			return phoromatic_ui::pill('na', 'Inactive');
 		}
 		$pills = '';
+		if(!empty($r['withdrawn']))
+		{
+			$pills .= phoromatic_ui::pill('warn', 'Withdrawn version');
+		}
 		if($r['running'])
 		{
 			$pills .= phoromatic_ui::pill('info', 'Running');
 		}
 		if($r['acceptance'])
 		{
-			$pills .= ($pills === '' ? '' : ' ') . phoromatic_ui::pill('warn', 'Needs acceptance', $r['running']);
+			$pills .= ($pills === '' ? '' : ' ') . phoromatic_ui::pill('warn', 'Needs acceptance', $r['running'] || !empty($r['withdrawn']));
 		}
 		if($pills !== '')
 		{
@@ -144,7 +148,9 @@ class phoromatic_schedules implements pts_webui_interface
 			return $out . '<section class="bx-card"><div class="bx-empty"><h2 class="bx-empty__title">No schedules yet</h2><p>A schedule runs a set of tests on chosen systems every day or week, or when something triggers it.</p>' .
 				(PHOROMATIC_USER_IS_VIEWER ? '' : '<p><a class="bx-btn bx-btn--primary" href="?sched">Create a schedule</a></p>') . '</div></section>';
 		}
+		$pinned = phoromatic_catalog::ready() ? phoromatic_catalog_sched::withdrawn_pins($_SESSION['AccountID']) : array('schedules' => array());
 		$running = array();
+		$withdrawn = array();
 		$accept = array();
 		$next = array();
 		$inactive = array();
@@ -153,6 +159,11 @@ class phoromatic_schedules implements pts_webui_interface
 			if((int)$r['schedule']['State'] !== 1)
 			{
 				$inactive[] = $r;
+			}
+			else if(isset($pinned['schedules'][$r['id']]))
+			{
+				$r['withdrawn'] = true;
+				$withdrawn[] = $r;
 			}
 			else if($r['running'])
 			{
@@ -167,8 +178,8 @@ class phoromatic_schedules implements pts_webui_interface
 				$next[] = $r;
 			}
 		}
-		// One rule puts each schedule in exactly one group (off, else running, else needs acceptance, else next up); the cards count the groups
-		$enabled = count($running) + count($accept) + count($next);
+		// One rule puts each schedule in exactly one group (off, else uses a withdrawn version, else running, else needs acceptance, else next up); the cards count the groups
+		$enabled = count($withdrawn) + count($running) + count($accept) + count($next);
 		$titles = function($list) { return implode(', ', array_map(function($r) { return $r['title']; }, array_slice($list, 0, 2))) . (count($list) > 2 ? ' +' . (count($list) - 2) : ''); };
 		$next_title = '';
 		foreach($rows as $r)
@@ -186,6 +197,10 @@ class phoromatic_schedules implements pts_webui_interface
 		$out .= phoromatic_ui::stat(count($accept) > 0 ? 'attention' : 'plain', 'Needs acceptance', count($accept), count($accept) > 0 ? $titles($accept) : 'Nothing waiting', '#sc-accept');
 		$out .= phoromatic_ui::stat('na', 'Inactive', count($inactive), null, '#sc-inactive');
 		$out .= '</section>';
+		if(!empty($withdrawn))
+		{
+			$out .= '<p class="bx-pad"><strong>These schedules pin a test version that was withdrawn, so they are held until the version is changed.</strong> Open the schedule and use Switch, or pick another version.</p>' . self::group('sc-withdrawn', 'Uses a withdrawn test version', $withdrawn, $now);
+		}
 		$out .= self::group('sc-running', 'Running', $running, $now);
 		$out .= self::group('sc-next', 'Next up', $next, $now);
 		$out .= self::group('sc-accept', 'Needs acceptance', $accept, $now);
@@ -514,6 +529,11 @@ class phoromatic_schedules implements pts_webui_interface
 			else
 			{
 				$notes = '';
+				// "Switch to" on a row pinned to a withdrawn version answers with a redirect (post/redirect/get)
+				if(phoromatic_native_admin::switch_post($_SESSION['AccountID'], (int)$PATH[0]))
+				{
+					return;
+				}
 				if(!PHOROMATIC_USER_IS_VIEWER)
 				{
 

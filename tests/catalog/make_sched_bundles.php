@@ -50,3 +50,12 @@ $why3 = 'security <b>fix</b> isn\'t safe';
 bundle($ring, 'pub3', 'public', 3, array($pin[0], $pin[1], $pin[3], entry_of('public', 'benchy/extra', '1.0.0', 'Extra Bench')), array(revoked_entry('benchy/pin', '1.2.0', $why3)));
 bundle($ring, 'pub3b', 'public', 3, array($pin[0], $pin[1], $pin[3], entry_of('public', 'benchy/extra', '1.0.0', 'Extra Bench'), entry_of('public', 'benchy/other', '1.0.0', 'Other Bench')), array(revoked_entry('benchy/pin', '1.2.0', $why3)));
 bundle($ring, 'pub4', 'public', 4, array($pin[0], $pin[1], $pin[3], entry_of('public', 'benchy/extra', '1.0.0', 'Extra Bench')), array(revoked_entry('benchy/pin', '1.2.0', $why3)));
+// 0.19.1: withdrawn pins on the Main page, the lists and the Switch button. wd5 (public 5) holds benchy/wd 1.0.0, 1.1.0 (the newest one still good), 1.1.1 and 1.1.2 (both withdrawn), and
+// benchy/wdx 1.0.0 (withdrawn) and 2.0.0 (the only newer one, in another major series). priv2 (private 2) withdraws benchy/adm 1.0.0 in the private catalog only.
+bundle($ring, 'wd5', 'public', 5, array(entry_of('public', 'benchy/wd', '1.0.0', 'Wd Bench'), entry_of('public', 'benchy/wd', '1.1.0', 'Wd Bench'), entry_of('public', 'benchy/wd', '1.1.1', 'Wd Bench'), entry_of('public', 'benchy/wd', '1.1.2', 'Wd Bench'),
+	entry_of('public', 'benchy/wdx', '1.0.0', 'Wdx Bench'), entry_of('public', 'benchy/wdx', '2.0.0', 'Wdx Bench')),
+	array(revoked_entry('benchy/wd', '1.1.1', 'bad build'), revoked_entry('benchy/wd', '1.1.2', 'bad build'), revoked_entry('benchy/wdx', '1.0.0', 'old series is unsafe')));
+bundle($ring, 'priv2', 'private', 2, array(
+	entry_of('private', 'benchy/adm', '1.0.0', 'Admin Bench', array(), array('elevated_run' => array('reason' => 'x'))),
+	entry_of('private', 'benchy/adm', '1.1.0', 'Admin Bench', array(), array('elevated_run' => array('reason' => 'x'))),
+	entry_of('private', 'benchy/inst', '1.0.0', 'Installer Bench', array(), array('machine_install' => array('product' => 'Acme Suite')))), array(revoked_entry('benchy/adm', '1.0.0', 'private-only reason')));
