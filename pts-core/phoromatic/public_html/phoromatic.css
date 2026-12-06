@@ -1835,6 +1835,8 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 .bx-pill--info { background: var(--ph-info-soft); color: var(--ph-info-ink); }
 .bx-pill--info .bx-pill__dot { background: var(--ph-info); }
 .bx-pill--wrap { white-space: normal; overflow-wrap: break-word; max-width: 18em; }
+/* a pill in a table cell keeps its own width: max-width 100% of an auto-width cell clipped it inside the scrolling wrapper on a phone */
+.bx-table td .bx-pill:not(.bx-pill--wrap) { max-width: none; }
 .bx-pill--sm { padding: 1px 8px; font-size: 11px; }
 .bx-pill--sm .bx-pill__dot { width: 6px; height: 6px; }
 
