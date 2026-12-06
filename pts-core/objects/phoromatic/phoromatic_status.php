@@ -268,7 +268,7 @@ class phoromatic_status
 	}
 	// Today's schedules (the existing schedules_today()) with the state of each: a list of
 	//   array('schedule' => the row, 'id' => int, 'run_at' => 'HH:MM', 'state' => running | next | done | no_systems, 'label' => plain text, 'tone', 'done' => N, 'total' => M, 'acceptance' => bool)
-	// "Done N of M" counts the systems aimed at the schedule that uploaded a result for today's trigger; "Needs acceptance" is an extra pill, so it is a flag beside the state
+	// "Done N of M" counts the systems aimed at the schedule that uploaded a COMPLETED result for today's trigger (not one still in progress, not one a job the agent stopped left behind); "Needs acceptance" is an extra pill, so it is a flag beside the state
 	public static function schedules_today($account_id, $items, $now = null)
 	{
 		$now = $now === null ? time() : (int)$now;
@@ -305,7 +305,7 @@ class phoromatic_status
 			$done = 0;
 			foreach($systems as $system_id)
 			{
-				$stmt = phoromatic_server::$db->prepare('SELECT PPRID FROM phoromatic_results WHERE AccountID = :a AND ScheduleID = :s AND SystemID = :y AND Trigger = :d LIMIT 1');
+				$stmt = phoromatic_server::$db->prepare('SELECT PPRID FROM phoromatic_results WHERE AccountID = :a AND ScheduleID = :s AND SystemID = :y AND Trigger = :d AND COALESCE(InProgress, 0) = 0 AND (UploadID IS NULL OR UploadID NOT IN (SELECT UploadID FROM phoromatic_v2_jobs WHERE AccountID = :a AND UploadID IS NOT NULL AND State = \'ended\' AND EndStatus = \'cancelled\' AND EndReason IN (\'agent_stopped\', \'agent_restarted\'))) LIMIT 1');
 				$stmt->bindValue(':a', $account_id);
 				$stmt->bindValue(':s', $id);
 				$stmt->bindValue(':y', $system_id);
