@@ -1,6 +1,6 @@
 # Resetting and uninstalling
 
-Over time a Windows machine that has taken part in Benchy's scheduled testing collects more than a folder of programs: a pairing with your server, maybe an unattended setup with its own scheduled task and protected folders, helper programs for administrator tests, and policy files. This page is for the person at that machine who wants Benchy put back to a clean state, either to start again (reset) or to remove it altogether (uninstall). It explains what each one removes, what you can keep, and what to do when something is left behind. It covers Benchy 0.11.0 with desktop client 0.12.0 and engine 0.9.0, on Windows. Linux machines uninstall as described in [Installing Benchy](install.md#removing-benchy).
+Over time a Windows machine that has taken part in Benchy's scheduled testing collects more than a folder of programs: a pairing with your server, maybe an unattended setup with its own scheduled task and protected folders, helper programs for administrator tests, and policy files. This page is for the person at that machine who wants Benchy put back to a clean state, either to start again (reset) or to remove it altogether (uninstall). It explains what each one removes, what you can keep, and what to do when something is left behind. It covers Benchy 0.19.0 (desktop client 0.18.0, engine 0.16.0), on Windows. Linux machines uninstall as described in [Installing Benchy](install.md#removing-benchy).
 
 ## Reset or uninstall?
 
@@ -23,23 +23,20 @@ Before either one, read [Forget the server before you retire a machine](pair-thi
 
 ## See what Benchy has on this computer
 
-<!-- unverified: the table, its rows and its Reset and Uninstall columns, not checked on a running client -->
 1. Open **Settings** (the gear in the top bar) and choose **Reset and uninstall**.
 2. Read the table under **What Benchy has on this computer**. Each row is something Benchy put here, with where it is and what it holds. The **Reset** and **Uninstall** columns say whether that button keeps or removes it ("kept", "removed", "your choice" for results and installed tests). A computer with nothing set up shows a short table.
 
-The table is built from what is really on the machine. A row is missing when that thing is not there. If it says "Update Benchy to use this", the engine is older than 0.9.0 and the page can only show a short fixed table.
+The table is built from what is really on the machine. A row is missing when that thing is not there. If it says "Update Benchy to use this", the engine on this computer is too old to list what is installed, and the page can only show a short fixed table.
 
 ## Reset the server agent
 
-<!-- unverified: steps 1 to 5 on a machine with an unattended setup, including the wording of the confirmation and the progress lines -->
 1. On **Reset and uninstall**, press **Reset the server agent...**.
 2. The box titled **Reset the server agent?** lists what it will remove ("This removes:"), and says "The app, your results and your settings stay, so you can pair again straight away." If a server job is running, it adds "This cancels server job `<title>`; the tests that finished are uploaded." Press **Reset**.
 3. If some of what is listed is for all users of the computer, Windows asks for permission once. Say yes. If the prompt does not come to the front, look for its blinking button on the taskbar. If you say no, nothing at all is changed.
 4. The page shows each step as it happens: "removed", "nothing to remove", "will be removed at the next restart", or "couldn't be removed" with the reason.
 5. When it ends, the page says "Done." and the Server agent page offers the pairing form again. Anything in use is listed, and is removed at the next restart when Windows allows it.
 
-A reset leaves the agent stopped and not wanted, so it does not start again by itself. The pairing form is on the Server agent page; use it to start again. <!-- unverified: that the agent stays stopped after a reset; read from the source, not seen on a running client -->
-
+A reset leaves the agent stopped and not wanted, so it does not start again by itself. The pairing form is on the Server agent page; use it to start again. 
 ## Uninstall Benchy
 
 You can start the uninstaller from **Settings**, **Reset and uninstall**, **Uninstall Benchy...** (Benchy closes and the uninstaller opens), from **Apps & Features** in Windows, or by running `%LOCALAPPDATA%\Benchy\uninstall.exe`. A machine that was installed with `install.bat` has an `uninstall.ps1` instead; see [below](#uninstall-with-the-command-line).
@@ -96,8 +93,8 @@ A silent uninstall still asks Windows for permission once, when some of the part
 | 40 | Not everything was removed, and some leftovers are not queued. The log names them. |
 | 50 | Anything else, such as the uninstaller being unable to unpack its files. |
 
-For a machine installed with `install.bat`, `uninstall.ps1` does the same job: with the engine at 0.9.0 or later it runs the engine's `agent reset --all --uninstall` first, which asks Windows once. Its switches `-KeepResults`, `-KeepSettings` and `-KeepInstalledTests` choose what to keep (naming any of them keeps exactly those), `-RemoveUserData` removes all three, and `-Inventory -ResultFile <path>` writes the list of what it would remove and changes nothing.
+For a machine installed with `install.bat`, `uninstall.ps1` does the same job: it runs the engine's `agent reset --all --uninstall` first, which asks Windows once. Its switches `-KeepResults`, `-KeepSettings` and `-KeepInstalledTests` choose what to keep (naming any of them keeps exactly those), `-RemoveUserData` removes all three, and `-Inventory -ResultFile <path>` writes the list of what it would remove and changes nothing.
 
 ## What if the engine is old or missing?
 
-The uninstaller carries its own checked copy of the 0.9.0 engine, so a broken install can still be removed with `uninstall.exe`. With `uninstall.ps1` and an engine older than 0.9.0, the machine-wide parts and the engine's own data are left, and it says so. Use the uninstaller from a current Benchy, or install Benchy 0.11.0 and uninstall again.
+The uninstaller carries its own checked copy of an engine, so a broken install can still be removed with `uninstall.exe`. With `uninstall.ps1` and an engine too old to know `agent reset`, the machine-wide parts and the engine's own data are left, and it says so. Use the uninstaller from a current Benchy, or install the current Benchy and uninstall again.

@@ -1,6 +1,6 @@
 # When something goes wrong
 
-This page lists messages people actually meet, what they mean and what to do. It ends with a list of things Benchy 0.9.15 is known not to do well, so you can tell a limitation from a mistake.
+This page lists messages people actually meet, what they mean and what to do. It ends with a list of things Benchy 0.19.0 is known not to do well, so you can tell a limitation from a mistake.
 
 ## Starting Benchy
 
@@ -10,7 +10,7 @@ The `benchy` launcher cannot find PHP. Install the command-line PHP package (`ph
 
 ### To run Benchy locally you must first change directories to benchy/
 
-This is what a copy of Benchy installed by the 0.9.1 `install-sh` printed instead of working. It is fixed. If you see it from an installed `benchy`, run `./install-sh` from the current Benchy folder to replace the broken launcher, then check with `cd / && benchy version`, which should print `Benchy v0.9.14`. If you see the message when you start `./benchy` yourself, you are not in the Benchy folder.
+If you see this from an installed `benchy`, the launcher is out of date: run `./install-sh` from the current Benchy folder to replace it, then check with `cd / && benchy version`, which should print `Benchy v0.19.0`. If you see the message when you start `./benchy` yourself, you are not in the Benchy folder.
 
 ### ERROR: ... is not writable (from install-sh)
 
@@ -68,7 +68,7 @@ On a lean install the graphics line shows the kernel's name for the display (for
 
 ### OpenGL or Vulkan details are missing on a headless machine
 
-Since 0.9.7, when Benchy installs a test's system packages on a machine with no display and no graphics hardware it can see, it skips `mesa-utils` (which provides `glxinfo`) and `vulkan-tools`. This is deliberate: on a server they would add about 120 packages of desktop libraries. A test's own requirements are still installed. What you can miss is the OpenGL and Vulkan information that Benchy reads from `glxinfo` and `vulkaninfo`. If you have a graphics card or an emulated one that Benchy does not see, and want that information in your results, install the tools by hand:
+When Benchy installs a test's system packages on a machine with no display and no graphics hardware it can see, it skips `mesa-utils` (which provides `glxinfo`) and `vulkan-tools`. This is deliberate: on a server they would add about 120 packages of desktop libraries. A test's own requirements are still installed. What you can miss is the OpenGL and Vulkan information that Benchy reads from `glxinfo` and `vulkaninfo`. If you have a graphics card or an emulated one that Benchy does not see, and want that information in your results, install the tools by hand:
 
     sudo apt install mesa-utils vulkan-tools
 
@@ -108,7 +108,7 @@ Benchy cannot check the server's certificate against anything it trusts, or the 
 
 ### ERROR: ... holds no PEM certificate
 
-Either the file really is not a certificate in PEM format (it should begin `-----BEGIN CERTIFICATE-----`), or Benchy could not find it. Check the name and the folder you ran the command from. (With a Benchy older than 0.9.5, a relative name like `ca.pem` pointed into Benchy's own folder; give the full path there.)
+Either the file really is not a certificate in PEM format (it should begin `-----BEGIN CERTIFICATE-----`), or Benchy could not find it. Check the name and the folder you ran the command from.
 
 ### The fingerprint does not match the one you gave ... Someone may be in the way
 
@@ -122,7 +122,7 @@ The CA is right but the certificate does not name the host you typed, for exampl
 
 `benchy phoromatic.upload-result` got no acceptance from the server. Things to check, in this order:
 
-1. Is the machine approved? A newly connected machine appears on the server's Systems page as awaiting approval until an administrator accepts it. Since 0.10.0 Benchy says so ("Upload Failed: this system is waiting for approval by an administrator on the server, so nothing was stored."); older versions printed "Result Uploaded" in that case although nothing was kept.
+1. Is the machine approved? A newly connected machine appears on the server's Systems page as awaiting approval until an administrator accepts it. Benchy says so ("Upload Failed: this system is waiting for approval by an administrator on the server, so nothing was stored.").
 2. Did you run `server-trust`, and does the address in your command start with `https://`?
 3. Is the account ID in the address right? It is the last part: `https://server.example:39443/ACCOUNT`.
 4. Can you reach the server at all? Try opening `https://server.example:39443/` in a browser from the same machine.
@@ -137,7 +137,7 @@ The account already has 200 machines waiting on the Systems page. Ask an adminis
 
 ### My results feed link stopped working
 
-Since 0.9.12 the links that feed readers use have a longer form, with a key the server makes. Links made before the upgrade give an empty feed. Open **Results** in the server's top bar, choose the **Results feed** tab, and subscribe with the new link. The feed holds your own account's results only.
+A feed link has a long form with a key the server makes, so an old or shortened link gives an empty feed. Open **Results** in the server's top bar, choose the **Results feed** tab, and subscribe with the new link. The feed holds your own account's results only.
 
 ### ... is no longer available to you. You are now in ...
 
@@ -163,8 +163,7 @@ If you open Settings, Server agent just after Benchy starts, the form may show o
 
 The text in the box is not a pairing string. It should start `benchy-enroll:https://`. Copy the whole line, with no spaces or line breaks at either end. The Details line under the message may say "that is not an enrollment code ([hidden] followed by 43 characters)": that is what you get when the code inside the string is damaged, most often because the string was pasted into the box twice. Click **Edit**, select everything in the box (Ctrl+A), delete it and paste once.
 
-![The pairing form after a damaged pairing string.](images/win-pairing-error.png)
-<!-- unverified: screenshot shows the 0.11 Server dialog; retake from a 0.12 client on Windows --> Under the box, Benchy says "This doesn't look like a pairing string; the server's answer will say." while you type something it cannot read.
+Under the box, Benchy says "This doesn't look like a pairing string; the server's answer will say." while you type something it cannot read.
 
 ### The server doesn't recognize this code. Check you copied the whole pairing string.
 
@@ -184,7 +183,7 @@ The ten characters of a join code include four that tie it to one server. Benchy
 
 ### The server at ... doesn't take join codes. Use a pairing string from its Systems page.
 
-That server is older than 0.10.0, or has its built-in HTTPS off, and cannot make or check join codes. Ask the administrator for a pairing string.
+That server has its built-in HTTPS off, or is too old, and cannot make or check join codes. Ask the administrator for a pairing string.
 
 ### ... answered, but it isn't a Benchy server. / Nothing answered at ...
 
@@ -314,11 +313,10 @@ Some desktops, GNOME among them, show no tray without an extension. Benchy then 
 
 ### The installer says Benchy is running
 
-Since 0.11.0 the installer closes a running Benchy itself, so this appears only when it could not. In the installer window it shows as "Benchy was not installed, Exit code 3", or as a "Benchy is busy" note on the first page that keeps **Next** off.
+The installer closes a running Benchy itself, so this appears only when it could not. In the installer window it shows as "Benchy was not installed, Exit code 3", or as a "Benchy is busy" note on the first page that keeps **Next** off.
 
 What to do depends on what the page names:
 
-- "A test is running in Benchy. Finish or stop it, then click Next." The client is older than 0.12, and a test is running in its window. Wait for the test, or stop it, and click **Next**. The first upgrade from 0.10.1 hits this whenever a test is running, because the old client cannot be asked to quit.
 - A `benchy.bat` console or a PHP process is named. Close that window, and **Next** comes back.
 - A client that did not quit, or a message that a file "is in use" and that Benchy "may be running as administrator": Benchy was started with administrator rights, which the installer cannot see. Quit it from its tray icon, or close it, and run the installer again. A silent install ends the same way, with exit code 3.
 - The tray icon is there and the page does not name a cause: right-click it, choose **Quit** (pick **Quit and stop the agent** if asked), and run the installer again.
@@ -327,8 +325,7 @@ The installer never touches the unattended agent while it runs, since that one r
 
 ### The unattended agent is still `<version>`, update it in Settings
 
-The upgrade finished, but the unattended agent's own copy of the engine was not updated, because you unticked **Update the unattended agent too**, or declined Windows' prompt, or a job was running. Nothing is broken: the old agent keeps running. Open Settings, **Server agent**, and press **Update it to ...**. <!-- unverified: the exact line on the installer's last page -->
-
+The upgrade finished, but the unattended agent's own copy of the engine was not updated, because you unticked **Update the unattended agent too**, or declined Windows' prompt, or a job was running. Nothing is broken: the old agent keeps running. Open Settings, **Server agent**, and press **Update it to ...**. 
 ### This computer is paired twice
 
 An unattended setup from earlier is still on the machine and your account was then paired again. The agent is stopped, and `agent run` and `agent setup-elevated` refuse with "This computer is paired twice. Open Benchy, Settings, Server agent, and keep one of them, or run `benchy-engine agent reset --keep user` or `--keep unattended`." Follow [Fix a computer that is paired twice](settings.md#fix-a-computer-that-is-paired-twice): pick one mode for the machine and drop the other. If the page only says "Update Benchy to fix this here.", the engine is older than 0.9.0; update Benchy.
@@ -339,19 +336,14 @@ You said no to, or did not answer, Windows' prompt during a reset or the paired-
 
 ### Some of it couldn't be removed. / The server agent didn't stop in time, or a test is running.
 
-The first is a reset that left something behind. Settings lists each item with the reason, and anything queued for the next restart is marked "removed at the next restart"; restart Windows, then open Reset and uninstall to check. The second means the agent is still finishing an upload or a test; try again in a moment. <!-- unverified: both messages, not seen on a running Windows client -->
-
-### The Engine chip says the engine didn't answer within 30 seconds (client 0.10.2)
+The first is a reset that left something behind. Settings lists each item with the reason, and anything queued for the next restart is marked "removed at the next restart"; restart Windows, then open Reset and uninstall to check. The second means the agent is still finishing an upload or a test; try again in a moment. 
+### The Engine chip says the engine didn't answer within 30 seconds 
 
 The desktop client waits up to 30 seconds for Benchy to say hello when it starts. If nothing comes, the **Engine** chip fails with "The engine didn't answer within 30 seconds." and a **Try again** button appears. Press it; the check starts over. Once Benchy has said hello the client waits as long as it takes, so a Benchy installing Cygwin for the first time is not cut off. If it keeps failing, run `benchy --json hello` in a terminal and see whether it answers.
 
-### Cygwin isn't set up yet, so tests can't run (client 0.10.2)
+### Cygwin isn't set up yet, so tests can't run 
 
 On a Windows machine without Cygwin the client's **Run tests** page says so, browsing works, and Run is blocked with "Set up Cygwin first." Press **Set up Cygwin** and approve the Windows prompt; if no prompt is visible, click the blinking shield on the taskbar. If it ends with "The setup didn't finish", the reason follows: you declined the Windows prompt, or the download of Cygwin's setup program was cut short. Press **Set up Cygwin** again. Benchy no longer reuses a half-downloaded Cygwin setup file, so a retry starts clean. If the message instead names a file and a package that are missing from `C:\cygwin64\bin`, Cygwin is installed but incomplete: run Cygwin's setup program again (Benchy keeps `cygwin-setup-x86_64.exe` in your Downloads folder), search for that package and choose **Reinstall**. Closing the client while it is setting Cygwin up asks you to confirm, because quitting may leave a half installation; Benchy sets it up again next time.
-
-### The desktop client said "Missing: run_lock"
-
-That was a display fault in Benchy 0.9.0 to 0.9.2 and is fixed in 0.9.3. Upgrade the installed Benchy.
 
 ### The Benchy engines dialog says a feature is missing
 
@@ -360,10 +352,6 @@ When the client lists "Missing: ..." for the native engine, for example "phoroma
 ### Stopping a test on Windows does not stop it
 
 Cancelling on Windows assumes Cygwin is installed in `C:\cygwin64`. If you let Benchy set Cygwin up itself, that is where it is. If you installed Cygwin elsewhere, a cancel may leave the test's processes running; end them in Task Manager.
-
-### Going back to Benchy 0.9.5
-
-Do not run the 0.9.5 installer over 0.9.15 (or 0.9.14, 0.9.13, 0.9.12, 0.9.11, 0.9.10, 0.9.9, 0.9.8, 0.9.7 or 0.9.6). It removes the native engine but leaves the "start when I log in" entry, so the older client opens a window at every login, and it resets the desktop app's settings. Uninstall 0.9.13 first, then install 0.9.5. Forget the server first if the machine is paired.
 
 ## Uninstalling Benchy
 
@@ -377,8 +365,7 @@ Some items were in use. The page lists each with the reason; they are removed th
 
 ### Not everything was removed
 
-Exit code 40. Some items could not be removed and could not be queued. The page says "Benchy is partly removed. Run the uninstaller again to finish, or remove what the log names by hand." The log is `%TEMP%\Benchy-uninstall.log`. <!-- unverified: the page and the log path -->
-
+Exit code 40. Some items could not be removed and could not be queued. The page says "Benchy is partly removed. Run the uninstaller again to finish, or remove what the log names by hand." The log is `%TEMP%\Benchy-uninstall.log`. 
 ### My script thinks uninstall.exe /S worked, but Benchy is still there
 
 A silent `uninstall.exe /S` copies itself to `%TEMP%` and returns 0 at once. Run it as `uninstall.exe /S _?=%LOCALAPPDATA%\Benchy` to wait and get the real exit code. See [Uninstall with the command line](reset-and-uninstall.md#uninstall-with-the-command-line).
@@ -387,14 +374,12 @@ A silent `uninstall.exe /S` copies itself to `%TEMP%` and returns 0 at once. Run
 
 - Windows needs `benchy server-trust` for every HTTPS server, even ones with a certificate from a public authority.
 - A CA you trust with `server-trust` is trusted for every Benchy server your machine knows, not just the one it came from.
-- Before 0.9.5, file names given on the Benchy command line had to be full paths, not relative ones.
 - `result show` in JSON mode reports only the latest run of a result that holds several runs.
 - Only about a hundred of the tests have Windows versions.
-- On a first Windows launch of 0.9.14 or earlier, the desktop client's **Engine** chip waits while the PHP side installs Cygwin. From 0.9.15 the install waits for you to ask for it (with client 0.10.2, the **Set up Cygwin** button).
-- Scheduled tests that need administrator rights run on Windows only, and only on a machine whose engine is 0.8.0 or later (the Windows installer of 0.11.0 carries it). Someone at the machine approves each run, or an administrator sets the machine up to run them unattended. A suite that holds such a test cannot be built yet; put the test in a schedule on its own.
-- Sending your own native results from the desktop client needs a server of 0.10.0 or later; to an older one, results stay on the machine and show "Waiting for the server to take results from this computer". A machine that runs unattended cannot send its own results at all yet; the upload-only credential for that is planned for a later release.
+- Scheduled tests that need administrator rights run on Windows only. Someone at the machine approves each run, or an administrator sets the machine up to run them unattended.
+- A machine that runs unattended cannot send its own results from the desktop client. Scheduled results are not affected.
 - Server discovery finds servers on the same network segment, and on other VLANs only through a DNS record the administrator adds. Everything it finds is a suggestion; you still need a join code or pairing string.
-- Resetting or uninstalling Benchy 0.11.0 removes the machine's pairing from the machine, but not from the server, so the token stays valid there until an administrator removes or revokes the system. Before 0.11.0, uninstalling did not remove the pairing at all. Forget the server (Settings, Server agent, **Forget this server...**) or have it revoked on the server before you retire a machine.
+- Resetting or uninstalling Benchy removes the machine's pairing from the machine, but not from the server, so the token stays valid there until an administrator removes or revokes the system. Forget the server (Settings, Server agent, **Forget this server...**) or have it revoked on the server before you retire a machine.
 - Resetting and uninstalling leave products that Benchy installed for administrator tests (for example PassMark PerformanceTest for all users); remove them from Windows' Installed apps.
 - A silent `uninstall.exe /S` returns at once unless it is called with `_?=`.
 - You cannot withdraw a single accepted administrator test; a failed upload from the Benchy window is not retried by itself, and waits under Settings, Results and uploads.

@@ -43,8 +43,6 @@ opens the result in Benchy's own result viewer in your web browser, with graphs 
 
 The address and port are shown on the first line (the port is chosen at random each time). The viewer answers only to the machine it runs on, so you cannot reach it from another computer, and it stops when you press a key in that terminal.
 
-![The result viewer showing a saved result with two runs](images/result-viewer.png)
-
 The page for a result lists its runs under **Run Management**, where you can rename or delete a run, and has tick boxes for noisy results, statistics such as overall means and a wins-and-losses chart, and graph settings. Scroll down for one graph per test. The page also links to exports of the result as text, HTML and PDF.
 
 ### Results someone ran at a machine

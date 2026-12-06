@@ -1,8 +1,12 @@
 # Your first benchmark
 
-This page takes you from a fresh install to one saved result, with every question Benchy asks along the way. We use `pts/sysbench`, a well-known test of processor and memory speed. It needs a compiler on the machine, builds in under a minute, and runs for a few minutes. The output below was captured on Benchy 0.9.3 on Linux (the command line has changed very little since, and not in this run); yours will differ in the numbers and in the details of your hardware.
+This page takes you from a fresh install to one saved result, with every question Benchy asks along the way. It has two tracks, and you only need the one for your computer. On Linux you use the command line and a well-known test of processor speed, `pts/sysbench`. On Windows you use the desktop client and `benchy/compress-7zip`, a test of how fast the machine compresses and decompresses data. Both tests are free and neither needs administrator rights to run. Before you start, install Benchy as [Installing Benchy](install.md) describes. On a company Windows PC, read its [On a work PC](install.md#on-a-work-pc) section first.
 
-## 1. Look at the test first
+## On Linux
+
+We use `pts/sysbench`. It needs a compiler on the machine, builds in under a minute, and runs for a few minutes. The output below was captured on Benchy 0.19.0 on Ubuntu 26.04; yours will differ in the numbers and in the details of your hardware.
+
+### 1. Look at the test first
 
 Before installing anything, you can ask Benchy about a test:
 
@@ -29,13 +33,13 @@ You get the test's full name, its version (`pts/sysbench-1.1.0`), what it measur
 
 The estimates are rough. On the machine used for this page the run took about twice as long as Benchy predicted. Treat them as a ballpark.
 
-## 2. Run it
+### 2. Run it
 
     benchy benchmark pts/sysbench
 
 `benchmark` does everything in one go: it installs the test if needed, then runs it. (The `install` and `run` commands do the two halves separately.) The sections below are what you will see, in order.
 
-### Installing what the test needs
+#### Installing what the test needs
 
 If the test needs system packages you do not have, Benchy lists them and installs them with your distribution's package manager:
 
@@ -57,11 +61,11 @@ Then it downloads and builds the test:
         Downloading: sysbench-1.0.20.tar.gz                         [1.44MB]
         Approximate Install Size: 30 MB
         Estimated Test Install Time: 25 Seconds
-        Installing Test @ 13:20:59
+        Installing Test @ 14:06:25
 
 Tests are installed once and stay installed, in `~/.benchy/installed-tests/`. The next run skips this step.
 
-### Choosing the options
+#### Choosing the options
 
 Most tests have options. Sysbench asks which part you want:
 
@@ -78,7 +82,7 @@ Type a number and press Enter. `1` is the processor test. Typing `1,2` runs both
 
 Benchy then prints a *System Information* table, the same one `benchy system-info` gives you. Benchy saves it with the result so that you can tell later what machine and software produced it.
 
-### Saving the result
+#### Saving the result
 
     Would you like to save these test results (Y/n):
 
@@ -92,7 +96,7 @@ Press Enter for yes. Then it asks three things:
 
 Pick the labels with the comparison in mind. A result called `kitchen-laptop` that holds runs called `stock` and `performance-governor` reads better than two results with unrelated names.
 
-### The run
+#### The run
 
 Benchy may print a performance tip first (for instance, that your processor's frequency governor is not set to *performance*), and waits five seconds. Press Ctrl+C in that window if you want to stop and change it. Then the test runs, usually three times:
 
@@ -100,22 +104,22 @@ Benchy may print a performance tip first (for instance, that your processor's fr
         pts/sysbench-1.1.0 [Test: CPU]
         Test 1 of 1
         Estimated Trial Run Count:    3
-        Estimated Time To Completion: 2 Minutes [13:23 UTC]
-            Started Run 1 @ 13:21:45
-            Started Run 2 @ 13:23:19
-            Started Run 3 @ 13:24:53
+        Estimated Time To Completion: 2 Minutes [14:08 UTC]
+            Started Run 1 @ 14:06:40
+            Started Run 2 @ 14:08:14
+            Started Run 3 @ 14:09:48
 
         Test: CPU:
-            71642.13
-            70898.21
-            70759.73
+            66854.97
+            66445.22
+            66304.48
 
-        Average: 71100.02 Events Per Second
-        Deviation: 0.67%
+        Average: 66534.89 Events Per Second
+        Deviation: 0.43%
 
 The three numbers are the three runs. The *average* is the result. The *deviation* says how much the runs disagreed with each other: under a few percent is healthy. If a test is noisy, Benchy may add extra runs on its own to settle it. Leave the machine alone while it runs; moving windows or starting other work spoils the numbers.
 
-### The end
+#### The end
 
     Do you want to view the text results of the testing (Y/n):
     Would you like to upload the results to OpenBenchmarking.org (y/n):
@@ -135,4 +139,26 @@ The next chapter, [Finding and running tests](finding-and-running-tests.md), sho
 
 ## On Windows
 
-The steps are the same. Run the commands in "Benchy Command Prompt", or in any terminal opened after the install. The first time a test needs a Unix tool, Benchy sets up Cygwin. Only about a hundred tests exist for Windows; if `benchy info` for a test says `Supported Platforms: Linux`, that test will not run on Windows.
+On Windows the desktop client is the friendly way in, and it needs no terminal. A new install starts on the native engine, which runs the tests in Benchy's own catalog. We use `benchy/compress-7zip`, which runs 7-Zip's built-in benchmark. Its definition says it is for Windows only and free; it downloads 7-Zip (about 2 MB) the first time, runs for about four minutes, and runs as you, not as an administrator. The steps below follow the client's screens. Windows machines that are locked down can stop a step; see [On a work PC](install.md#on-a-work-pc).
+
+1. Open **Benchy** from the Start menu. The window opens on the **Run tests** page. The top bar shows the name Benchy, the engine in use (the engine chip), the server chip ("Not paired" for now), **Results** and a gear for Settings. If a card at the top says "Benchy found a server on your network", you can press **Not now**, or **Use this computer on its own**, for the moment; pairing is the subject of [Pair this machine](pair-this-machine.md).
+2. A table of tests fills most of the page. Type `7-Zip` in **Search tests**. The row **7-Zip Compression** appears, with the repository `benchy` and the platform Windows. If the table is empty and a line says no tests are listed, press **Refresh** above it.
+3. Click the row. The **Options** panel on the right shows the test's name and says "This test has no options." A test that installs a product for all users, or runs as administrator, says so here in plain lines. This one says nothing of the kind, because it needs no administrator rights.
+4. Press **Add to queue**. The test appears under **Queue**.
+5. Press **Run** in the toolbar. The **Run the queue** box shows how many tests, about how many minutes, and how much will be downloaded. It also asks for:
+
+   | Field | What to type |
+   |---|---|
+   | Result name | A name for this whole result, such as `office-pc`. Benchy saves it under a simplified name (spaces and symbols are replaced); the name as typed is kept as the title. |
+   | Identifier | A label for this particular run, such as `stock-settings`. Leave it blank for Benchy's default, which is the computer's name. |
+   | Description | Optional free text. |
+
+   Leave **Don't save results** unticked. **Upload to the server when done** is unavailable until the computer is paired, and says "Pair with a server first". Press **Start**.
+6. Benchy installs the test, then runs it. The **Running** panel shows each test with "trial 1 of 3" and so on, and a log. The first run downloads and unpacks 7-Zip, so expect a minute or two more than the estimate. Leave the computer alone while it runs; other work spoils the numbers.
+7. When it ends, the **Finished** panel says "Saved as" followed by your result name, and lists each measurement: **Compression Rating** and **Decompression Rating**, in MIPS (millions of instructions per second), with an up arrow because higher is better, and an "SD" figure that says how much the three trials disagreed. A small SD, under a few percent, is healthy. **Copy as text** copies the table; **Back to the queue** returns to the table.
+
+Your result is saved on this computer. **Results** in the top bar opens **Saved results**, which lists it with **Open**. After you pair the machine, the same list has an **Upload** button for results that have not been sent, and "Upload to ... when done" in the Run box does it for you. If you see "Pair with a server to upload…" on the Finished panel, that is why.
+
+If a step fails, the Finished panel names the test and gives the reason, with **Open log**. The usual causes on a work PC are a blocked download (the test fetches two small files from github.com) or security software stopping a script; [On a work PC](install.md#on-a-work-pc) and [When something goes wrong](troubleshooting.md#windows) cover them. If a test you pick on Windows is a `pts/` test, it runs on the older PHP engine, which needs Cygwin; the client offers to set it up, and Windows asks for approval once. Only about a hundred Phoronix tests have Windows versions.
+
+The next chapter, [Finding and running tests](finding-and-running-tests.md), shows how to pick tests, and [Reading and comparing results](results.md) shows how to add a second run to a result and compare.

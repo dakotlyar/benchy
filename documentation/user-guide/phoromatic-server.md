@@ -1,6 +1,6 @@
-# Sending results to your Phoromatic server
+# Sending results from the command line, and older servers
 
-Your Phoromatic server is a web service that collects benchmark results from every machine, keeps them in one place and lets you compare them in a browser. This page shows how to connect your machine to it, get past the one-time certificate step, upload a result, and find it again on the web. It assumes you already have a saved result (see [Your first benchmark](first-benchmark.md)). If you want the server to send your machine scheduled work instead, without a terminal, see [Pair this machine](pair-this-machine.md); the two routes can be used side by side. Setting up or running the server itself is the administrator's job and is not covered here; the [administrator's guide](../admin-guide/index.md) is the place for that.
+Your Phoromatic server is a web service that collects benchmark results from every machine, keeps them in one place and lets you compare them in a browser. The main way to connect a machine to it is to pair it, which is what [Pair this machine](pair-this-machine.md) describes: it needs a code from the server, no terminal on Windows, and lets the server send your machine scheduled work. This page is the older, command-line route. Use it for a Linux machine that runs `benchy` by hand and uploads its results with `benchy phoromatic.upload-result`, or for a server that does not take pairing. It shows how to get past the one-time certificate step, upload a result, and find it again on the web. It assumes you already have a saved result (see [Your first benchmark](first-benchmark.md)). If your machine is paired, skip to [Looking at your results on the server](#looking-at-your-results-on-the-server). The two routes can be used side by side. Setting up or running the server itself is the administrator's job and is not covered here; the [administrator's guide](../admin-guide/index.md) is the place for that.
 
 The address `server.example` and the account ID `ACCOUNT` in the examples are placeholders: use the ones your administrator gives you.
 
@@ -20,7 +20,7 @@ Ask whoever runs the server for:
 - the SHA-256 fingerprint of the server's CA, the long run of hexadecimal pairs printed by `benchy server-https-status` on the server, like `B0:D6:09:02:4F: ...` (64 hex digits in all);
 - an account on the web interface, if you want to look at results in a browser.
 
-Get the fingerprint from the administrator directly, not over the same network path as the server. It is what proves you are talking to the real server. Administrators approve new machines by hand today; larger deployments may use a different way of enrolling machines later.
+Get the fingerprint from the administrator directly, not over the same network path as the server. It is what proves you are talking to the real server. Administrators approve new machines by hand.
 
 ## 1. Trust the server's certificate (once)
 
@@ -40,20 +40,20 @@ If you were given the CA as a file rather than a fingerprint, use that:
 
     benchy server-trust https://server.example:39443/ACCOUNT --ca-file /full/path/to/ca.pem
 
-A relative name such as `ca.pem` is read from the folder you ran the command in. (Before Benchy 0.9.5 a relative name was not found, because Benchy changed into its own folder first; with an older version give the file's full path.)
+A relative name such as `ca.pem` is read from the folder you ran the command in.
 
 Things to know:
 
 - **Windows machines always need this step**, even if the server's certificate comes from a public authority. Benchy's PHP on Windows does not use the Windows certificate store. On Linux the system certificate store is also checked, so a server with a publicly trusted certificate needs no `server-trust` at all, and running the command with no `--fingerprint` or `--ca-file` simply tells you so.
 - The CA is stored in `server-ca.pem` in your `.benchy` folder. If you already trust a different CA, Benchy asks before replacing it; add `--replace` to say yes in advance.
-- A CA you trust this way is trusted for every Benchy server your machine knows about, not only your Phoromatic server. This will be narrowed to one server per CA in a later release.
+- A CA you trust this way is trusted for every Benchy server your machine knows about, not only your Phoromatic server.
 - The names the certificate covers matter. If the certificate was made for `server.example` and you use its IP address in the command, the check fails; use the name the administrator gave you.
 
 ## 2. Introduce your machine
 
     benchy phoromatic.connect https://server.example:39443/ACCOUNT
 
-This registers your machine with the account. The first time, the server replies that the machine is waiting for approval, and an administrator has to approve it on the server's **Systems** page. Since 0.9.12 that is always so unless the server's administrator has allowed accounts to approve new machines on their own and your account has turned that on; by default every new machine waits. Ask them to; you will see the machine listed there under the name of your computer.
+This registers your machine with the account. The first time, the server replies that the machine is waiting for approval, and an administrator has to approve it on the server's **Systems** page. That is always so unless the server's administrator has allowed accounts to approve new machines on their own and your account has turned that on; by default every new machine waits. Ask them to; you will see the machine listed there under the name of your computer.
 
 `phoromatic.connect` is more than a one-time handshake. It keeps running, checking in every so often, so that the server can hand the machine scheduled tests. Leave it running only if you want your machine to take part in the house's scheduled benchmarking, which will use its processor when a schedule fires. For just uploading your own results, press Ctrl+C once the server has your machine on its Systems page; the registration stays.
 
@@ -72,7 +72,7 @@ You can name several results in one command, and a result name stands for every 
 
     benchy phoromatic.upload-result kitchen-laptop
 
-Since 0.10.0 the command only talks to one server: the one you name first, or else the one this machine last connected to. It no longer tries every server it has ever met, and it sends no system logs unless you add `--system-logs`. It also says `Result Uploaded` only when the server stored the result and gave it a number. A machine that is still waiting for approval used to get "Result Uploaded" although nothing was kept; now it says:
+The command only talks to one server: the one you name first, or else the one this machine last connected to. It no longer tries every server it has ever met, and it sends no system logs unless you add `--system-logs`. It also says `Result Uploaded` only when the server stored the result and gave it a number. A machine that is still waiting for approval is told so instead:
 
     Upload Failed: this system is waiting for approval by an administrator on the server, so nothing was stored. Approve it on the server's Systems page, then upload again.
 
@@ -113,9 +113,9 @@ You can also work from the terminal:
 | `benchy phoromatic.list-results` | Lists the most recent results on the server, with their IDs. |
 | `benchy phoromatic.clone <result ID>` | Downloads one of them into your own saved results, so you can use `result-file-to-text` and the other commands on it. |
 
-Uploaded results are private to your Phoromatic account. Other accounts on the same server cannot see them (before 0.9.12 an account could share its results with others; that is gone), and they are not published to OpenBenchmarking.org.
+Uploaded results are private to your Phoromatic account. Other accounts on the same server cannot see them, and they are not published to OpenBenchmarking.org.
 
-If you read your results in a feed reader, use the link on the **Results feed** tab under **Results**. Links made before 0.9.12 no longer work and give an empty feed.
+If you read your results in a feed reader, use the link on the **Results feed** tab under **Results**.
 
 ## Working in more than one account
 

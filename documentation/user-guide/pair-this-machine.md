@@ -1,6 +1,6 @@
 # Pair this machine and let it take scheduled work
 
-Until now this guide has had you run Benchy by hand. This page is about the other way a machine can be used: you pair it with your Phoromatic server once, and from then on a small background program, the server agent, asks the server every minute or so whether there is a benchmark for this machine, runs it, and sends the result back. You do not need a terminal for any of it on Windows. It is written for someone at a desk with a Windows machine (the usual case) or a Linux one, and it covers pairing, what the tray icon tells you, starting at login, quitting, and what to do before you retire a machine. It covers Benchy 0.17.0 with engine 0.15.0 and desktop client 0.17.2.
+Until now this guide has had you run Benchy by hand. This page is about the other way a machine can be used: you pair it with your Phoromatic server once, and from then on a small background program, the server agent, asks the server every minute or so whether there is a benchmark for this machine, runs it, and sends the result back. You do not need a terminal for any of it on Windows. It is written for someone at a desk with a Windows machine (the usual case) or a Linux one, and it covers pairing, what the tray icon tells you, starting at login, quitting, and what to do before you retire a machine. It covers Benchy 0.19.0 (desktop client 0.18.0, engine 0.16.0).
 
 Pairing is optional. A machine that is never paired works exactly as before, and the older route in [Sending results to your Phoromatic server](phoromatic-server.md) is still there for uploading your own results.
 
@@ -32,9 +32,6 @@ With a pairing string the server's **CA fingerprint** is normally part of it. Th
 1. Open Benchy from the Start menu (Windows) or run the AppImage (Linux; see [Installing Benchy](install.md#the-linux-desktop-client)). The top bar has a small chip at the right that says **Not paired**.
 2. Click that chip. It opens the Settings window on the **Server agent** page. On a machine that is not paired, the pairing form is already on that page, under **Pairing**, with the line "Pair this computer with a Benchy server so it can take jobs from it." (You can also start Benchy with `BenchyClient --settings` to open Settings on that page.)
 
-![The pairing form on a machine that is not paired.](images/win-server-dialog-unpaired.png)
-<!-- unverified: screenshot shows the 0.11 Server dialog; retake from a 0.12 client on Windows -->
-
    Give Benchy a few seconds after it starts before you use the form. At first the form shows only the box, with the hint `benchy-enroll:https://…`, and that box accepts only a pairing string. Once the engine has finished its start-up check (3 to 10 seconds on Windows), the **Servers on your network** section appears and the hint changes to "Join code or pairing string". If you do not see **Find servers** yet, wait a moment, or paste the pairing string, which works either way. If the old PHP Benchy is installed too and Settings, Engines shows it as the active engine, that does not matter: pairing always uses the native engine.
 
 3. Once **Servers on your network** is there, press **Find servers** (it becomes **Search again** afterwards) and Benchy looks for a few seconds. Each server it finds is listed with its name and address, and a line saying how it was found. If your administrator has named a server for every machine, or the installer left a suggestion, that one is listed first. A server on another part of your network (another VLAN) is found only if your administrator added a DNS record for it; if the list stays empty the page says so, and you can press **Type an address instead**, type `host` or `https://host:port`, and press **Check**. Everything in the list is only a suggestion that anyone on the network could have made up. Picking a server trusts nothing until you pair.
@@ -42,19 +39,9 @@ With a pairing string the server's **CA fingerprint** is normally part of it. Th
    - For a join code it says "A join code. It is checked against `<server>` before anything is sent." (or "matched against the servers found", when you have not picked one). If the code does not belong to that server, Benchy stops with a message and sends nothing; see [When something goes wrong](troubleshooting.md#pairing-and-the-tray).
    - For a pairing string it shows, for example, `Server: server.example:39443 · certificate authority SHA-256 b0d6…8899 (from the pairing string)`. Check the server name, and compare the four digits at each end with the fingerprint you were given. If they differ, stop and ask the administrator.
 
-![The pairing form with a pairing string pasted in. Under the box, Benchy shows the server name and the start and end of the certificate authority's fingerprint. The server name, code and fingerprint are placeholders.](images/server-dialog-pairing.png)
-<!-- unverified: screenshot shows the 0.11 Server dialog; retake from a 0.12 client on Windows -->
-
-(The picture is from before the list of servers was added. The box and the line under it are the same.)
-
 5. Click **Pair**. If the server's certificate is not one this machine already trusts and the string carried no fingerprint, the page says "`<server>`'s certificate isn't trusted by this computer. If the server uses its own certificate authority, paste the CA fingerprint shown in the server's Enroll box." A smaller line under it, starting "The engine said:", gives the technical reason. Paste the fingerprint and click **Pair with this fingerprint**. Benchy fetches the server's certificate authority, checks it against what you typed and trusts it for that server only.
 
-![The pairing form asking for the CA fingerprint. The server name is a placeholder.](images/win-pairing-ca-fingerprint.png)
-<!-- unverified: screenshot shows the 0.11 Server dialog; retake from a 0.12 client on Windows -->
 6. When it works the page says "Paired with `<server>` as `<system name>` (account `<account>`)." Click **Done**. The agent starts by itself, and the chip in the top bar changes from "Not paired" to "Server: idle".
-
-![The Server agent page after pairing. The server, machine name and account are placeholders.](images/win-pairing-done.png)
-<!-- unverified: screenshot shows the 0.11 Server dialog; retake from a 0.12 client on Windows -->
 
 On the first start of a machine that is not paired, Benchy may also show a card at the top of the **Run tests** page: "Benchy found a server on your network: `<name>` (`<address>`)." with **Pair with it…**, **Not now** and **Use this computer on its own**. **Pair with it…** opens Settings on the Server agent page with that server picked; it still asks for a code. **Use this computer on its own** stops the card from coming back.
 
@@ -78,13 +65,9 @@ Once Benchy is installed, a small round icon sits in the notification area at th
 | Grey with a question mark | Benchy cannot read the agent's state. |
 | A red dot on the corner | The agent stopped on its own. |
 
-![The tray icon when idle (green) and when not paired (grey).](images/win-tray-icons.png)
-
 The same state is written out in words in Settings, on the Server agent page, under **State**. The ones you will see most are "Server agent: idle · `<server>`", "Running `<job>`, test 2 of 5", "Paused while tests run on this computer", "Can't reach the server; trying again in 30 s" and "Stopped".
 
 Click the icon to open the Benchy window. Right-click it for the menu:
-
-![The tray menu on a machine that is not paired yet.](images/win-tray-menu.png)
 
 On a paired machine the first line reads "Server agent: idle · `<server>`" and the second says "Stop server agent"; here, before pairing, it says "Not paired" and "Start server agent" is greyed out.
 
@@ -93,7 +76,7 @@ On a paired machine the first line reads "Server agent: idle · `<server>`" and 
 | (status line) | The current state, in words. Not clickable. |
 | Start server agent / Stop server agent | Starts the agent or stops it. Stopping while it is running a job asks first, because it cancels the job (tests that had finished are uploaded). |
 | Cancel server job | Only shown while a server job is running. Cancels it; the server will not restart it for that trigger. |
-| Settings… | Opens the Settings window (since client 0.12.0; it replaced the old **Server…** item). |
+| Settings… | Opens the Settings window (it opens Settings on the **Server agent** page). |
 | Approve scheduled run… / Review and accept… | Only shown when a run is waiting for approval or a test is waiting to be accepted. |
 | Open Benchy | Opens the window. |
 | Start when I log in | A check mark: see below. |
@@ -102,9 +85,6 @@ On a paired machine the first line reads "Server agent: idle · `<server>`" and 
 Closing the Benchy window does not quit it. The window just goes away and Benchy stays in the tray. The first time, a notice tells you "Benchy is still running in the tray. Quit it from the tray icon."
 
 The Server agent page in Settings does the same things with buttons once a machine is paired:
-
-![The Server agent page on a paired machine, with the login box ticked. The server and machine name are placeholders.](images/win-server-dialog-paired.png)
-<!-- unverified: screenshot shows the 0.11 Server dialog; retake from a 0.12 client on Windows -->
 
 Its buttons are **Start server agent** or **Stop server agent**, **Cancel server job**, **Pair with a different server…**, **Forget this server…** and **Copy details** (which puts the technical state on the clipboard, handy when you report a problem).
 
@@ -120,11 +100,11 @@ If the administrator's pairing string was made while browsing the server by an a
 
 ## Scheduled tests that need administrator rights
 
-A few tests in the signed catalog install a product for every user of the computer, or run as administrator (the server's schedule page and the catalog list in Benchy mark them "Installs ... for all users" and "Runs as administrator"). Windows only lets a program do that with administrator approval, so Benchy never does it quietly. With client 0.11.0 and engine 0.8.0 a paired Windows machine can run them in one of two ways, and which one applies is shown in the **Server** dialog next to **Administrator tests**, and in Settings, Server agent, under **How it runs**.
+A few tests in the signed catalog install a product for every user of the computer, or run as administrator (the server's schedule page and the catalog list in Benchy mark them "Installs ... for all users" and "Runs as administrator"). Windows only lets a program do that with administrator approval, so Benchy never does it quietly. A paired Windows machine can run them in one of two ways, and which one applies is shown in the **Server** dialog next to **Administrator tests**, and in Settings, Server agent, under **How it runs**.
 
 ### Asking you at the desk
 
-This is how every paired machine works until someone sets up the other way. When a scheduled run holds an administrator test, the tray tells you "A scheduled benchmark needs administrator approval", the top bar chip says "Server: needs approval", and, since client 0.12.0, a band under the top bar says the same, with a countdown, whether or not the tray icon is showing ([The Settings window](settings.md#the-alert-band) describes it). If the window was hidden it comes forward behind whatever you are using, and the taskbar button flashes; it never takes the keyboard focus. The **Approval** dialog opens (the tray menu has **Approve scheduled run…** if you closed it). It is titled "A scheduled benchmark needs your approval" and lists the tests it will run, how many times, and how many Windows prompts to expect: once to install the product, once for the run, or both. It also says how many minutes are left to answer.
+This is how every paired machine works until someone sets up the other way. When a scheduled run holds an administrator test, the tray tells you "A scheduled benchmark needs administrator approval", the top bar chip says "Server: needs approval", and a band under the top bar says the same, with a countdown, whether or not the tray icon is showing ([The Settings window](settings.md#the-alert-band) describes it). If the window was hidden it comes forward behind whatever you are using, and the taskbar button flashes; it never takes the keyboard focus. The **Approval** dialog opens (the tray menu has **Approve scheduled run…** if you closed it). It is titled "A scheduled benchmark needs your approval" and lists the tests it will run, how many times, and how many Windows prompts to expect: once to install the product, once for the run, or both. It also says how many minutes are left to answer.
 
 - **Approve** starts the run. Windows then shows its own administrator prompt. If the prompt does not come to the front, look for its blinking button on the taskbar. Say yes, and the run goes ahead; the agent keeps using the machine until it is done.
 - **Not now** puts the run off and nothing runs. It is offered again later. When it is ready again the dialog is titled "Ready to run a scheduled benchmark now?" and shows each waiting run with a **Ready** mark, and you press **Approve** when you are ready to be interrupted.
@@ -133,7 +113,7 @@ The first time a particular test version is scheduled on the machine, someone ha
 
 Nothing here runs without you: an unanswered approval simply waits, and the server shows the schedule as waiting for this machine, not as failed.
 
-If nobody approves a run, the server holds that schedule on this machine for up to six hours before it offers the run again. The hold ends sooner in three ways: you approve the run at the machine, someone presses **Run Now** on the schedule in the server's web page (since Benchy 0.16.4), or the machine is switched to run unattended (see below). Before 0.16.4, neither Run Now nor the switch to unattended ended the hold, and the only way out was to copy the schedule. A run that is put off again starts a new six-hour hold. The schedule page gives the reason in plain words, for example: "nobody approved its last run at this machine. Approve it from the tray (Approve scheduled run), press Run Now on the schedule, or it is offered again in about 5 hours."
+If nobody approves a run, the server holds that schedule on this machine for up to six hours before it offers the run again. The hold ends sooner in three ways: you approve the run at the machine, someone presses **Run Now** on the schedule in the server's web page, or the machine is switched to run unattended (see below). A run that is put off again starts a new six-hour hold. The schedule page gives the reason in plain words, for example: "nobody approved its last run at this machine. Approve it from the tray (Approve scheduled run), press Run Now on the schedule, or it is offered again in about 5 hours."
 
 ### Running without asking: unattended
 
@@ -151,7 +131,7 @@ While a machine runs unattended, the tray does not start or stop the agent, **Pa
 
 The unattended agent starts when the chosen account logs on, not when the machine boots. If that account is logged on while you do the setup, Benchy starts the agent straight away and no restart is needed. After a restart, nothing runs until the account logs on again, so on a bench rig turn on Windows automatic log-on for that account.
 
-Unattended mode also needs the chosen account to be able to run with administrator rights on its own. Some machines use a privilege-management tool such as BeyondTrust Privilege Management, where everyone is a standard user and gets administrator rights one program at a time through the tool's own dialog. On such a machine the log-on task never receives administrator rights, so the agent refuses to start and exits, and nothing runs. Since client 0.17.2 the Server agent page says "Unattended agent isn't running. If this computer uses BeyondTrust or a similar tool, use At the desk (see Troubleshooting)." Use **At the desk** on these machines for now. It works normally: each test that needs administrator rights brings up the tool's dialog where Windows' own prompt would appear, and the run goes ahead once you approve it. If you already set up unattended on such a machine, press **Stop running unattended…** on the Server agent page to go back; it asks for administrator approval once, through the same dialog. A version that runs the agent without depending on the account's own rights is being designed.
+Unattended mode also needs the chosen account to be able to run with administrator rights on its own. Some machines use a privilege-management tool such as BeyondTrust Privilege Management, where everyone is a standard user and gets administrator rights one program at a time through the tool's own dialog. On such a machine the log-on task never receives administrator rights, so the agent refuses to start and exits, and nothing runs. The Server agent page says "Unattended agent isn't running. If this computer uses BeyondTrust or a similar tool, use At the desk (see Troubleshooting)." Use **At the desk** on these machines for now. It works normally: each test that needs administrator rights brings up the tool's dialog where Windows' own prompt would appear, and the run goes ahead once you approve it. If you already set up unattended on such a machine, press **Stop running unattended…** on the Server agent page to go back; it asks for administrator approval once, through the same dialog. A version that runs the agent without depending on the account's own rights is being designed.
 
 If a machine says "This computer isn't set up to run administrator tests without asking", run the setup again as described. If it says that the unattended agent's folder or program "isn't protected any more", see [Administrator tests held: the unattended agent's folder isn't protected](troubleshooting.md#administrator-tests-held-the-unattended-agents-folder-isnt-protected). "The administrator tests policy on this computer can't be read" means the `Benchy Policy\policy.toml` file under Program Files needs an administrator's attention.
 
@@ -171,7 +151,7 @@ The desktop client can send the results of your own runs to the server you are p
 
 **Upload all not uploaded** sends everything that has not gone yet. **Open** shows a result on the server once it has been uploaded. The client only sends the runs of this computer, and a run that has no finished test is not sent.
 
-**This needs a server of 0.10.0 or later.** An older server (0.9.15 or before) does not take results sent this way, so every result shows "Waiting for the server to take results from this computer" and stays safely on your machine. Nothing is lost. Results from the PHP engine are not affected: **Upload** sends them as before (see [Sending results to your Phoromatic server](phoromatic-server.md)). Native results that a server job produced are still delivered by the agent.
+If the server is an old one that does not take results sent this way, every result shows "Waiting for the server to take results from this computer" and stays safely on your machine. Nothing is lost. Results from the PHP engine are not affected: **Upload** sends them as before (see [Sending results to your Phoromatic server](phoromatic-server.md)). Native results that a server job produced are still delivered by the agent.
 
 On a machine that runs unattended, Benchy says "This computer's server agent runs unattended, and it isn't set up to send your own results." A separate, upload-only credential for that case is planned for a later release, and the message's mention of **Update** does not apply yet: nothing there allows it today.
 
@@ -191,11 +171,7 @@ On Linux the client does not offer a login entry. Use the systemd user unit desc
 
 ## Quit
 
-Choose **Quit** from the tray menu. If the agent is not running, Benchy simply quits. If it is, a box titled "Quit Benchy" asks:
-
-![The Quit Benchy box.](images/win-quit-box.png)
-
-The buttons are **Quit and stop the agent**, **Quit, keep the agent running** and **Cancel**. If the agent is working on a job, the box says so, and adds that quitting and stopping it cancels the job, with the finished tests uploaded.
+Choose **Quit** from the tray menu. If the agent is not running, Benchy simply quits. If it is, a box titled "Quit Benchy" says "The server agent is running." and asks "Quit and stop it, or quit and leave it running?" The buttons are **Quit and stop the agent**, **Quit, keep the agent running** and **Cancel**. If the agent is working on a job, the box says so, and adds that quitting and stopping it cancels the job, with the finished tests uploaded.
 
 Choosing "keep the agent running" leaves a background program with no icon and no window, which keeps taking jobs. That is what you want on a machine nobody sits at, but it surprises people who then cannot find it. To get at it again, start Benchy from the Start menu, then choose Quit and "Quit and stop the agent". The installer also refuses to run while that agent is up (see [When something goes wrong](troubleshooting.md#windows)).
 
@@ -210,9 +186,9 @@ Do this before you uninstall Benchy, sell the machine, or hand it to someone els
 3. Read it: "Forget `<server>`? The agent stops, and this computer no longer takes jobs from that server. The server keeps listing the system until an admin removes or revokes it; forgetting doesn't contact the server." Click **Forget**.
 4. Tell the administrator the machine is gone, so they can remove or revoke the system on the server.
 
-The pairing token is kept in `%LOCALAPPDATA%\benchy-engine` (Windows) or `~/.local/share/benchy-engine` (Linux), outside Benchy's install folder on purpose, so that upgrading or reinstalling does not make you pair again. Until 0.11.0, for the same reason **uninstalling Benchy 0.10.1 or earlier does not remove it**. From 0.11.0 the uninstaller and **Reset the server agent...** do remove the pairing from the machine, but they still do not tell the server. Until you forget the server, or an administrator revokes the system, that token is still valid on the server. Forgetting here removes it from the machine; it does not tell the server, so the administrator's revoke is what makes it dead there.
+The pairing token is kept in `%LOCALAPPDATA%\benchy-engine` (Windows) or `~/.local/share/benchy-engine` (Linux), outside Benchy's install folder on purpose, so that upgrading or reinstalling does not make you pair again. The uninstaller and **Reset the server agent...** do remove the pairing from the machine, but they still do not tell the server. Until you forget the server, or an administrator revokes the system, that token is still valid on the server. Forgetting here removes it from the machine; it does not tell the server, so the administrator's revoke is what makes it dead there.
 
-If you want everything gone on 0.10.1 or earlier, forget the server first, then delete the `benchy-engine` folder yourself. It also holds your native results. On 0.11.0, untick **Keep my results and settings** in the uninstaller instead.
+If you want everything gone, untick **Keep my results and settings** in the uninstaller. That removes the `benchy-engine` folder, which also holds your native results.
 
 ## Linux: the terminal route, and keeping the agent running
 

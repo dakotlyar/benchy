@@ -15,7 +15,7 @@ What still goes out is what Benchy cannot work without: it downloads the list of
 
 Benchy can look for a Benchy server on your own network. That search never leaves your network and never goes to openbenchmarking.org: it sends one multicast question to your own network segment (mDNS), asks your DNS server for a record named `_benchy._tcp.` followed by your search domain, and then asks each server it hears about the "who are you" question, which anything on your network may ask. The desktop client does this when you open **Find servers** and, on a machine that is not paired and has not been told to stay on its own, once when it starts, to show the "Benchy found a server on your network" card. A paired machine never searches by itself. The Windows installer searches only in its wizard's server page, or when you give it `/SERVER=auto`. What a search finds is a hint and nothing more: it never pairs, and a machine only ever pairs after you give it a code from the server.
 
-Since 0.9.15 Benchy also no longer asks openbenchmarking.org whether a Phoromatic server shares your public address. Until then that one question was allowed through while `NoPhoneHome` was on. It is now stopped like the rest.
+Benchy also does not ask openbenchmarking.org whether a Phoromatic server shares your public address while `NoPhoneHome` is on; that question is stopped like the rest.
 
 The setting lives in `~/.benchy/user-config.xml` as `NoPhoneHome`. If a client that predates 0.7.4 was upgraded, it prints this once and then stays quiet:
 
@@ -27,7 +27,7 @@ To go further and stop Benchy using the network at all, set `NoInternetCommunica
 
 ## One run at a time: the run lock
 
-Two benchmarks running together on one machine spoil each other's numbers. Since 0.9.0, `benchmark` and `install` take a lock in your `.benchy` folder for as long as they run, so one user can have only one going at a time.
+Two benchmarks running together on one machine spoil each other's numbers. `benchmark` and `install` take a lock in your `.benchy` folder for as long as they run, so one user can have only one going at a time.
 
 - If you start a second run from a terminal, Benchy warns but goes ahead:
 
@@ -45,10 +45,10 @@ Putting `--json` first on the command line makes Benchy print its progress as on
 
     benchy --json hello
 
-    {"v":1,"type":"hello","seq":1,...,"engine":{"name":"benchy-pts","version":"0.9.15"},"protocol":1,"capabilities":["cancel","prompt_answers","private_repo","json_args","run_lock","no_phone_home"],...}
+    {"v":1,"type":"hello","seq":1,...,"engine":{"name":"benchy-pts","version":"0.19.0"},"protocol":1,"capabilities":["cancel","prompt_answers","private_repo","json_args","run_lock","no_phone_home"],...}
     {"v":1,"type":"done","seq":2,...,"status":"ok","exit_code":0}
 
-The `hello` line also lists, since 0.9.15, the commands this copy of Benchy understands (`commands`). On Windows it adds `"setup_needed":["cygwin"]` when Cygwin's `bash.exe`, `unzip.exe` or `which.exe` is missing, which is how the desktop client knows to offer to set Cygwin up. `hello` and the listing commands never install anything themselves; only `install`, `benchmark` and `setup cygwin` do.
+The `hello` line also lists the commands this copy of Benchy understands (`commands`). On Windows it adds `"setup_needed":["cygwin"]` when Cygwin's `bash.exe`, `unzip.exe` or `which.exe` is missing, which is how the desktop client knows to offer to set Cygwin up. `hello` and the listing commands never install anything themselves; only `install`, `benchmark` and `setup cygwin` do.
 
 Every run starts with a `hello` line and ends with a `done` line that carries the exit code. The `capabilities` list tells a program what this Benchy can do; `run_lock` and `no_phone_home` are the two described above. In JSON mode every question that Benchy would ask is a command-line flag instead (`--name`, `--identifier`, `--defaults` and so on), and a missing answer ends the run with an error and exit code 3 rather than waiting.
 
@@ -58,7 +58,7 @@ Only a few commands work in JSON mode: system information, listing tests and sui
 
 Some tests, mostly Windows products with their own installer, need administrator rights. A test can ask to install a program for every user of the machine (a `[machine_install]` block), and a test can ask to run as administrator (an `[elevated_run]` block). Neither happens without a person agreeing first. The engine stops, says what the installer or the test is, and prints a code (a digest) that stands for exactly what it showed you. At a terminal it asks you to confirm; in a script you run the command again with `--accept-machine-install` or `--accept-elevation` and that code, so that what you approved is what runs. Windows then asks for administrator approval as it would for any program. Engines 0.5.0 and later can do this for private tests you run yourself with `benchy-engine test run`.
 
-With Benchy 0.11.0 (engine 0.9.0, desktop client 0.12.0), a Phoromatic server can also schedule such tests on a paired Windows machine. The server holds the schedule until the machine can run it. Then either someone at the machine approves each run in the client, or an administrator has set the machine up to run accepted tests unattended. Either way, a test is accepted once first, and only the tests that need administrator rights get them: every other test the agent runs, even on an unattended machine, runs with an ordinary standard-user token. [Pair this machine](pair-this-machine.md#scheduled-tests-that-need-administrator-rights) walks through both. If you do not want any machine-wide install on a machine, an administrator can put `machine_install = "deny"` in `policy.toml` in the `Benchy Policy` folder under Program Files.
+A Phoromatic server can also schedule such tests on a paired Windows machine. The server holds the schedule until the machine can run it. Then either someone at the machine approves each run in the client, or an administrator has set the machine up to run accepted tests unattended. Either way, a test is accepted once first, and only the tests that need administrator rights get them: every other test the agent runs, even on an unattended machine, runs with an ordinary standard-user token. [Pair this machine](pair-this-machine.md#scheduled-tests-that-need-administrator-rights) walks through both. If you do not want any machine-wide install on a machine, an administrator can put `machine_install = "deny"` in `policy.toml` in the `Benchy Policy` folder under Program Files.
 
 One visible change for an agent that was started from an administrator prompt by hand: it now keeps its results, installed tests and run folders in `%LOCALAPPDATA%\Benchy\agent-work` instead of in your own Benchy folder, because it runs ordinary tests as a standard user.
 
