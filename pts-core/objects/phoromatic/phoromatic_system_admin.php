@@ -191,7 +191,7 @@ class phoromatic_system_admin
 		$schedules = self::lists_containing('phoromatic_schedules', 'ScheduleID', $account_id, $system_id);
 		$tickets = self::lists_containing('phoromatic_benchmark_tickets', 'TicketID', $account_id, $system_id);
 		$impact = self::impact($account_id, $system_id);
-		$audit = phoromatic_admin_audit::record($account_id, 'user', $actor_name, 'system_delete', array(
+		$audit = phoromatic_admin_audit::record($account_id, $actor_detail === 'RootAdmin' ? 'root' : 'user', $actor_name, 'system_delete', array(
 			'actor_detail' => $actor_detail, 'subject_type' => 'system', 'subject_id' => $system_id, 'subject_label' => $row['Title'],
 			'detail' => array('results_kept' => $impact['results_kept'], 'schedules_updated' => array_keys($schedules), 'tickets_updated' => array_keys($tickets),
 				'groups_cleared' => (string)$row['Groups'], 'deleted_machine_self_id' => $row['MachineSelfID'], 'deleted_network_mac' => $row['NetworkMAC'], 'bench' => $row['BenchID'] !== null ? 'B' . $row['BenchID'] : null)));

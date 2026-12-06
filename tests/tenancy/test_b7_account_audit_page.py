@@ -318,6 +318,33 @@ class TestServerAdminSwitchedIn(AuditBase):
         self.sa.post('/?r_tenant_switch', {'account_id': self.st['T1']['aid'], 'token_submit': self.sa.token('/?settings')})
 
 
+class TestRootDeleteRowHidesTheAddress(AuditBase):
+    """K1 gap: root removing a disabled system from the Data tools page (?admin_data) is recorded as a root action, so the account page does not print root's address."""
+    def test_a_root_system_delete_row_has_no_address_on_the_account_page(self):
+        sysid = 'B7RDL' + RUN
+        payload = json.dumps({'rows': [{'table': 'phoromatic_systems', 'aid': A, 'canary': False, 'vals': {
+            'SystemID': sysid, 'State': -1, 'Title': 'rootdel-sys', 'DeletedOn': None, 'MachineSelfID': 'msi-' + sysid,
+            'LastCommunication': '2026-11-01 10:00:00', 'CreatedOn': '2026-11-01 10:00:00'}}], 'done': tenant_tables(), 't2': A})
+        self.assertIn('seeded', tn.srv_php(fixture.SEED_PHP % {'storage': tn.STORAGE}, stdin=payload))
+        root = tn.Browser().login_root()
+        s, h, body = root.post('/?admin_data/delete/system/%s/%s' % (A, sysid), {'token_submit': root.token('/?admin_data')})
+        self.assertEqual(s, 200, body[:200])
+        rows = tn.sql("SELECT ActorType, SourceIP FROM phoromatic_admin_audit WHERE AccountID='%s' AND Action='system_delete' AND SubjectID='%s'" % (A, sysid))
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual(rows[0]['ActorType'], 'root')
+        self.assertNotEqual(rows[0]['SourceIP'], '', 'the address is stored (it stays on the server audit)')
+        found = None
+        for n in range(1, 6):
+            page = self.page(self.admin, PAGE + ('' if n == 1 else '/%d' % n))
+            hit = [r for r in table_rows(page) if 'rootdel-sys' in r[3]]
+            if hit:
+                found = (hit[0], page)
+                break
+        self.assertIsNotNone(found, 'the delete row is on the page')
+        self.assertIn('in the server audit', found[0][5])
+        self.assertNotIn(rows[0]['SourceIP'], found[0][5])
+
+
 class TestLevelChangeTakesEffectInTheSameSession(AuditBase):
     """The gate re-reads the membership on every request: an administrator who is demoted, or taken out of the account, through the real
     pages while their browser stays logged in is refused on the very next GET, with no rows and no addresses. No raw SQL changes a level here."""
