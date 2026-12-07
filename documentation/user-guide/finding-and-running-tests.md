@@ -38,6 +38,17 @@ A status block above the table says what catalog the computer holds. **Refresh**
 
 Suites you see here are suites the engine knows on this computer. The suites an administrator builds on the server from catalog tests, and puts in a schedule, are not listed here; the server sends them to the machine as part of a scheduled job.
 
+### Running a test that needs administrator rights
+
+Some catalog tests, PassMark for example, install for all users of the computer or run as administrator. The first time you press **Run** on one, on a Windows computer that has not accepted it yet, Benchy does not start it. A dialog titled **Accept a test on this computer** (or **Accept tests on this computer** when you queued several) names the test and its version, shows the engine's own explanation, and says what accepting allows: "Accepting lets it run as administrator, and install for all users of this computer if it needs to." or "Accepting lets it install for all users of this computer."
+
+You have two buttons.
+
+- **Don't accept** closes the dialog and nothing runs. The Run page says "Not run: *test* wasn't accepted on this computer." You are asked again the next time you press **Run**.
+- **Accept and run again** records that you accept this version of the test on this computer and starts the same run. Windows then shows its own administrator approval prompt; say yes. If the prompt doesn't come to the front, look for its blinking button on the taskbar.
+
+You accept each version of a test once; a newer version asks again. This is the same acceptance the server's scheduled runs need (see [Scheduled tests that need administrator rights](pair-this-machine.md#scheduled-tests-that-need-administrator-rights)). Manual runs of this kind need desktop client 0.18.1; on 0.18.0 and earlier the run stopped with "has not been accepted on this computer", and the fix is to update (see [Settings](settings.md#updates)).
+
 ## Running tests
 
 The command you will use most is:

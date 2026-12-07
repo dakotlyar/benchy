@@ -1,6 +1,6 @@
 # The signed test catalog
 
-A Phoromatic server can hold a signed list of tests, the test catalog, and hand it to the machines that run native agents. The catalog is made and signed by the publisher of the tests, not by your server, and a machine checks the signature itself before it trusts anything, so the server is only the post office. This page is for the people who run the server. It shows how the catalog gets onto the server, how to see what the server holds, how a schedule can pin a test to one version, what the labels on a test mean, and what happens to tests that need administrator rights. It covers **Benchy 0.19.0**.
+A Phoromatic server can hold a signed list of tests, the test catalog, and hand it to the machines that run native agents. The catalog is made and signed by the publisher of the tests, not by your server, and a machine checks the signature itself before it trusts anything, so the server is only the post office. This page is for the people who run the server. It shows how the catalog gets onto the server, how to see what the server holds, how a schedule can pin a test to one version, what the labels on a test mean, and what happens to tests that need administrator rights. It covers **Benchy 0.19.1**.
 
 The tests in the catalog can also be put together into suites on the **Build a suite** page, under **Tests** (see [Suites of catalog tests](#suites-of-catalog-tests)), and a schedule can run tests that need administrator rights on machines that are set up for it (see [Tests that need administrator rights](#tests-that-need-administrator-rights)). Nothing in this page has to be done for the server to work: a server installed from the packages imports the free catalog by itself.
 
@@ -65,7 +65,7 @@ A server that is managed only from its web page can fetch the bundles itself. A 
 
 The page then lists one line for each of Engine, Components, Components (Linux) and Public catalog. A line says the bundle was imported, or that it is already offered (the server holds that bundle or a newer one), or that it is not on the release, in which case you upload it on this page as above. A refused bundle shows in red with the reason, in the same words the import uses. Fetched bundles pass the same signature and file checks as uploaded ones, and the audit entry says they came from GitHub. The last line always reads "The gaming catalog is never on GitHub. Upload it on the Test catalog page.", because the gaming catalog is not a public file.
 
-Every release carries all of these bundles, so each line normally says imported or already offered.
+Every release carries all of these bundles, so each line normally says imported or already offered. Press the button again after each server update: the server only fetches bundles for the version it runs, so bundles of the new release are not taken until you do (see [Upgrade](new-server.md#upgrade)).
 
 If the bundle holds a test you or a colleague wrote with the authoring kit, [Getting the test onto a server](../app-test-guide/getting-onto-a-server.md) explains how it got into the catalog and what a test that needs engine 0.15.0 needs from the machines.
 
@@ -116,6 +116,17 @@ The schedule is held on a machine, and runs nothing there, in these cases:
 A held schedule behaves like a switched-off one: its newest trigger waits, older ones do not pile up, and it runs as soon as the reason is gone. Pinning and changing a pin are written to the account's audit (see below). A result records the version that ran.
 
 A test the catalog holds but no machine has run yet is pinned to the catalog's newest version, and the page says "no system has reported the test yet". That is normal until the first machine checks in with an engine that can run it.
+
+## When a test version is withdrawn
+
+A signed catalog update can withdraw a version of a test, for example because it gave wrong results. A schedule or suite that names that version is then held, and runs nothing, until someone picks another. Benchy shows you where this has happened so you do not have to open every schedule to find out.
+
+- **Main page.** A yellow notice reads "N schedules or suites use a withdrawn test version." with a **See the list** link. It goes to the schedules list, or to the suites list when only suites are affected. People with the viewer role do not see the notice.
+- **Schedules list.** A schedule that is switched on and held for this reason has a **Withdrawn version** label and sits in its own group, **Uses a withdrawn test version**, above the other groups. Above it a line says these schedules are held until the version is changed. A schedule that is switched off stays under **Inactive**.
+- **Suites list.** A banner at the top, "N suites use a withdrawn test version:", names each affected suite and links to it. Inside the suite, under **Tests in this suite**, each withdrawn test is marked in red with the publisher's reason and the words "Pick another version."
+- **The Switch to button.** Next to each withdrawn test, on the schedule page, in the suites list and in the suite builder, **Switch to 1.2.1** (with the version it names) moves the test to the newest version the catalog holds. It is offered only when that newest version is in the same major series as the one being replaced (1.x to 1.y, not 1.x to 2.0), because a jump to a new major version is your decision. When the newest version is older than the withdrawn one, the button says "Switch to 1.1.0 (older)". With no button, choose the version yourself from the **Version** menu. Viewers do not get the button.
+
+Each switch is written to the account's audit page as a change of the test's version. In the suite builder, **Update** and **Update all** never move a test that was withdrawn; use its **Switch to** button or pick another version. The reason shown for a withdrawal depends on which catalog tiers your account may see: a tier your account is not granted only ever shows "this version is not offered any more", and the schedule is held just the same.
 
 ## The labels on a test
 
@@ -242,7 +253,7 @@ There are two ways to get it onto the server:
 
 Once the server holds a Linux bundle, the **Runtime component updates** section shows a **Linux components** list under the Windows one, and the recent events say "imported Linux components". The first bundle is complete and about 70 MB; later ones hold only what changed.
 
-Linux desks then update from **Settings**, **Updates**, **Update all**, with one administrator password prompt for the PHP engine; see [Updates on Linux](../user-guide/settings.md#updates-on-linux). A desk needs engine 0.16.0 or newer (it updates the engine first) and client 0.18.0 or newer. A headless Linux machine is not offered anything here and updates the PHP engine by hand with `apt`.
+Linux desks then update from **Settings**, **Updates**, **Update all**, with one administrator password prompt for the PHP engine; see [Updates on Linux](../user-guide/settings.md#updates-on-linux). A desk needs engine 0.16.0 or newer (it updates the engine first) and client 0.18.0 or newer (the current client is 0.18.1). A headless Linux machine is not offered anything here and updates the PHP engine by hand with `apt`.
 
 On Windows this delivers the client and Benchy's own files. The unattended agent's protected engine, the Visual C++ runtime and the Cygwin tools are not delivered this way yet.
 

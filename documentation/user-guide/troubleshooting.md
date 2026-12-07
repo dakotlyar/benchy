@@ -1,6 +1,6 @@
 # When something goes wrong
 
-This page lists messages people actually meet, what they mean and what to do. It ends with a list of things Benchy 0.19.0 is known not to do well, so you can tell a limitation from a mistake.
+This page lists messages people actually meet, what they mean and what to do. It ends with a list of things Benchy 0.19.1 is known not to do well, so you can tell a limitation from a mistake.
 
 ## Starting Benchy
 
@@ -10,7 +10,7 @@ The `benchy` launcher cannot find PHP. Install the command-line PHP package (`ph
 
 ### To run Benchy locally you must first change directories to benchy/
 
-If you see this from an installed `benchy`, the launcher is out of date: run `./install-sh` from the current Benchy folder to replace it, then check with `cd / && benchy version`, which should print `Benchy v0.19.0`. If you see the message when you start `./benchy` yourself, you are not in the Benchy folder.
+If you see this from an installed `benchy`, the launcher is out of date: run `./install-sh` from the current Benchy folder to replace it, then check with `cd / && benchy version`, which should print `Benchy v0.19.1`. If you see the message when you start `./benchy` yourself, you are not in the Benchy folder.
 
 ### ERROR: ... is not writable (from install-sh)
 
@@ -293,6 +293,10 @@ The button needs Benchy 0.16.4 with engine 0.14.2. On an older engine the page s
 
 You pressed **No** on Windows' own prompt while accepting a test or approving a run. Nothing was installed or run. Try again when you are ready; for a scheduled run, the Approval dialog offers it again.
 
+### ... has not been accepted on this computer
+
+You pressed **Run** on a test that runs as administrator or installs for all users, such as PassMark, and the run stopped with this message. That is how desktop client 0.18.0 and older behave; update Benchy (Windows: run the current installer, or **Settings**, **Updates**, **Update all**). Client 0.18.1 and newer open an **Accept a test on this computer** dialog instead; see [Running a test that needs administrator rights](finding-and-running-tests.md#running-a-test-that-needs-administrator-rights). If you pressed **Don't accept**, the Run page says "Not run: ... wasn't accepted on this computer." and nothing was changed.
+
 ### Busy with server job ...
 
 You pressed **Run** while a server job was using the machine. Benchy offers to cancel the server job; the tests that had finished are uploaded. Otherwise wait for it, and see [the run lock](good-to-know.md#one-run-at-a-time-the-run-lock).
@@ -300,6 +304,10 @@ You pressed **Run** while a server job was using the machine. Benchy offers to c
 ### Benchy was started in a way that may stop the server agent when Benchy closes. Start Benchy from the Start menu to avoid this.
 
 A Windows-only warning. The agent is meant to keep running when Benchy closes. If Benchy was itself started from inside something that keeps its programs together and does not let them leave (a terminal, a code editor or a scheduled task), the agent cannot leave either, and may stop when that program closes. Quit Benchy and start it from the Start menu.
+
+### A computer isn't offered the new client
+
+After your administrator updates the server, **Settings**, **Updates** on your computer may say nothing is newer, although you were told there is a new Benchy. The server only gets the new client once its administrator has pressed **Check GitHub** a second time, after the update. Ask them to open **Server settings**, **Server updates** and press it again (see [Upgrade](../admin-guide/new-server.md#upgrade)). Then reopen the Updates page on your computer, or press **Check for a newer engine**, and **Update all** offers the new version. A Linux desk on a client older than 0.18.0 is never offered the new client this way; see [Updates on Linux](settings.md#updates-on-linux). Until then you can always install the new version by hand from the release page.
 
 ### The agent never gets a job
 

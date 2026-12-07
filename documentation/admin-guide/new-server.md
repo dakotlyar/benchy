@@ -642,7 +642,7 @@ Wrong guesses are limited twice. One address is locked out after ten wrong codes
 
 #### Windows machines: the installer and a named server
 
-The Windows installer asks "Connect to a Benchy server (optional)" after it installs. It searches the network in the background, lists what it finds, and remembers the choice as a suggestion for the pairing form in Settings. Nothing is paired and no code is asked for. For unattended installs, `Benchy-Setup-0.18.0.exe /S /SERVER=https://server.example.com:39443` remembers that address; `/SERVER=auto` searches and remembers the server only when it finds exactly one; `/SERVER=none` remembers "don't connect". An address that is invalid or starts `http://` stops the install with exit code 2 before anything changes. See [Installing Benchy](../user-guide/install.md#installing-on-windows).
+The Windows installer asks "Connect to a Benchy server (optional)" after it installs. It searches the network in the background, lists what it finds, and remembers the choice as a suggestion for the pairing form in Settings. Nothing is paired and no code is asked for. For unattended installs, `Benchy-Setup-0.19.1.exe /S /SERVER=https://server.example.com:39443` remembers that address; `/SERVER=auto` searches and remembers the server only when it finds exactly one; `/SERVER=none` remembers "don't connect". An address that is invalid or starts `http://` stops the install with exit code 2 before anything changes. See [Installing Benchy](../user-guide/install.md#installing-on-windows).
 
 To name the server for every user of a computer, write two values under `HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Benchy`: `Server` (text, `https://host:port`) and `DisableDiscovery` (number, 1 stops Benchy searching the network, so only that server and an address a person types are used). `deploy/windows-installer/benchy-server-policy.example.reg` in the Benchy source is a commented example that you can import or push with Group Policy Preferences. The named server is listed first and marked as set by the administrator. It is still only a suggestion.
 
@@ -680,10 +680,11 @@ You need to be a server administrator (see [Who can change server-wide settings]
 3. Under the table, a line starting **Update to** and the new version asks you to enter your password to confirm. Type it. If machines are running tests right now, the page lists them and shows a box, **Update anyway; their results upload when the server is back.** Tick it only if that is acceptable, or come back when they are done.
 4. Press **Update server**. The server restarts and is unavailable for a few minutes. The page keeps trying and follows the update. Before it installs anything, the server's update service takes a copy of the database, and it puts the old version back by itself if the new one does not start. The server audit records who asked for the update.
 5. When the page comes back, look at the version at the top of the **Server updates** section, and at the **Server** row's health line.
+6. Press **Check GitHub** a second time. This step is easy to miss, and it matters. The server only fetches the engine, component and catalog bundles for the version it is running, so the first press, made before the update, fetched the bundles of the old release. Until you press the button again on the new version, paired computers are not offered the new desktop client and their **Update all** finds nothing new. The lines under the table should now say each bundle was imported or is already offered (see [Fetch the bundles from GitHub](catalog.md#fetch-the-bundles-from-github)).
 
-If you already have the update file, `benchy-server-update-0.19.0.zip` from the release page, you can press **Upload** instead of **Check GitHub**. If the upload is turned away as too large, use **Check GitHub**, or put the file on the server and import it from the command line:
+If you already have the update file, `benchy-server-update-0.19.1.zip` from the release page, you can press **Upload** instead of **Check GitHub**. If the upload is turned away as too large, use **Check GitHub**, or put the file on the server and import it from the command line:
 
-    sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-update-import benchy-server-update-0.19.0.zip
+    sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-update-import benchy-server-update-0.19.1.zip
 
 Then press **Update** on the page. From 0.19.0 on, the upload pages take files up to 130 MB.
 
@@ -699,6 +700,7 @@ Use this on a server that cannot reach GitHub, or when you prefer a shell.
        sudo apt install ./benchy_NEW_all.deb ./benchy-server_NEW_all.deb
 
 3. Run `cd / && benchy version` and the checks in [step 7](#7-check-that-it-works).
+4. Open **Server settings**, **Server updates** and press **Check GitHub**, as in step 6 of the web route. The server fetches bundles only for the version it runs now, so this is needed after every update, whichever route you took.
 
 If you are several releases behind, or you want to go back, see [Old versions](old-versions.md).
 
@@ -770,6 +772,7 @@ Every start writes a short block of settings, so you can see which file and port
 | Every log-in fails with `Too Many Failed Log-Ins`, even with the right password | The address has had ten failures within five minutes and is locked for up to five more. Wait, and see [Failed log-ins](#failed-log-ins), especially if a reverse proxy makes everyone share one address. |
 | A paired machine says the certificate is for a different name | The name or address in its pairing string is not one of the `--names`. Run the setup again with every name and address, including the new one (and any NAT or port-forward address on the host), and make a new pairing string while browsing by the right name. `server-https-status` shows what each name on the list is given. |
 | The machine's page says `Enrolled, waiting for the agent` for a long time | The machine paired, but its agent is not running or cannot reach the server on port 39443. Check on the machine. |
+| A computer isn't offered the new client after the server was updated: **Update all** on its Updates page finds nothing | The server fetches bundles only for the version it runs, so after an update the new release's bundles are not there until you ask. Open **Server settings**, **Server updates** and press **Check GitHub** again, then look at the lines for Components and Components (Linux). On the computer, press **Check for a newer engine** or reopen the Updates page. See step 6 of [From the web page](#from-the-web-page). |
 
 For messages on the machine's side (an expired code, a fingerprint that does not match) see [When something goes wrong](../user-guide/troubleshooting.md#pairing-and-the-tray).
 
