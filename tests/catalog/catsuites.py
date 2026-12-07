@@ -902,11 +902,11 @@ def desk(l1, lb):
     st, hdrs, out2 = desk_get(a)
     check('an unapproved system: 403 system_not_approved, and no suite in the body', st == 403 and sv.code_of(out2) == 'system_not_approved' and a_title not in out2.decode(), (st, out2[:100]))
     execsql("UPDATE phoromatic_systems SET State = 1 WHERE AccountID = '%s' AND SystemID = '%s'" % (A, a['sid']))
-    # K5: the token's account decides, never anything in the request
+    # the token's account decides, never anything in the request
     named = '/api/v2/suites?account=%s&AccountID=%s&tenant=%s&suite=%d' % (B, B, B, int(b_rows[0]['SuiteID']))
     heads = {'X-Account-ID': B, 'X-Account': B, 'X-Tenant': B, 'Cookie': 'account=%s' % B}
     st, hdrs, out2 = desk_get(a, named, heads)
-    check('K5: A\'s token with B named in the query string and in headers gets A\'s suites, byte for byte as without', st == 200 and out2 == out and b_title not in out2.decode(), (st, out2[:200]))
+    check('A\'s token with B named in the query string and in headers gets A\'s suites, byte for byte as without', st == 200 and out2 == out and b_title not in out2.decode(), (st, out2[:200]))
     st, hdrs, out3 = desk_get(b, '/api/v2/suites?account=%s&AccountID=%s' % (A, A), {'X-Account-ID': A, 'X-Tenant': A})
     bs = json.loads(out3)['suites']
     check('  B\'s token with A named gets B\'s suite only', st == 200 and [x['title'] for x in bs] == [b_title] and a_title not in out3.decode(), (st, out3[:200]))
@@ -916,10 +916,10 @@ def desk(l1, lb):
     capped = desk_suites(b)
     check('at most 200 suites are sent, the lowest ids first', len(capped) == 200 and [x['id'] for x in capped] == sorted(x['id'] for x in capped) and capped[0]['title'] == b_title and capped[-1]['id'] == 1000 + 199, (len(capped), [x['id'] for x in capped][:3]))
     execsql("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID >= 1000" % B)
-    # K8: the id of a deleted suite is not given to the next one
+    # the id of a deleted suite is not given to the next one
     save_post(l1, 'Desk reuse one', [('benchy/lz4', '1.0.0', {})])
     first = int(suite_row('Desk reuse one')['SuiteID'])
-    check('K8: the new suite is the newest of the account', first == max(int(r['SuiteID']) for r in suites()), first)
+    check('ids: the new suite is the newest of the account', first == max(int(r['SuiteID']) for r in suites()), first)
     out2 = flat(post_form(l1, '/?local_suites/delete-native/%d' % first, {}))
     check('  it is deleted', suite_row('Desk reuse one') is None and first not in [x['id'] for x in desk_suites(a)], out2[-200:])
     save_post(l1, 'Desk reuse two', [('benchy/lz4', '1.0.0', {})])
