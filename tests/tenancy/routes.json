@@ -563,6 +563,10 @@
   "/api/v2/results": {
    "note": "POST only. Bearer token of an approved system in an active account; one run a person ran at the machine, filed under that system and no other (local result upload, LU-S1). The account's own switch and an hourly cap apply",
    "who": "agent token"
+  },
+  "/api/v2/suites": {
+   "note": "GET only. Bearer token of an approved system; the suites of the token's own account, at most 200, with the members and a confirmed flag, and nothing that names a person or an audit row (account suites)",
+   "who": "agent token"
   }
  }
 }

@@ -352,7 +352,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Words the agent sets for what it can do. `catalog_v1` (signed catalog, E4.3); from engine 0.7.0 `elevation_unattended` and `elevation_desktop` (the machine can run administrator tests with no one at it, or with a person's approval at the desk). Anything else is ignored."
+          "description": "Words the agent sets for what it can do. `catalog_v1` (signed catalog, E4.3); from engine 0.7.0 `elevation_unattended` and `elevation_desktop` (the machine can run administrator tests with no one at it, or with a person's approval at the desk). From engine 0.17.0 `account_suites_v1` (the engine can fetch the account's built suites with GET /api/v2/suites). Anything else is ignored."
         },
         "commands": {
           "type": "array",
@@ -1216,6 +1216,83 @@
         }
       },
       "description": "Local change (named catalogs, NC3; from benchy-engine spec/protocol-v2 at branch ek2). The reply of GET /api/v2/catalog (catalog-index.md 11.1, NC1): the catalogs the caller's tenant may have, in the order public, private, then by name, with no capability filter. `catalog` sits at the top level beside `api` and `server`, as in hello_response, and is absent when the tenant has none. A server older than the route answers 404."
+    },
+    "suites_response": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/reply"
+        }
+      ],
+      "required": [
+        "suites"
+      ],
+      "properties": {
+        "suites": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "revision",
+              "title",
+              "description",
+              "confirmed",
+              "members"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The suite's number in this account. A number is never given to a second suite, even after the first is deleted."
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Starts at 1 and goes up by one with every saved change."
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "description": "Empty when the suite has none."
+              },
+              "confirmed": {
+                "type": "boolean",
+                "description": "True only when an account administrator confirmed this revision and nothing in the suite needs administrator rights that the confirmation doesn't cover (a member that wasn't an administrator test then, and is now, makes it false)."
+              },
+              "members": {
+                "type": "array",
+                "maxItems": 50,
+                "description": "In the order the suite was built.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "version",
+                    "options"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "$ref": "#/$defs/nstring",
+                      "description": "null means not pinned: the newest version the desk's catalog has."
+                    },
+                    "options": {
+                      "$ref": "#/$defs/options",
+                      "description": "Always an object; empty when the member has none."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "Local change (account suites, the server release after 0.19.1). The reply of GET /api/v2/suites: the suites an administrator built on the server for the token's own account, at most 200, by id; `suites` is empty when there are none. Titles, descriptions and option values are stored text and are not to be trusted. No names, dates or ids of audit rows, and nothing says whether a test needs administrator rights: the desk works that out from its own signed catalog. A server older than the route answers 404."
     },
     "server_info": {
       "allOf": [

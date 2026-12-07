@@ -1,0 +1,27 @@
+{
+  "api": 2,
+  "server": "0.20.0",
+  "suites": [
+    {
+      "id": 5,
+      "revision": 3,
+      "title": "Office laptop check",
+      "description": "CPU, disk and PassMark",
+      "confirmed": true,
+      "members": [
+        {
+          "ref": "benchy/passmark-pt",
+          "version": "1.2.0",
+          "options": {
+            "suite": "cpu"
+          }
+        },
+        {
+          "ref": "benchy/compress-7zip",
+          "version": null,
+          "options": {}
+        }
+      ]
+    }
+  ]
+}

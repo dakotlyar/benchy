@@ -21,3 +21,5 @@ local-def (named catalogs, the release after 0.14.0, NC3; from benchy-engine spe
 local-def: v2.schema.json $defs.catalog_list_response
 local-prop (named catalogs, NC3): v2.schema.json $defs.hello_response.properties.catalog.properties.tiers.items.properties.title, and tier as a catalog-name pattern instead of the public/private enum. tests/protocol-v2/test_pin.py checks them.
 local-prop: v2.schema.json $defs.hello_response.properties.catalog.properties.tiers.items.properties.title
+local-def (account suites, the server release after 0.19.1; not from the engine repository, which will carry it with engine 0.17.0): v2.schema.json $defs.suites_response, examples/suites_response.json, the GET /api/v2/suites row of README.md, and the capability word account_suites_v1 named in the description of $defs.engine.properties.capabilities. tests/protocol-v2/test_pin.py checks them.
+local-def: v2.schema.json $defs.suites_response

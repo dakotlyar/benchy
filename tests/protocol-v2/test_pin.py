@@ -49,7 +49,7 @@ class TestPin(unittest.TestCase):
             self.assertTrue(walk(doc, path).get('description', '').startswith('Local change'), path)
 
     def test_the_local_definition_for_server_discovery_is_in_the_schema(self):
-        self.assertEqual(re.findall(r'^local-def: (\S+) (\S+)$', pin(), re.M), [('v2.schema.json', '$defs.server_info'), ('v2.schema.json', '$defs.local_result_response'), ('v2.schema.json', '$defs.catalog_list_response')])
+        self.assertEqual(re.findall(r'^local-def: (\S+) (\S+)$', pin(), re.M), [('v2.schema.json', '$defs.server_info'), ('v2.schema.json', '$defs.local_result_response'), ('v2.schema.json', '$defs.catalog_list_response'), ('v2.schema.json', '$defs.suites_response')])
         node = walk(schema(), '$defs.server_info')
         self.assertTrue(node['description'].startswith('Local change'))
         self.assertEqual(sorted(node['required']), ['join_codes', 'name', 'product', 'protocol', 'tls', 'version'])
@@ -95,13 +95,24 @@ class TestPin(unittest.TestCase):
         self.assertEqual(item['properties']['title']['maxLength'], 40)
         self.assertNotIn('title', item['required'])
 
+    def test_the_account_suites_definition_is_in_the_schema(self):
+        node = walk(schema(), '$defs.suites_response')
+        self.assertTrue(node['description'].startswith('Local change'))
+        self.assertEqual(node['required'], ['suites'])
+        self.assertEqual(node['properties']['suites']['maxItems'], 200)
+        suite = node['properties']['suites']['items']
+        self.assertEqual(sorted(suite['required']), ['confirmed', 'description', 'id', 'members', 'revision', 'title'])
+        self.assertEqual(suite['properties']['members']['maxItems'], 50)
+        self.assertEqual(sorted(suite['properties']['members']['items']['required']), ['options', 'ref', 'version'])
+        self.assertNotIn('elevated', suite['properties'])
+
     def test_the_local_fields_are_the_amendment_rows_and_no_others(self):
         local = {tuple(re.sub(r'^\$defs\.|\.properties', '', p).rsplit('.', 1)) for _, p in re.findall(r'^local-field: (\S+) (\S+)$', pin(), re.M)}
         self.assertEqual({('hello_request.engine' if a == 'engine' else a, b) for a, b in local}, AMENDMENT_ROWS)
 
     def test_the_capability_words_are_named_in_pin_and_in_the_schema(self):
         description = schema()['$defs']['engine']['properties']['capabilities']['description']
-        for word in CAPABILITY_WORDS + ('catalog_v1',):
+        for word in CAPABILITY_WORDS + ('catalog_v1', 'account_suites_v1'):
             self.assertIn(word, description)
         for word in CAPABILITY_WORDS:
             self.assertIn(word, pin())
