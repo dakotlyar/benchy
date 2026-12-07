@@ -200,12 +200,21 @@ class phoromatic_build_suite implements pts_webui_interface
 				$only = isset($_POST['ns_member']) && is_string($_POST['ns_member']) && ctype_digit($_POST['ns_member']) ? (int)$_POST['ns_member'] : null;
 				$update_id = isset($_POST['ns_id']) && is_string($_POST['ns_id']) && ctype_digit($_POST['ns_id']) && strlen($_POST['ns_id']) <= 9 ? (int)$_POST['ns_id'] : 0;
 				$confirm = isset($_POST['ns_confirm']) && is_string($_POST['ns_confirm']) && ctype_digit($_POST['ns_confirm']) && strlen($_POST['ns_confirm']) <= 9 ? (int)$_POST['ns_confirm'] : null;
-				list($e, $moved, $refused, $check) = phoromatic_native_suites::update($account_id, $update_id, $only, phoromatic_native_admin::actor_of(), $confirm);
+				$switch = isset($_POST['ns_switch']) && $_POST['ns_switch'] === '1' && $only !== null;
+				list($e, $moved, $refused, $check) = phoromatic_native_suites::update($account_id, $update_id, $only, phoromatic_native_admin::actor_of(), $confirm, $switch);
 				if($check !== null)
 				{
 					// a move of an administrator test: nothing was changed; the final check comes first
-					$final = array('kind' => 'update', 'check' => $check, 'id' => $update_id, 'only' => $only, 'refused' => $refused);
+					$final = array('kind' => 'update', 'check' => $check, 'id' => $update_id, 'only' => $only, 'refused' => $refused, 'switch' => $switch, 'back' => isset($_POST['ns_back']) && is_string($_POST['ns_back']) ? $_POST['ns_back'] : '');
 					$e = null;
+				}
+				else if($switch)
+				{
+					// the Switch to button: post/redirect/get, back to the page it was pressed on
+					phoromatic_ui::flash($e === null && $moved > 0 ? 'ok' : 'error', $e !== null ? $e : ($moved > 0 ? 'Switched to the newest version of that series.' : 'Nothing was changed.' . (empty($refused) ? '' : ' ' . implode('; ', $refused) . '.')));
+					$back = isset($_POST['ns_back']) && is_string($_POST['ns_back']) ? $_POST['ns_back'] : '';
+					header('Location: ' . (preg_match('/^sched:([0-9]{1,9})\z/', $back, $bm) === 1 ? '?schedules/' . (int)$bm[1] : ($back === 'list' ? '?local_suites#native-' . $update_id : '?build_suite/native/' . $update_id)));
+					return;
 				}
 				$native_error = $e;
 				$native_message = $e === null ? ($moved > 0 ? 'Moved ' . $moved . ' test' . ($moved == 1 ? '' : 's') . ' to the newest version.' : 'Nothing could be moved.') : null;
@@ -385,7 +394,7 @@ class phoromatic_build_suite implements pts_webui_interface
 				$st = phoromatic_native_suites::pin_state($account_id, $offer, $m);
 				if(in_array($st['state'], array('superseded', 'withdrawn', 'dropped'), true))
 				{
-					$data['updates'][] = array('pos' => $i, 'state' => $st['state'], 'newest' => $st['newest'], 'why' => $st['why'] === null ? null : phoromatic_catalog_sched::clean($st['why']), 'ref' => $m['Ref'], 'version' => $m['Version']);
+					$data['updates'][] = array('pos' => $i, 'state' => $st['state'], 'newest' => $st['newest'], 'switch' => $st['state'] === 'withdrawn' ? phoromatic_catalog_sched::switch_target($account_id, $m['Ref'], $m['Version']) : null, 'older' => $st['state'] === 'withdrawn' && ($sw = phoromatic_catalog_sched::switch_target($account_id, $m['Ref'], $m['Version'])) !== null && phoromatic_catalog_sched::compare($sw, $m['Version']) < 0, 'locked' => $st['state'] === 'withdrawn' && phoromatic_catalog_sched::is_admin_ref($account_id, $m['Ref']) && !phoromatic_catalog_sched::level_one(), 'why' => $st['why'] === null ? null : phoromatic_catalog_sched::clean($st['why']), 'ref' => $m['Ref'], 'version' => $m['Version']);
 				}
 			}
 			$data['draft'] = array('id' => (int)$native_suite['SuiteID'], 'title' => $native_suite['Title'], 'description' => (string)$native_suite['Description'], 'members' => $members);
@@ -456,7 +465,8 @@ class phoromatic_build_suite implements pts_webui_interface
 		$html .= '<form method="post" action="' . $h($_SERVER['REQUEST_URI']) . '" id="fc-form">' . write_token_in_form();
 		if($final['kind'] === 'update')
 		{
-			$html .= '<input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' . ($final['only'] !== null ? '<input type="hidden" name="ns_member" value="' . (int)$final['only'] . '" />' : '');
+			$html .= '<input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' . ($final['only'] !== null ? '<input type="hidden" name="ns_member" value="' . (int)$final['only'] . '" />' : '') .
+				(!empty($final['switch']) ? '<input type="hidden" name="ns_switch" value="1" /><input type="hidden" name="ns_back" value="' . $h($final['back']) . '" />' : '');
 			if(!empty($final['refused']))
 			{
 				$html .= '<p class="bx-muted-line">These stay where they are: ' . $h(implode('; ', $final['refused'])) . '</p>';
@@ -829,6 +839,9 @@ class phoromatic_build_suite implements pts_webui_interface
         any++;
         parts.push('<form method="post" action="' + esc(D.action) + '" class="bs-upd"><input type="hidden" name="token_submit" value="' + esc(D.updateToken) + '" /><input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' + S.id + '" /><input type="hidden" name="ns_member" value="' + u.pos + '" />' +
           esc(title) + " " + esc(u.version) + ": " + esc(u.newest) + ' is available. <input type="submit" class="bs-btn" value="Update to ' + esc(u.newest) + '" /></form>');
+      } else if (u.state === "withdrawn" && u.switch) {
+        parts.push('<form method="post" action="' + esc(D.action) + '" class="bs-upd"><input type="hidden" name="token_submit" value="' + esc(D.updateToken) + '" /><input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_switch" value="1" /><input type="hidden" name="ns_id" value="' + S.id + '" /><input type="hidden" name="ns_member" value="' + u.pos + '" />' +
+          '<span class="bs-m-err">' + esc(title) + " " + esc(u.version) + " was withdrawn" + (u.why ? ": " + esc(u.why) : "") + '.</span> <input type="submit" class="bs-btn" value="Switch to ' + esc(u.switch) + (u.older ? " (older)" : "") + '"' + (u.locked ? " disabled" : "") + ' /></form>');
       } else parts.push("<p class=\"bs-m-err\">" + esc(title) + " " + esc(u.version) + (u.state === "withdrawn" ? " was withdrawn" + (u.why ? ": " + esc(u.why) : "") : " is no longer in this server's catalog") + ". Pick another version.</p>");
     });
     if (any > 1) parts.push('<form method="post" action="' + esc(D.action) + '"><input type="hidden" name="token_submit" value="' + esc(D.updateToken) + '" /><input type="hidden" name="native_suite_update" value="1" /><input type="hidden" name="ns_id" value="' + S.id + '" /><input type="submit" class="bs-btn bs-ghost" value="Update all" /></form>');

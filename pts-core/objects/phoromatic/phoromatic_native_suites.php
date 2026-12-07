@@ -146,7 +146,7 @@ class phoromatic_native_suites
 				{
 					$id = $e['ID'];
 					$held[$id] = true;
-					if(!phoromatic_catalog_sched::valid_version($e['Version']) || phoromatic_catalog_sched::withdrawn($id, $e['Version']) !== null)
+					if(!phoromatic_catalog_sched::valid_version($e['Version']) || phoromatic_catalog_sched::withdrawn($account_id, $id, $e['Version'], $tiers) !== null)
 					{
 						continue;
 					}
@@ -637,7 +637,7 @@ class phoromatic_native_suites
 			$tests = array_values(array_unique(array_merge($from, $to)));
 			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
 		}
-		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1]));
+		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array())));
 		if($ok && $state === 'confirm')
 		{
 			// the five columns and the audit row, in this transaction: what was shown on the final check is what is stored
@@ -922,7 +922,7 @@ class phoromatic_native_suites
 	// The state of a member's pin: array(state ('ok', 'superseded', 'withdrawn', 'dropped', 'unpinned', 'other'), newest, why). 'superseded' when a newer version is in the offer.
 	public static function pin_state($account_id, $offer, $r)
 	{
-		if($r['Version'] !== null && ($why = phoromatic_catalog_sched::withdrawn($r['Ref'], $r['Version'])) !== null)
+		if($r['Version'] !== null && ($why = phoromatic_catalog_sched::withdrawn($account_id, $r['Ref'], $r['Version'])) !== null)
 		{
 			return array('state' => 'withdrawn', 'newest' => isset($offer['catalog'][$r['Ref']]) ? $offer['catalog'][$r['Ref']]['order'][0] : null, 'why' => $why);
 		}
@@ -944,7 +944,10 @@ class phoromatic_native_suites
 	// Moves members of a saved suite to the newest version of their tests (section 6, CS3): $only is a position (one member) or null (every member that can move). array(error or null, moved, refused (list of text), final check or null).
 	// $confirm is the revision confirmed on the final check, as save() takes it. A move of an administrator test (or of any test of a suite not confirmed at its current revision) comes back with the final check to show and changes nothing.
 	// A member whose options the new manifest doesn't offer, or that would leave the suite without a platform, stays where it is and is listed.
-	public static function update($account_id, $suite_id, $only, $actor, $confirm = null)
+	// $switch (the Switch to button of one member, $only given): a member pinned to a withdrawn version moves to the newest version of its own major series. Update and Update all never move a withdrawn one.
+	// What asked for the save in the audit record (the Switch to button), set around one call of update()
+	protected static $audit_via = null;
+	public static function update($account_id, $suite_id, $only, $actor, $confirm = null, $switch = false)
 	{
 		$s = self::get($account_id, (int)$suite_id);
 		if($s === null)
@@ -966,7 +969,24 @@ class phoromatic_native_suites
 				continue;
 			}
 			$st = self::pin_state($account_id, $offer, $s['members'][$i]);
-			if($m['version'] === null || $st['state'] !== 'superseded' || $st['newest'] === null)
+			if($m['version'] === null || $st['newest'] === null)
+			{
+				continue;
+			}
+			if($st['state'] === 'withdrawn')
+			{
+				$target = phoromatic_catalog_sched::switch_target($account_id, $m['ref'], $m['version']);
+				if($target !== null && !$switch)
+				{
+					continue;   // it has a Switch to button; Update and Update all leave it alone
+				}
+				if(!$switch || $only === null || $target !== $st['newest'])
+				{
+					$refused[] = self::title_of($offer, $m['ref']) . ' ' . $m['version'] . ' stays where it is because there is no newer version in the same series; pick another version yourself';
+					continue;
+				}
+			}
+			else if($st['state'] !== 'superseded')
 			{
 				continue;
 			}
@@ -1017,7 +1037,9 @@ class phoromatic_native_suites
 			$posted[] = $m;
 		}
 		$needs = false;
+		self::$audit_via = $switch ? 'withdrawn_switch' : null;
 		$e = self::save($account_id, (int)$suite_id, $s['Title'], (string)$s['Description'], $posted, $actor, $new_id, $confirm, $needs);
+		self::$audit_via = null;
 		// the fourth value is the final check to show when only the confirmation was missing (see final_check)
 		return array($e, $e === null ? $moved : 0, $refused, $needs ? self::final_check($account_id, (int)$suite_id, $s['Title'], (string)$s['Description'], $posted) : null);
 	}

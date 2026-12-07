@@ -98,6 +98,16 @@ class phoromatic_local_suites implements pts_webui_interface
 		if(phoromatic_native_suites::ready())
 		{
 			$offer = phoromatic_native_suites::offer($_SESSION['AccountID']);
+			$pinned = phoromatic_catalog::ready() ? phoromatic_catalog_sched::withdrawn_pins($_SESSION['AccountID']) : array('suites' => array());
+			if(!PHOROMATIC_USER_IS_VIEWER && !empty($pinned['suites']))
+			{
+				$names = array();
+				foreach($pinned['suites'] as $sid => $w)
+				{
+					$names[] = '<a href="#native-' . (int)$sid . '">' . $h($w['title']) . '</a>';
+				}
+				$notes .= phoromatic_ui::message('warn', '<strong>' . count($names) . (count($names) == 1 ? ' suite uses' : ' suites use') . ' a withdrawn test version:</strong> ' . implode(', ', $names) . '.', '', null, false);
+			}
 			foreach(phoromatic_native_suites::all($_SESSION['AccountID']) as $ns)
 			{
 				$suite_count++;
@@ -121,12 +131,16 @@ class phoromatic_local_suites implements pts_webui_interface
 					$cards .= '<div class="bx-actions bx-suite__actions"><a class="bx-btn" href="?build_suite/native/' . (int)$ns['SuiteID'] . '">Edit Suite</a>' . '<a class="bx-btn bx-btn--danger" href="?local_suites/delete-native/' . (int)$ns['SuiteID'] . '/confirm">Delete Suite</a>' . '</div>';
 				}
 				$cards .= '<details class="bx-suite__tests"><summary>Tests in this suite <span class="bx-count">' . count($members) . '</span></summary><div class="bx-suite__list">';
-				foreach($members as $m)
+				foreach($members as $at => $m)
 				{
 					$labels = phoromatic_catalog::ready() ? phoromatic_catalog_sched::labels($_SESSION['AccountID'], $m['Ref'], $m['Version']) : array('known' => false);
 					$opts = phoromatic_native_suites::options_text($offer, $m['Ref'], $m['Version'], $m['OptionsJSON']);
 					$cards .= '<h3>' . $h(phoromatic_native_suites::title_of($offer, $m['Ref'])) . ' [' . $h($m['Ref']) . ']</h3><p class="bx-muted">' . ($m['Version'] !== null ? 'Pinned to ' . $h($m['Version']) : 'Not pinned') .
 						($labels['known'] ? ' - ' . $h($labels['tier']) : '') . ($opts !== '' ? ' - ' . $h($opts) : '') . '</p>';
+					if($m['Version'] !== null && phoromatic_catalog::ready() && ($why = phoromatic_catalog_sched::withdrawn($_SESSION['AccountID'], $m['Ref'], $m['Version'])) !== null)
+					{
+						$cards .= '<p style="color: var(--ph-bad);">' . $h($m['Ref'] . ' ' . $m['Version']) . ' was withdrawn: ' . $h($why) . '. Pick another version.' . (PHOROMATIC_USER_IS_VIEWER ? '' : phoromatic_native_admin::switch_member_form($_SESSION['AccountID'], (int)$ns['SuiteID'], $at, $m['Ref'], $m['Version'], 'list')) . '</p>';
+					}
 				}
 				$cards .= '</div></details></section>';
 			}
