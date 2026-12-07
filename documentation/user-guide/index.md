@@ -24,7 +24,7 @@ A few words you will meet:
 
 1. [Installing Benchy](install.md): Linux (the Debian package first), Windows, what a work PC will ask you to approve, and how to check it worked.
 2. [Your first benchmark](first-benchmark.md): one test from start to finish, with what you will see on screen, on Linux and on Windows.
-3. [Finding and running tests](finding-and-running-tests.md): searching the catalogue, running several tests, running without questions.
+3. [Finding and running tests](finding-and-running-tests.md): searching the catalog, running several tests, running without questions.
 4. [Reading and comparing results](results.md): looking at a result, comparing runs, exporting.
 5. [Pair this machine and let it take scheduled work](pair-this-machine.md): finding your server, pairing with a join code, the tray icon, approving scheduled tests that need administrator rights, running them unattended, sending your own results, start at login, quitting, and forgetting the server before you retire a machine.
 6. [The Settings window, and fixing "paired twice"](settings.md): the client's Settings pages, the alert band that asks for approval, and the repair for a computer paired twice.

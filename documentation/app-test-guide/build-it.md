@@ -244,7 +244,7 @@ and in the `finally` block, which runs however the trial ended, it quits the app
 
 ## Edit 6: baselines.toml
 
-`baselines.toml` lists the time a reference machine took for each scored task. The score of a task is its baseline divided by the measured time, times 1000. So at first you put a placeholder, 1.0 second, for every task, and replace each with the median of a measured run once you have one. The file also records where the numbers came from, which matters later:
+`baselines.toml` lists the time a reference machine took for each scored task. The score of a task is its baseline divided by the measured time, times 1000. So at first you put a placeholder, 1.0 second, for every task, and replace each with the median of a measured run once you have one. The file also records where the numbers came from, which matters later. This is the file of version 1.0.0; version 2.0.0 in the catalog has baselines from a machine with a GPU:
 
 ```toml
 reference = "PROVISIONAL, CPU path only: medians of 3 trials after 1 warm-up on the build VM (a virtual machine on a 13th Gen i7-13700K, no GPU, so PhotoCraft drew with the CPU compositor on Windows' WARP software adapter, 1920x1080, Defender on), Benchy 0.16.2, PhotoCraft 0.23.1. Scores from a machine that drew on a GPU are not comparable to these until real-GPU baselines replace them, before this test leaves private/."

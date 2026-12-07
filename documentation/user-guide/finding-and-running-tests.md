@@ -1,8 +1,8 @@
 # Finding and running tests
 
-Benchy's catalogue holds several hundred tests, and a number of ready-made suites that group them. This page shows how to find the ones you care about, how to run several at once, and how to run without being asked questions, which is how you would script a regular run.
+Benchy's catalog holds several hundred tests, and a number of ready-made suites that group them. This page shows how to find the ones you care about, how to run several at once, and how to run without being asked questions, which is how you would script a regular run.
 
-## Browsing the catalogue
+## Browsing the catalog
 
 | To see | Run |
 |---|---|

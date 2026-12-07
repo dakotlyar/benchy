@@ -83,7 +83,7 @@ Check that Benchy is there. Run this as yourself, not as root and not with `sudo
 
     cd / && benchy version
 
-Expected, after a few lines about building its test catalogue the first time:
+Expected, after a few lines about building its test catalog the first time:
 
     Benchy v0.19.1
 
@@ -686,7 +686,7 @@ If you already have the update file, `benchy-server-update-0.19.1.zip` from the 
 
     sudo -u phoromatic env HOME=/var/lib/phoromatic benchy server-update-import benchy-server-update-0.19.1.zip
 
-Then press **Update** on the page. From 0.19.0 on, the upload pages take files up to 130 MB.
+Then press **Update server** on the page. From 0.19.0 on, the upload pages take files up to 130 MB.
 
 The page also says if the version that is running now is not held, so that there is nothing to go back to if the update fails. In that case press **Check GitHub** first, or upload the update file of the running version.
 

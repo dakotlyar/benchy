@@ -93,7 +93,7 @@ These are the numbers in the finished `baselines.toml`. With them in place, a ru
 
 Two warnings go with this step.
 
-First, a baseline is only as good as the machine it came from. The PhotoCraft baselines are marked provisional in the `reference` line of the file, because they came from a virtual machine with no graphics card, where PhotoCraft draws with a software renderer. Scores from a machine that draws on a GPU are not comparable to them. Real-GPU baselines have to replace these before the test leaves the private folder.
+First, a baseline is only as good as the machine it came from. The PhotoCraft baselines are marked provisional in the `reference` line of the file, because they came from a virtual machine with no graphics card, where PhotoCraft draws with a software renderer. Scores from a machine that draws on a GPU are not comparable to them. Version 2.0.0 of the test, in the catalog, replaced them with baselines from a machine with a GPU.
 
 Second, changing a baseline later changes what every score means. Adding or dropping a task does too. That is a new major version of the test, not an edit.
 

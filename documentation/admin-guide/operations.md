@@ -4,7 +4,7 @@ This page is for the person who looks after a Phoromatic server once it is runni
 
 ## Is the server well?
 
-Log in as a server administrator. The **Server** row at the top of every page ends with one line of health: the Benchy version, the engine the server hands out (or "no engine served"), whether HTTPS is on, and a coloured dot. Green means nothing is wrong. If the line says **storage problem**, the folder that holds the data cannot be written (usually a full or read-only disk); see below. If it says **engine store damaged**, open **Test catalog** and import the engine bundle again, as described in [The signed test catalog](catalog.md#engine-updates-from-the-server).
+Log in as a server administrator. The **Server** row at the top of every page ends with one line of health: the Benchy version, the engine the server hands out (or "no engine served"), whether HTTPS is on, and a colored dot. Green means nothing is wrong. If the line says **storage problem**, the folder that holds the data cannot be written (usually a full or read-only disk); see below. If it says **engine store damaged**, open **Test catalog** and import the engine bundle again, as described in [The signed test catalog](catalog.md#engine-updates-from-the-server).
 
 For more detail, open **Server audit** in the same row (every change to accounts, users and settings, newest first) and, on the server, read the log:
 
