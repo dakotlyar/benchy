@@ -941,9 +941,47 @@ def desk(l1, lb):
     check('  the same when B becomes an administrator test, and the revision has not moved', flags() == [True, False] and pick()['revision'] == 1, pick())
     hello(a)
     check('  the same when B\'s report goes back to ordinary', flags() == [True, False], pick())
+    # A is an administrator test only because a system reports it: report it as ordinary and A stays confirmed (the snapshot decides, not the report)
+    tests = json.loads(json.dumps(a['tests']))
+    for t in tests:
+        if t['test']['ref'] == 'benchy/rootish':
+            t.pop('admin', None)
+    hello(a, tests=tests)
+    check('  the same when the system reports A as an ordinary test (it was an administrator test only through a report)', flags() == [True, False] and pick()['revision'] == 1, pick())
+    hello(a)
+    check('  and A is still true when the report is back', flags() == [True, False], pick())
+    # the catalog half: PassMark is an administrator test through the catalog; withdraw the grant after confirming and it stays true
+    pt = 'Desk confirmed catalog'
+    pmembers = [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': 'nT'})]
+    html = save_post(l1, pt, pmembers, confirm=0)
+    check('  setup: the suite with PassMark saves, confirmed', suite_row(pt) is not None, (refusal(html), flat(html)[:300]))
+    pid = int(suite_row(pt)['SuiteID'])
+    ppick = lambda: [x for x in desk_suites(a) if x['id'] == pid][0]
+    pflags = lambda: [m['confirmed'] for m in ppick()['members']]
+    check('  a catalog administrator test (PassMark) is true after its confirmation and the ordinary member is false', pflags() == [True, False], ppick())
     execsql("DELETE FROM phoromatic_catalog_grants WHERE AccountID='%s'" % A)
-    check('  the same when the account\'s catalog grant is withdrawn', flags() == [True, False], pick())
+    check('  the same when the account\'s catalog grant is withdrawn', pflags() == [True, False] and flags() == [True, False], (ppick(), pick()))
     tn.grant_catalog(A)
+    check('  and the same when the grant is back', pflags() == [True, False], ppick())
+    # the match is on ref, version and options of the stored snapshot: change one of each in ConfirmedJSON and the member is false, restore it and it is true
+    good = suite_row(pt)['ConfirmedJSON']
+
+    def set_snap(text):
+        execsql("UPDATE phoromatic_native_suites SET ConfirmedJSON = '%s' WHERE AccountID='%s' AND SuiteID=%d" % (text.replace("'", "''"), A, pid))
+
+    def altered(**kw):
+        snap = json.loads(good)
+        for m in snap:
+            if m['ref'] == 'benchy/passm':
+                m.update(kw)
+        return json.dumps(snap)
+    set_snap(altered(options={'level': '1'}))
+    check('  an option that differs in the snapshot: false for that member', pflags() == [False, False], ppick())
+    set_snap(altered(version='9.9.9'))
+    check('  a version that differs in the snapshot: false for that member', pflags() == [False, False], ppick())
+    set_snap(good)
+    check('  restored, it is true again', pflags() == [True, False], ppick())
+    post_form(l1, '/?local_suites/delete-native/%d' % pid, {})
     # a snapshot that has no entry for a member, or that can't be read, gives false for it
     execsql("UPDATE phoromatic_native_suites SET ConfirmedJSON = 'not json' WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
     check('  false for every member when the stored snapshot can\'t be read', flags() == [False, False], pick())
@@ -952,11 +990,12 @@ def desk(l1, lb):
     # the other test: the confirmation is not for this revision
     html = save_post(l1, ct, members, confirm=0, suite_id=cid, page='/?build_suite/native/%d' % cid)
     check('  an unchanged resave with no snapshot asks for the final check, and writes nothing', final_page(html) and int(suite_row(ct)['Revision']) == 1 and flags() == [False, False], (refusal(html), suite_row(ct)))
+    n_before = len(audit('native_suite_elevation_confirmed'))
     html = save_post(l1, ct, members, confirm=1, suite_id=cid, page='/?build_suite/native/%d' % cid)
     row = suite_row(ct)
     n_conf = len(audit('native_suite_elevation_confirmed'))
-    check('  confirmed with nothing else changed it stores a fresh snapshot at the same revision (no new revision), writes the audit row, and A is true again', saved(html) and int(row['Revision']) == 1 and int(row['ConfirmedRevision']) == 1 and row['ConfirmedJSON'] and flags() == [True, False]
-          and int(row['ConfirmAuditID']) == int(audit('native_suite_elevation_confirmed')[-1]['AuditID']), (refusal(html), row))
+    check('  confirmed with nothing else changed it stores a fresh snapshot at the same revision (no new revision), writes exactly one audit row, and A is true again', saved(html) and int(row['Revision']) == 1 and int(row['ConfirmedRevision']) == 1 and row['ConfirmedJSON'] and flags() == [True, False]
+          and n_conf == n_before + 1 and int(row['ConfirmAuditID']) == int(audit('native_suite_elevation_confirmed')[-1]['AuditID']), (refusal(html), row, n_before, n_conf))
     html = save_post(l1, ct, members, suite_id=cid, page='/?build_suite/native/%d' % cid)
     check('  and an unchanged resave that needs no confirmation still says nothing changed', 'Nothing changed' in (refusal(html) or flat(html)) and len(audit('native_suite_elevation_confirmed')) == n_conf, refusal(html))
     execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision = NULL WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
