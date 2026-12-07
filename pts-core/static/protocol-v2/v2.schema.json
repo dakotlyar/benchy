@@ -1237,7 +1237,6 @@
               "revision",
               "title",
               "description",
-              "confirmed",
               "members"
             ],
             "properties": {
@@ -1258,10 +1257,6 @@
                 "type": "string",
                 "description": "Empty when the suite has none."
               },
-              "confirmed": {
-                "type": "boolean",
-                "description": "True only when an account administrator confirmed this revision and nothing in the suite needs administrator rights that the confirmation doesn't cover (a member that wasn't an administrator test then, and is now, makes it false)."
-              },
               "members": {
                 "type": "array",
                 "maxItems": 50,
@@ -1271,7 +1266,8 @@
                   "required": [
                     "ref",
                     "version",
-                    "options"
+                    "options",
+                    "confirmed"
                   ],
                   "properties": {
                     "ref": {
@@ -1284,6 +1280,10 @@
                     "options": {
                       "$ref": "#/$defs/options",
                       "description": "Always an object; empty when the member has none."
+                    },
+                    "confirmed": {
+                      "type": "boolean",
+                      "description": "An account administrator confirmed this member, at this version (or unpinned) and with these options, as a test that needs administrator rights. It doesn't say which kind of rights, and it doesn't say whether the test needs them now: the desk reads that from its own signed catalog and asks for its own acceptance."
                     }
                   }
                 }
@@ -1292,7 +1292,7 @@
           }
         }
       },
-      "description": "Local change (account suites, the server release after 0.19.1). The reply of GET /api/v2/suites: the suites an administrator built on the server for the token's own account, at most 200, by id; `suites` is empty when there are none. Titles, descriptions and option values are stored text and are not to be trusted. No names, dates or ids of audit rows, and nothing says whether a test needs administrator rights: the desk works that out from its own signed catalog. A server older than the route answers 404."
+      "description": "Local change (account suites, the server release after 0.19.1). The reply of GET /api/v2/suites: the suites an administrator built on the server for the token's own account, at most 200, by id; `suites` is empty when there are none. Titles, descriptions and option values are stored text and are not to be trusted. No names, dates or ids of audit rows, and nothing says whether a test needs administrator rights now: the desk works that out from its own signed catalog (a member's `confirmed` only records what an administrator confirmed). A server older than the route answers 404."
     },
     "server_info": {
       "allOf": [

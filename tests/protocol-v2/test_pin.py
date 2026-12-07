@@ -101,9 +101,9 @@ class TestPin(unittest.TestCase):
         self.assertEqual(node['required'], ['suites'])
         self.assertEqual(node['properties']['suites']['maxItems'], 200)
         suite = node['properties']['suites']['items']
-        self.assertEqual(sorted(suite['required']), ['confirmed', 'description', 'id', 'members', 'revision', 'title'])
+        self.assertEqual(sorted(suite['required']), ['description', 'id', 'members', 'revision', 'title'])
         self.assertEqual(suite['properties']['members']['maxItems'], 50)
-        self.assertEqual(sorted(suite['properties']['members']['items']['required']), ['options', 'ref', 'version'])
+        self.assertEqual(sorted(suite['properties']['members']['items']['required']), ['confirmed', 'options', 'ref', 'version'])
         self.assertNotIn('elevated', suite['properties'])
 
     def test_the_local_fields_are_the_amendment_rows_and_no_others(self):

@@ -49,7 +49,7 @@ Within v2 a change only adds things. A change that breaks a reader is v3.
 | `POST /api/v2/jobs/{id}/end` | `end_request` | `end_response` |
 | `POST /api/v2/results` | multipart, see "Local results" below | `local_result_response` (201, or 200 for a repeat) |
 | `GET /api/v2/catalog` | none | `catalog_list_response`: `catalog: {tiers: [...]}` at the top level beside `api` and `server`, the caller's catalogs (catalog-index.md 11.1; server NC3, engine 0.13.0) |
-| `GET /api/v2/suites` | none | `suites_response`: `suites` at the top level beside `api` and `server`, the suites built on the server for the caller's own account, at most 200, by id (account suites; server release after 0.19.1, engine 0.17.0). Needs an approved system; a server older than the route answers 404 |
+| `GET /api/v2/suites` | none | `suites_response`: `suites` at the top level beside `api` and `server`, the suites built on the server for the caller's own account, at most 200, by id, each member with a `confirmed` flag (account suites; server release after 0.19.1, engine 0.17.0). Needs an approved system; a server older than the route answers 404 |
 | `GET /api/v2/catalog/{tier}/index.signed` | none | the signed index, as bytes (catalog-index.md 11); `404 not_found` for a catalog the caller's tenant isn't granted |
 | `GET /api/v2/catalog/packs/{pack_sha256}` | none | the pack, as bytes |
 | `GET /api/v2/engine/index.signed` | none | the signed engine index (`engine.signed`), as bytes; 404 when the server has none (engine self-update) |

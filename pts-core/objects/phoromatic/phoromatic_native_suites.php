@@ -298,8 +298,9 @@ class phoromatic_native_suites
 		}
 		return self::rows('SELECT s.*, (SELECT COUNT(*) FROM phoromatic_native_suite_members m WHERE m.AccountID = s.AccountID AND m.SuiteID = s.SuiteID) AS MemberCount FROM phoromatic_native_suites s WHERE s.AccountID = :a ORDER BY s.Title COLLATE NOCASE', array(':a' => $account_id));
 	}
-	// What GET /api/v2/suites sends for the account: its suites by id, at most MAX_DESK of them, with the fields a desk needs and no names, dates or audit ids. `confirmed` is true only when the
-	// confirmation is for this revision and confirm_needed() finds nothing the confirmation doesn't cover (an unpinned member that has since become an administrator test is one).
+	// What GET /api/v2/suites sends for the account: its suites by id, at most MAX_DESK of them, with the fields a desk needs and no names, dates or audit ids. Each member carries `confirmed`: true only when
+	// the suite's confirmation is for its current revision and the confirmed snapshot holds an administrator entry with the member's own check_key() (ref, version, options). It is worked out from the stored
+	// suite, member and snapshot rows alone, never from the catalog, the offer or the systems' reports. The suites and members are read in one transaction, so a revision comes with its own members.
 	const MAX_DESK = 200;
 	public static function for_desk($account_id)
 	{
@@ -308,25 +309,45 @@ class phoromatic_native_suites
 		{
 			return $out;
 		}
-		foreach(self::rows('SELECT * FROM phoromatic_native_suites WHERE AccountID = :a ORDER BY SuiteID LIMIT ' . self::MAX_DESK, array(':a' => $account_id)) as $s)
+		$db = phoromatic_server::$db;
+		$open = @$db->exec('BEGIN') !== false;
+		try
 		{
-			$s['members'] = self::members($account_id, (int)$s['SuiteID']);
-			$members = array();
-			foreach($s['members'] as $m)
+			foreach(self::rows('SELECT * FROM phoromatic_native_suites WHERE AccountID = :a ORDER BY SuiteID LIMIT ' . self::MAX_DESK, array(':a' => $account_id)) as $s)
 			{
-				$options = array();
-				$decoded = json_decode((string)$m['OptionsJSON'], true);
-				foreach(is_array($decoded) ? $decoded : array() as $k => $v)
+				$held = array();
+				$snap = $s['ConfirmedRevision'] !== null && (int)$s['ConfirmedRevision'] === (int)$s['Revision'] ? json_decode((string)$s['ConfirmedJSON'], true) : null;
+				foreach(is_array($snap) ? $snap : array() as $m)
 				{
-					if(is_scalar($v))
+					if(is_array($m) && isset($m['ref']) && !empty($m['admin']))
 					{
-						$options[(string)$k] = (string)$v;
+						$held[self::check_key($m['ref'], isset($m['version']) ? $m['version'] : null, isset($m['options']) ? $m['options'] : array())] = true;
 					}
 				}
-				$members[] = array('ref' => $m['Ref'], 'version' => $m['Version'] === null || $m['Version'] === '' ? null : $m['Version'], 'options' => (object)$options);
+				$members = array();
+				foreach(self::members($account_id, (int)$s['SuiteID']) as $m)
+				{
+					$options = array();
+					$decoded = json_decode((string)$m['OptionsJSON'], true);
+					foreach(is_array($decoded) ? $decoded : array() as $k => $v)
+					{
+						if(is_scalar($v))
+						{
+							$options[(string)$k] = (string)$v;
+						}
+					}
+					$version = $m['Version'] === null || $m['Version'] === '' ? null : $m['Version'];
+					$members[] = array('ref' => $m['Ref'], 'version' => $version, 'options' => (object)$options, 'confirmed' => isset($held[self::check_key($m['Ref'], $m['Version'], $m['OptionsJSON'])]));
+				}
+				$out[] = array('id' => (int)$s['SuiteID'], 'revision' => (int)$s['Revision'], 'title' => (string)$s['Title'], 'description' => (string)$s['Description'], 'members' => $members);
 			}
-			$out[] = array('id' => (int)$s['SuiteID'], 'revision' => (int)$s['Revision'], 'title' => (string)$s['Title'], 'description' => (string)$s['Description'],
-				'confirmed' => $s['ConfirmedRevision'] !== null && (int)$s['ConfirmedRevision'] === (int)$s['Revision'] && !self::confirm_needed($account_id, $s, $s['members']), 'members' => $members);
+		}
+		finally
+		{
+			if($open)
+			{
+				@$db->exec('COMMIT');
+			}
 		}
 		return $out;
 	}
@@ -604,8 +625,9 @@ class phoromatic_native_suites
 				return 'No such suite; nothing was saved.';
 			}
 		}
-		// An unchanged resave changes nothing, so it is told so before the administrator gate asks anything of the person
-		if($before !== null && self::unchanged($before, $title, $description, $rows))
+		// An unchanged resave changes nothing, so it is told so before the administrator gate asks anything of the person, unless the suite still needs its final check: then it goes to the gate
+		$unchanged = $before !== null && self::unchanged($before, $title, $description, $rows);
+		if($unchanged && !self::confirm_needed($account_id, $before, $rows))
 		{
 			@$db->exec('ROLLBACK');
 			return 'Nothing changed; the suite was not saved again.';
@@ -616,6 +638,18 @@ class phoromatic_native_suites
 			@$db->exec('ROLLBACK');
 			$needs = $state === 'needs';
 			return $why;
+		}
+		if($unchanged)
+		{
+			// confirmed on the final check with nothing else changed: the revision stays, the suite and its members are not rewritten, and only the confirmation (a fresh snapshot and its audit row) is stored
+			$revision = (int)$before['Revision'];
+			if(!self::store_confirmation($account_id, (int)$suite_id, $revision, $title, $actor, $now, $offer, $rows) || @$db->exec('COMMIT') === false)
+			{
+				@$db->exec('ROLLBACK');
+				return 'The confirmation could not be saved; nothing was changed.';
+			}
+			$new_id = (int)$suite_id;
+			return null;
 		}
 		if($suite_id === null)
 		{
@@ -678,20 +712,7 @@ class phoromatic_native_suites
 		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array())));
 		if($ok && $state === 'confirm')
 		{
-			// the five columns and the audit row, in this transaction: what was shown on the final check is what is stored
-			$snapshot = self::snapshot($account_id, $offer, $rows);
-			$ok = phoromatic_admin_audit::record($account_id, 'user', $actor[0], 'native_suite_elevation_confirmed', array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title,
-				'detail' => array('suite' => (int)$suite_id, 'revision' => $revision, 'by' => $actor[0], 'members' => $snapshot)));
-			$audit_id = $ok ? (int)$db->lastInsertRowID() : 0;
-			$up = $ok ? $db->prepare('UPDATE phoromatic_native_suites SET ConfirmedRevision = :rev, ConfirmedOn = :now, ConfirmedBy = :by, ConfirmAuditID = :aid, ConfirmedJSON = :j WHERE AccountID = :a AND SuiteID = :s') : false;
-			if($up !== false)
-			{
-				foreach(array(':rev' => $revision, ':now' => $now, ':by' => $actor[0], ':aid' => $audit_id, ':j' => json_encode($snapshot, JSON_UNESCAPED_SLASHES), ':a' => $account_id, ':s' => (int)$suite_id) as $k => $v)
-				{
-					$up->bindValue($k, $v);
-				}
-			}
-			$ok = $up !== false && $audit_id > 0 && @$up->execute() !== false;
+			$ok = self::store_confirmation($account_id, (int)$suite_id, $revision, $title, $actor, $now, $offer, $rows);
 		}
 		else if($ok && $state === 'carry')
 		{
@@ -709,6 +730,28 @@ class phoromatic_native_suites
 		}
 		$new_id = (int)$suite_id;
 		return null;
+	}
+	// The five confirmation columns and the audit row, for $revision of the suite, in the caller's transaction: what was shown on the final check is what is stored. true on success.
+	protected static function store_confirmation($account_id, $suite_id, $revision, $title, $actor, $now, $offer, $rows)
+	{
+		$db = phoromatic_server::$db;
+		$snapshot = self::snapshot($account_id, $offer, $rows);
+		if(!phoromatic_admin_audit::record($account_id, 'user', $actor[0], 'native_suite_elevation_confirmed', array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title,
+			'detail' => array('suite' => (int)$suite_id, 'revision' => $revision, 'by' => $actor[0], 'members' => $snapshot))))
+		{
+			return false;
+		}
+		$audit_id = (int)$db->lastInsertRowID();
+		$up = $db->prepare('UPDATE phoromatic_native_suites SET ConfirmedRevision = :rev, ConfirmedOn = :now, ConfirmedBy = :by, ConfirmAuditID = :aid, ConfirmedJSON = :j WHERE AccountID = :a AND SuiteID = :s');
+		if($up === false || $audit_id <= 0)
+		{
+			return false;
+		}
+		foreach(array(':rev' => $revision, ':now' => $now, ':by' => $actor[0], ':aid' => $audit_id, ':j' => json_encode($snapshot, JSON_UNESCAPED_SLASHES), ':a' => $account_id, ':s' => (int)$suite_id) as $k => $v)
+		{
+			$up->bindValue($k, $v);
+		}
+		return @$up->execute() !== false;
 	}
 	// Whether a list of member rows (Ref, ...) holds a test that needs administrator rights: the refs of those tests
 	public static function admin_refs($account_id, $rows)
@@ -837,7 +880,7 @@ class phoromatic_native_suites
 		}
 		return $out;
 	}
-	// What the final check page needs for a draft ($members as posted_members gives them): null when no final check is due (nothing changed, nothing to confirm, the draft is refused anyway, or the person isn't
+	// What the final check page needs for a draft ($members as posted_members gives them): null when no final check is due (nothing to confirm, the draft is refused anyway, or the person isn't
 	// a level-1 account administrator, whom save() refuses with its own text), else array(revision (what save() takes as $confirm), title, members (snapshot plus a title and the options as text), used (titles of schedules that hold it))
 	public static function final_check($account_id, $suite_id, $title, $description, $members)
 	{
@@ -848,7 +891,7 @@ class phoromatic_native_suites
 		$offer = self::offer($account_id);
 		list($why, $rows) = self::check($account_id, $suite_id, $title, $members, $offer);
 		$before = $suite_id === null ? null : self::get($account_id, (int)$suite_id);
-		if($why !== null || ($suite_id !== null && $before === null) || ($before !== null && self::unchanged($before, trim((string)$title), self::clean((string)$description, 500), $rows)) || !self::confirm_needed($account_id, $before, $rows))
+		if($why !== null || ($suite_id !== null && $before === null) || !self::confirm_needed($account_id, $before, $rows))
 		{
 			return null;
 		}
