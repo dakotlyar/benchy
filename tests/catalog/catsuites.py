@@ -874,7 +874,7 @@ def desk(l1, lb):
     token, sid, mid = sv.enroll(B, 'b-desk', 'f')
     b = {'token': token, 'sid': sid, 'mid': mid}
     a_title, b_title = 'Desk A suite', 'Desk B suite'
-    html = save_post(l1, a_title, [('benchy/zstd', '1.0.0', {'level': '8'}), ('benchy/lz4', None, {})])
+    html = save_post(l1, a_title, [('benchy/lz4', '1.0.0', {}), ('benchy/stream', None, {'type': 'triad'})])
     save_post(lb, b_title, [('benchy/lz4', '1.0.0', {})])
     a_rows = [r for r in suites()]
     b_rows = sql("SELECT * FROM phoromatic_native_suites WHERE AccountID='%s' ORDER BY SuiteID" % B)
@@ -887,7 +887,7 @@ def desk(l1, lb):
     check('  it holds exactly A\'s suites, by id, and none of B\'s', [x['id'] for x in got] == [int(r['SuiteID']) for r in a_rows] and b_title not in out.decode(), [x['id'] for x in got])
     mine = [x for x in got if x['title'] == a_title][0]
     check('  a suite has the id, revision, title, description, confirmed and members and nothing else (no names, dates, audit ids, no administrator flag)', sorted(mine) == ['confirmed', 'description', 'id', 'members', 'revision', 'title'] and mine['revision'] == 1 and mine['description'] == '' and mine['confirmed'] is False, mine)
-    check('  the members keep the builder\'s order; version is null when not pinned; options are an object of strings, {} when there are none', mine['members'] == [{'ref': 'benchy/zstd', 'version': '1.0.0', 'options': {'level': '8'}}, {'ref': 'benchy/lz4', 'version': None, 'options': {}}]
+    check('  the members keep the builder\'s order; version is null when not pinned; options are an object of strings, {} when there are none', mine['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}}, {'ref': 'benchy/stream', 'version': None, 'options': {'type': 'triad'}}]
           and b'"options":{}' in out, mine['members'])
     check('  and no name or date of a person or of a change is anywhere in the body', 'csadmin' not in out.decode() and 'CreatedBy' not in out.decode() and 'csother' not in out.decode())
     # the method, the token, the system
