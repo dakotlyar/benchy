@@ -298,6 +298,45 @@ class phoromatic_native_suites
 		}
 		return self::rows('SELECT s.*, (SELECT COUNT(*) FROM phoromatic_native_suite_members m WHERE m.AccountID = s.AccountID AND m.SuiteID = s.SuiteID) AS MemberCount FROM phoromatic_native_suites s WHERE s.AccountID = :a ORDER BY s.Title COLLATE NOCASE', array(':a' => $account_id));
 	}
+	// What GET /api/v2/suites sends for the account: its suites by id, at most MAX_DESK of them, with the fields a desk needs and no names, dates or audit ids. `confirmed` is true only when the
+	// confirmation is for this revision and confirm_needed() finds nothing the confirmation doesn't cover (an unpinned member that has since become an administrator test is one).
+	const MAX_DESK = 200;
+	public static function for_desk($account_id)
+	{
+		$out = array();
+		if(!self::ready())
+		{
+			return $out;
+		}
+		foreach(self::rows('SELECT * FROM phoromatic_native_suites WHERE AccountID = :a ORDER BY SuiteID LIMIT ' . self::MAX_DESK, array(':a' => $account_id)) as $s)
+		{
+			$s['members'] = self::members($account_id, (int)$s['SuiteID']);
+			$members = array();
+			foreach($s['members'] as $m)
+			{
+				$options = array();
+				$decoded = json_decode((string)$m['OptionsJSON'], true);
+				foreach(is_array($decoded) ? $decoded : array() as $k => $v)
+				{
+					if(is_scalar($v))
+					{
+						$options[(string)$k] = (string)$v;
+					}
+				}
+				$members[] = array('ref' => $m['Ref'], 'version' => $m['Version'] === null || $m['Version'] === '' ? null : $m['Version'], 'options' => (object)$options);
+			}
+			$out[] = array('id' => (int)$s['SuiteID'], 'revision' => (int)$s['Revision'], 'title' => (string)$s['Title'], 'description' => (string)$s['Description'],
+				'confirmed' => $s['ConfirmedRevision'] !== null && (int)$s['ConfirmedRevision'] === (int)$s['Revision'] && !self::confirm_needed($account_id, $s, $s['members']), 'members' => $members);
+		}
+		return $out;
+	}
+	// The id a new suite gets: one more than the highest the account has ever used. A deleted suite's row is gone, but the audit row written when it was created is not (the table refuses deletes),
+	// so the id of the newest suite is never given out again; a desk that kept native:<id> can't meet a different suite under it.
+	protected static function next_id($account_id)
+	{
+		$n = self::rows('SELECT MAX(COALESCE((SELECT MAX(SuiteID) FROM phoromatic_native_suites WHERE AccountID = :a), 0), COALESCE((SELECT MAX(CAST(SubjectID AS INTEGER)) FROM phoromatic_admin_audit WHERE AccountID = :a AND SubjectType = \'native_suite\'), 0)) + 1 AS n', array(':a' => $account_id));
+		return (int)$n[0]['n'];
+	}
 	// The titles of the account's schedules that hold the suite: array(ScheduleID => Title)
 	public static function used_by($account_id, $suite_id)
 	{
@@ -580,8 +619,7 @@ class phoromatic_native_suites
 		}
 		if($suite_id === null)
 		{
-			$n = self::rows('SELECT COALESCE(MAX(SuiteID), 0) + 1 AS n FROM phoromatic_native_suites WHERE AccountID = :a', array(':a' => $account_id));
-			$suite_id = (int)$n[0]['n'];
+			$suite_id = self::next_id($account_id);
 			$stmt = $db->prepare('INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) VALUES (:a, :s, :t, :d, 1, :now, :by)');
 			$revision = 1;
 		}

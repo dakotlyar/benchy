@@ -10,6 +10,7 @@ pub3 (zstd 1.0.0 no longer listed), pub4 (redis 1.0.0 withdrawn).
   update     superseded / withdrawn / dropped, Update and Update all with the option check (CS3, E16)
   box        the schedule's own box offering the catalog before any agent has reported (CS4, E31)
   tenancy    account B can't load, edit, delete or schedule account A's suite (E21)
+  desk       GET /api/v2/suites: the token's account only, the fields, the cap, `confirmed` and ids that are never reused (account suites)
 
 Nothing here touches the machine's own Benchy: the server is a throw-away container.
 """
@@ -856,6 +857,99 @@ def tenancy(l1, lb):
     execsql("DELETE FROM phoromatic_schedules WHERE AccountID='%s'" % B)
 
 
+def desk_get(s, path='/api/v2/suites', headers=None):
+    st, hdrs, out = sv.raw('GET', path, s['token'], headers=headers)
+    return st, hdrs, out
+
+
+def desk_suites(s):
+    st, hdrs, out = desk_get(s)
+    assert st == 200, (st, out[:200])
+    return json.loads(out)['suites']
+
+
+def desk(l1, lb):
+    print('-- the desk route (GET /api/v2/suites)')
+    a = FLEET['lin06']
+    token, sid, mid = sv.enroll(B, 'b-desk', 'f')
+    b = {'token': token, 'sid': sid, 'mid': mid}
+    a_title, b_title = 'Desk A suite', 'Desk B suite'
+    save_post(l1, a_title, [('benchy/lz4', '1.0.0', {}), ('benchy/zstd', None, {'level': '8'})])
+    save_post(lb, b_title, [('benchy/lz4', '1.0.0', {})])
+    a_rows = [r for r in suites()]
+    b_rows = sql("SELECT * FROM phoromatic_native_suites WHERE AccountID='%s' ORDER BY SuiteID" % B)
+    check('setup: each account has its own suite', suite_row(a_title) is not None and [r['Title'] for r in b_rows] == [b_title], b_rows)
+    # the shape
+    st, hdrs, out = desk_get(a)
+    body = json.loads(out)
+    check('A\'s token gets 200, JSON, no-store, and a body valid for suites_response', st == 200 and hdrs.get('content-type', '').startswith('application/json') and hdrs.get('cache-control') == 'no-store' and sv.validate('suites_response', body) == [], (st, hdrs, sv.validate('suites_response', body)))
+    got = body['suites']
+    check('  it holds exactly A\'s suites, by id, and none of B\'s', [x['id'] for x in got] == [int(r['SuiteID']) for r in a_rows] and b_title not in out.decode(), [x['id'] for x in got])
+    mine = [x for x in got if x['title'] == a_title][0]
+    check('  a suite has the id, revision, title, description, confirmed and members and nothing else (no names, dates, audit ids, no administrator flag)', sorted(mine) == ['confirmed', 'description', 'id', 'members', 'revision', 'title'] and mine['revision'] == 1 and mine['description'] == '' and mine['confirmed'] is False, mine)
+    check('  the members keep the builder\'s order; version is null when not pinned; options are an object of strings, {} when there are none', mine['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}}, {'ref': 'benchy/zstd', 'version': None, 'options': {'level': '8'}}]
+          and b'"options":{}' in out, mine['members'])
+    check('  and no name or date of a person or of a change is anywhere in the body', 'csadmin' not in out.decode() and 'CreatedBy' not in out.decode() and 'csother' not in out.decode())
+    # the method, the token, the system
+    for method in ('POST', 'PUT', 'DELETE'):
+        st, hdrs, out2 = sv.raw(method, '/api/v2/suites', a['token'], body={} if method != 'DELETE' else None)
+        check('%s is a 400 with Allow: GET' % method, st == 400 and hdrs.get('allow') == 'GET', (st, hdrs.get('allow')))
+    st, hdrs, out2 = sv.raw('GET', '/api/v2/suites', None)
+    check('no token: 401 unauthenticated', st == 401 and sv.code_of(out2) == 'unauthenticated', (st, out2[:100]))
+    st, hdrs, out2 = sv.raw('GET', '/api/v2/suites', 'bsa_' + 'x' * 43)
+    check('a made-up token: 401', st == 401, (st, out2[:100]))
+    execsql("UPDATE phoromatic_systems SET State = 0 WHERE AccountID = '%s' AND SystemID = '%s'" % (A, a['sid']))
+    st, hdrs, out2 = desk_get(a)
+    check('an unapproved system: 403 system_not_approved, and no suite in the body', st == 403 and sv.code_of(out2) == 'system_not_approved' and a_title not in out2.decode(), (st, out2[:100]))
+    execsql("UPDATE phoromatic_systems SET State = 1 WHERE AccountID = '%s' AND SystemID = '%s'" % (A, a['sid']))
+    # K5: the token's account decides, never anything in the request
+    named = '/api/v2/suites?account=%s&AccountID=%s&tenant=%s&suite=%d' % (B, B, B, int(b_rows[0]['SuiteID']))
+    heads = {'X-Account-ID': B, 'X-Account': B, 'X-Tenant': B, 'Cookie': 'account=%s' % B}
+    st, hdrs, out2 = desk_get(a, named, heads)
+    check('K5: A\'s token with B named in the query string and in headers gets A\'s suites, byte for byte as without', st == 200 and out2 == out and b_title not in out2.decode(), (st, out2[:200]))
+    st, hdrs, out3 = desk_get(b, '/api/v2/suites?account=%s&AccountID=%s' % (A, A), {'X-Account-ID': A, 'X-Tenant': A})
+    bs = json.loads(out3)['suites']
+    check('  B\'s token with A named gets B\'s suite only', st == 200 and [x['title'] for x in bs] == [b_title] and a_title not in out3.decode(), (st, out3[:200]))
+    check('  and B\'s members are B\'s', bs[0]['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}}], bs)
+    # the cap: 200, by id
+    execsql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 205) INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) SELECT '%s', 1000 + i, 'cap ' || i, NULL, 1, 'now', 'qc' FROM n" % B)
+    capped = desk_suites(b)
+    check('at most 200 suites are sent, the lowest ids first', len(capped) == 200 and [x['id'] for x in capped] == sorted(x['id'] for x in capped) and capped[0]['title'] == b_title and capped[-1]['id'] == 1000 + 199, (len(capped), [x['id'] for x in capped][:3]))
+    execsql("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID >= 1000" % B)
+    # K8: the id of a deleted suite is not given to the next one
+    save_post(l1, 'Desk reuse one', [('benchy/lz4', '1.0.0', {})])
+    first = int(suite_row('Desk reuse one')['SuiteID'])
+    check('K8: the new suite is the newest of the account', first == max(int(r['SuiteID']) for r in suites()), first)
+    out2 = flat(post_form(l1, '/?local_suites/delete-native/%d' % first, {}))
+    check('  it is deleted', suite_row('Desk reuse one') is None and first not in [x['id'] for x in desk_suites(a)], out2[-200:])
+    save_post(l1, 'Desk reuse two', [('benchy/lz4', '1.0.0', {})])
+    second = int(suite_row('Desk reuse two')['SuiteID'])
+    check('  the next suite gets a new id, not the deleted one, and the route lists it only', second == first + 1 and [x['id'] for x in desk_suites(a)].count(second) == 1 and first not in [x['id'] for x in desk_suites(a)], (first, second))
+    # `confirmed`
+    members = [('benchy/rootish', None, {}), ('benchy/stream', None, {})]
+    ct = 'Desk confirmed'
+    save_post(l1, ct, members, confirm=0)
+    cid = int(suite_row(ct)['SuiteID'])
+    pick = lambda: [x for x in desk_suites(a) if x['id'] == cid][0]
+    check('confirmed is true for an administrator suite confirmed at its current revision', pick()['confirmed'] is True and pick()['revision'] == 1, pick())
+    tests = json.loads(json.dumps(a['tests']))
+    for t in tests:
+        if t['test']['ref'] == 'benchy/stream':
+            t['admin'] = {'elevated_run': True, 'machine_install': False, 'accepted_versions': [], 'installed': None}
+    hello(a, tests=tests)
+    check('  and false once an unpinned member that was an ordinary test when it was confirmed has become an administrator test, though the revision has not moved', pick()['confirmed'] is False and pick()['revision'] == 1 and int(suite_row(ct)['ConfirmedRevision']) == 1, pick())
+    hello(a)
+    check('  true again when it is an ordinary test again', pick()['confirmed'] is True, pick())
+    execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision = NULL WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
+    check('  false when the confirmation is not for this revision', pick()['confirmed'] is False, pick())
+    execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision = Revision WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
+    check('  and an ordinary suite that nobody confirmed is not confirmed', [x['confirmed'] for x in desk_suites(a) if x['title'] == a_title] == [False])
+    for t in ('Desk reuse two', ct, a_title):
+        post_form(l1, '/?local_suites/delete-native/%d' % int(suite_row(t)['SuiteID']), {})
+    post_form(lb, '/?local_suites/delete-native/%d' % int(b_rows[0]['SuiteID']), {})
+    check('an account with no suite gets an empty list, not an error', json.loads(desk_get(b)[2]) == {'api': 2, 'server': json.loads(out)['server'], 'suites': []}, desk_get(b)[2][:200])
+
+
 def main():
     setup()
     schema()
@@ -879,6 +973,7 @@ def main():
     box(l1)
     tenancy(l1, lb)
     es_s2(l1, l2)
+    desk(l1, lb)
     print('FAILURES %d' % fails)
 
 

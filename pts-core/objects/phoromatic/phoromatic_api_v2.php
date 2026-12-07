@@ -137,6 +137,12 @@ class phoromatic_api_v2
 			$route = 'catalog_list';
 			$catalog_arg = '';
 		}
+		// The suites built on the server for the caller's account, for a desk that has no web login (account suites)
+		if($route === null && $path === '/api/v2/suites')
+		{
+			$route = 'suites';
+			$catalog_arg = '';
+		}
 		// The signed engine (engine self-update, U1): the index and the archives by hash, to a paired, approved system and nobody else
 		if($route === null && $path === '/api/v2/engine/index.signed')
 		{
@@ -228,6 +234,8 @@ class phoromatic_api_v2
 				self::poll($ctx);
 			case 'catalog_list':
 				self::catalog_list($ctx);
+			case 'suites':
+				self::suites($ctx);
 			case 'catalog_index':
 				self::catalog_index($ctx, $catalog_arg);
 			case 'catalog_pack':
@@ -428,6 +436,11 @@ class phoromatic_api_v2
 			$reply['catalog'] = $tiers;
 		}
 		self::reply(200, self::envelope($reply));
+	}
+	// The account's built suites, from the token row's account only. No body, no parameters; nothing in the request names an account.
+	protected static function suites($ctx)
+	{
+		self::reply(200, self::envelope(array('suites' => phoromatic_native_suites::for_desk($ctx['account']))));
 	}
 	protected static function catalog_index($ctx, $tier)
 	{
