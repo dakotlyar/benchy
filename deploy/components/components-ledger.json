@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 7,
-  "signed_sha256": "0c8aeffe14d2a0035b16994a4e537e7faa1aa0daa7cd642dca73fd06490ae92a",
+  "sequence": 8,
+  "signed_sha256": "e79d9535687fd3a7701eeee8cbbc3181b44a8707fda13136b8e75ab9a2462efb",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.18.0",
+          "version": "0.19.1",
           "artifact": {
-            "file": "benchy-tree-0.18.0.zip",
-            "size": 15540662,
-            "sha256": "a22ca535d683aee2cf06a8678ab874aa7d06ac45859220759b6d7b6d65e04a5f"
+            "file": "benchy-tree-0.19.1.zip",
+            "size": 15687977,
+            "sha256": "870f30912860e345871c8df42d08ed399b56568e3f6d74e54a0e64e1d3d4e5a2"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.18.0: Linux desks update the app and the PHP engine from the server, and PhotoCraft 2.0.0 joins the catalog. Ships engine 0.16.0 and client 0.18.0.",
+          "notes": "Benchy 0.19.1: withdrawn test versions show on the Main page and the schedule and suite lists, with a Switch to button. Ships engine 0.16.0 and client 0.18.1.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.18.0",
+          "version": "0.18.1",
           "artifact": {
-            "file": "BenchyClient-0.18.0-windows-x64.zip",
-            "size": 40798758,
-            "sha256": "865019c92b0db9bdaa00565445cc65a7c2a43b5cd4be783de8837096c09eeb71"
+            "file": "BenchyClient-0.18.1-windows-x64.zip",
+            "size": 40811962,
+            "sha256": "ccaad6c045c86d7a22727f5be3ed62975e282e4c32c08bafdd38787693a02cd2"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.18.0",
-            "sha256": "865019c92b0db9bdaa00565445cc65a7c2a43b5cd4be783de8837096c09eeb71"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.18.1",
+            "sha256": "ccaad6c045c86d7a22727f5be3ed62975e282e4c32c08bafdd38787693a02cd2"
           },
-          "notes": "Desktop client 0.18.0: new installs start on the native engine, and Linux desks can update the app from the server. Works with engine 0.16.0."
+          "notes": "Desktop client 0.18.1: a test that needs administrator rights can be accepted and run from the app, and a failed accept shows the reason. Works with engine 0.16.0."
         }
       },
       "default_track": "0"
