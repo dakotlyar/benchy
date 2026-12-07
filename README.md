@@ -105,3 +105,9 @@ Facilitating a result comparison from OpenBenchmarking.org can be done by
 running, for example, `benchy benchmark 1204293-BY-PHORONIX357` if wishing to
 compare the results of the
 `https://openbenchmarking.org/result/1204293-BY-PHORONIX357` result file.
+
+## Reporting a problem
+
+Bugs and questions go to
+[GitHub Issues](https://github.com/dakotlyar/benchy/issues). Report security
+problems privately, as described in [SECURITY.md](SECURITY.md).
