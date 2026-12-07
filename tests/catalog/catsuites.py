@@ -10,7 +10,7 @@ pub3 (zstd 1.0.0 no longer listed), pub4 (redis 1.0.0 withdrawn).
   update     superseded / withdrawn / dropped, Update and Update all with the option check (CS3, E16)
   box        the schedule's own box offering the catalog before any agent has reported (CS4, E31)
   tenancy    account B can't load, edit, delete or schedule account A's suite (E21)
-  desk       GET /api/v2/suites: the token's account only, the fields, the cap, `confirmed` and ids that are never reused (account suites)
+  desk       GET /api/v2/suites: the token's account only, the fields, the cap, each member's `confirmed` and ids that are never reused (account suites)
 
 Nothing here touches the machine's own Benchy: the server is a throw-away container.
 """
@@ -886,8 +886,8 @@ def desk(l1, lb):
     got = body['suites']
     check('  it holds exactly A\'s suites, by id, and none of B\'s', [x['id'] for x in got] == [int(r['SuiteID']) for r in a_rows] and b_title not in out.decode(), [x['id'] for x in got])
     mine = [x for x in got if x['title'] == a_title][0]
-    check('  a suite has the id, revision, title, description, confirmed and members and nothing else (no names, dates, audit ids, no administrator flag)', sorted(mine) == ['confirmed', 'description', 'id', 'members', 'revision', 'title'] and mine['revision'] == 1 and mine['description'] == '' and mine['confirmed'] is False, mine)
-    check('  the members keep the builder\'s order; version is null when not pinned; options are an object of strings, {} when there are none', mine['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}}, {'ref': 'benchy/stream', 'version': None, 'options': {'type': 'triad'}}]
+    check('  a suite has the id, revision, title, description and members and nothing else (no confirmed key, no names, dates, audit ids, no administrator flag)', sorted(mine) == ['description', 'id', 'members', 'revision', 'title'] and mine['revision'] == 1 and mine['description'] == '', mine)
+    check('  the members keep the builder\'s order; version is null when not pinned; options are an object of strings, {} when there are none', mine['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}, 'confirmed': False}, {'ref': 'benchy/stream', 'version': None, 'options': {'type': 'triad'}, 'confirmed': False}]
           and b'"options":{}' in out, mine['members'])
     check('  and no name or date of a person or of a change is anywhere in the body', 'csadmin' not in out.decode() and 'CreatedBy' not in out.decode() and 'csother' not in out.decode())
     # the method, the token, the system
@@ -910,7 +910,7 @@ def desk(l1, lb):
     st, hdrs, out3 = desk_get(b, '/api/v2/suites?account=%s&AccountID=%s' % (A, A), {'X-Account-ID': A, 'X-Tenant': A})
     bs = json.loads(out3)['suites']
     check('  B\'s token with A named gets B\'s suite only', st == 200 and [x['title'] for x in bs] == [b_title] and a_title not in out3.decode(), (st, out3[:200]))
-    check('  and B\'s members are B\'s', bs[0]['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}}], bs)
+    check('  and B\'s members are B\'s', bs[0]['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}, 'confirmed': False}], bs)
     # the cap: 200, by id
     execsql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 205) INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) SELECT '%s', 1000 + i, 'cap ' || i, NULL, 1, 'now', 'qc' FROM n" % B)
     capped = desk_suites(b)
@@ -925,25 +925,60 @@ def desk(l1, lb):
     save_post(l1, 'Desk reuse two', [('benchy/lz4', '1.0.0', {})])
     second = int(suite_row('Desk reuse two')['SuiteID'])
     check('  the next suite gets a new id, not the deleted one, and the route lists it only', second == first + 1 and [x['id'] for x in desk_suites(a)].count(second) == 1 and first not in [x['id'] for x in desk_suites(a)], (first, second))
-    # `confirmed`
+    # each member's `confirmed`
     members = [('benchy/rootish', None, {}), ('benchy/stream', None, {})]
     ct = 'Desk confirmed'
     save_post(l1, ct, members, confirm=0)
     cid = int(suite_row(ct)['SuiteID'])
     pick = lambda: [x for x in desk_suites(a) if x['id'] == cid][0]
-    check('confirmed is true for an administrator suite confirmed at its current revision', pick()['confirmed'] is True and pick()['revision'] == 1, pick())
+    flags = lambda: [m['confirmed'] for m in pick()['members']]
+    check('confirmed: the administrator member A is true and the ordinary member B is false', flags() == [True, False] and pick()['revision'] == 1 and 'confirmed' not in pick(), pick())
     tests = json.loads(json.dumps(a['tests']))
     for t in tests:
         if t['test']['ref'] == 'benchy/stream':
             t['admin'] = {'elevated_run': True, 'machine_install': False, 'accepted_versions': [], 'installed': None}
     hello(a, tests=tests)
-    check('  and false once an unpinned member that was an ordinary test when it was confirmed has become an administrator test, though the revision has not moved', pick()['confirmed'] is False and pick()['revision'] == 1 and int(suite_row(ct)['ConfirmedRevision']) == 1, pick())
+    check('  the same when B becomes an administrator test, and the revision has not moved', flags() == [True, False] and pick()['revision'] == 1, pick())
     hello(a)
-    check('  true again when it is an ordinary test again', pick()['confirmed'] is True, pick())
+    check('  the same when B\'s report goes back to ordinary', flags() == [True, False], pick())
+    execsql("DELETE FROM phoromatic_catalog_grants WHERE AccountID='%s'" % A)
+    check('  the same when the account\'s catalog grant is withdrawn', flags() == [True, False], pick())
+    tn.grant_catalog(A)
+    # a snapshot that has no entry for a member, or that can't be read, gives false for it
+    execsql("UPDATE phoromatic_native_suites SET ConfirmedJSON = 'not json' WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
+    check('  false for every member when the stored snapshot can\'t be read', flags() == [False, False], pick())
+    execsql("UPDATE phoromatic_native_suites SET ConfirmedJSON = NULL WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
+    check('  and when there is no snapshot', flags() == [False, False], pick())
+    # the other test: the confirmation is not for this revision
+    html = save_post(l1, ct, members, confirm=0, suite_id=cid, page='/?build_suite/native/%d' % cid)
+    check('  an unchanged resave with no snapshot asks for the final check, and writes nothing', final_page(html) and int(suite_row(ct)['Revision']) == 1 and flags() == [False, False], (refusal(html), suite_row(ct)))
+    html = save_post(l1, ct, members, confirm=1, suite_id=cid, page='/?build_suite/native/%d' % cid)
+    row = suite_row(ct)
+    n_conf = len(audit('native_suite_elevation_confirmed'))
+    check('  confirmed with nothing else changed it stores a fresh snapshot at the same revision (no new revision), writes the audit row, and A is true again', saved(html) and int(row['Revision']) == 1 and int(row['ConfirmedRevision']) == 1 and row['ConfirmedJSON'] and flags() == [True, False]
+          and int(row['ConfirmAuditID']) == int(audit('native_suite_elevation_confirmed')[-1]['AuditID']), (refusal(html), row))
+    html = save_post(l1, ct, members, suite_id=cid, page='/?build_suite/native/%d' % cid)
+    check('  and an unchanged resave that needs no confirmation still says nothing changed', 'Nothing changed' in (refusal(html) or flat(html)) and len(audit('native_suite_elevation_confirmed')) == n_conf, refusal(html))
     execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision = NULL WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
-    check('  false when the confirmation is not for this revision', pick()['confirmed'] is False, pick())
+    check('  ConfirmedRevision not equal to Revision: every member is false', flags() == [False, False], pick())
     execsql("UPDATE phoromatic_native_suites SET ConfirmedRevision = Revision WHERE AccountID='%s' AND SuiteID=%d" % (A, cid))
-    check('  and an ordinary suite that nobody confirmed is not confirmed', [x['confirmed'] for x in desk_suites(a) if x['title'] == a_title] == [False])
+    check('  and true again for A when it is equal', flags() == [True, False], pick())
+    # a carry that adds the ordinary test C
+    html = save_post(l1, ct, members + [('benchy/lz4', '1.0.0', {})], suite_id=cid, page='/?build_suite/native/%d' % cid)
+    check('  after a carry that adds ordinary C: A is true, B and C are false, and the suite has no confirmed key', saved(html) and int(suite_row(ct)['Revision']) == 2 and int(suite_row(ct)['ConfirmedRevision']) == 2
+          and flags() == [True, False, False] and 'confirmed' not in pick(), (refusal(html), pick()))
+    # changing the suite with the final check confirmed: B is true
+    tests = json.loads(json.dumps(a['tests']))
+    for t in tests:
+        if t['test']['ref'] == 'benchy/stream':
+            t['admin'] = {'elevated_run': True, 'machine_install': False, 'accepted_versions': [], 'installed': None}
+    hello(a, tests=tests)
+    html = save_post(l1, ct, members, suite_id=cid, page='/?build_suite/native/%d' % cid)
+    check('  B now an administrator test: the next change asks for the final check', final_page(html), refusal(html))
+    html = save_post(l1, ct, members, suite_id=cid, page='/?build_suite/native/%d' % cid, confirm=2)
+    check('  confirmed, B is true as well', saved(html) and flags() == [True, True], (refusal(html), pick()))
+    hello(a)
+    check('  and an ordinary suite that nobody confirmed has no confirmed member', [m['confirmed'] for x in desk_suites(a) if x['title'] == a_title for m in x['members']] == [False, False])
     for t in ('Desk reuse two', ct, a_title):
         post_form(l1, '/?local_suites/delete-native/%d' % int(suite_row(t)['SuiteID']), {})
     post_form(lb, '/?local_suites/delete-native/%d' % int(b_rows[0]['SuiteID']), {})
