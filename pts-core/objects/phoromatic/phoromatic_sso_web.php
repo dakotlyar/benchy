@@ -33,7 +33,7 @@ class phoromatic_sso_web
 			'unreachable' => $name . ' can\'t be reached right now. Use your Benchy password, or try again later.',
 			'busy' => 'Too many sign-ins at once. Try again in a moment.',
 			'blocked' => 'Too many failed sign-ins from this address. Try again in a few minutes, or use your Benchy password.',
-			'setup' => 'Sign-in with ' . $name . ' isn\'t working. Ask your Benchy administrator; the server audit has the reason.',
+			'setup' => 'Sign-in with ' . $name . ' isn\'t working. Ask your Benchy administrator; the server log has the reason.',
 			'no_match' => 'Your ' . $name . ' account isn\'t linked to a Benchy user. If you have a Benchy password, sign in with it and choose Connect on the Password page. Otherwise ask your Benchy administrator.',
 			'user_off' => 'This Benchy user can\'t sign in. Ask your Benchy administrator.',
 			'off' => 'Company sign-in is off. Use your Benchy password.');
@@ -45,6 +45,12 @@ class phoromatic_sso_web
 		$s = phoromatic_sso::active_settings();
 		if($s === null || !phoromatic_sso::https())
 		{
+			// (Turned off: no button, but whoever followed an old link or bookmark to sign-in is told why, in the fixed text)
+			$saved = phoromatic_sso::settings();
+			if(($saved === null || !$saved['on']) && is_array($path) && count($path) >= 2 && $path[0] === 'sso' && $path[1] === 'off')
+			{
+				return '<p role="alert"><strong>' . self::text('off', '') . '</strong></p>';
+			}
 			return '';
 		}
 		$name = phoromatic_ui::h(phoromatic_sso::button_name($s));
@@ -306,6 +312,11 @@ class phoromatic_sso_web
 			else
 			{
 				$notice = self::check_text($n, $new['issuer']);
+				if($old['on'])
+				{
+					// Company sign-in is on for everyone: a save that fails its check changes nothing, so people can keep signing in with what works now
+					return phoromatic_ui::message('warn', '<strong>Not saved.</strong> ' . $notice . ' Company sign-in is still on with the settings it had; nothing was changed. To stop people signing in with it, use Turn off company sign-in.', '', null, true);
+				}
 			}
 		}
 		$changed = array();

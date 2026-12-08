@@ -670,6 +670,9 @@ def t_messages():
     page = B().get('/')[2]
     check('with SSO off there is no button', 'sso.php' not in page and 'or use your Benchy password' not in page)
     check('  and /sso.php?start says "off"', loc(B().get('/sso.php?start')) == '/?login/sso/off')
+    page = B().get('/?login/sso/off')[2]
+    check('  and /?login/sso/off shows the "off" text with no button and the password form', 'Company sign-in is off. Use your Benchy password.' in page and 'role="alert"' in page and 'sso.php' not in page and 'name="username"' in page, page[-600:])
+    check('  while no other code shows with SSO off', 'role="alert"' not in B().get('/?login/sso/no_match')[2])
     set_sso()
 
 
@@ -914,7 +917,14 @@ def t_settings():
     check('an address that is not https is refused', 'must look like https://' in body and saved_setting()['address'] == ADDR)
     body = save_form(root, sso_issuer='http://idp-b.test:18543')
     check('an issuer that is not https is refused', 'https address' in body and saved_setting()['issuer'] == BASE)
-    # the connection fails: saved, but off
+    # the connection fails while company sign-in is on: nothing is saved and it stays on with what it had (the provider busy or down for a moment must not turn it off for everyone)
+    before = saved_setting()
+    body = save_form(root, sso_issuer='https://idp-gone.test:9', sso_client_secret=SECRET, sso_button='Changed Name')
+    check('a save that fails its check while company sign-in is on changes nothing and says so', 'Not saved.' in body and 'still on with the settings it had' in body and 'Could not reach idp-gone.test' in body and saved_setting() == before and before['on'] is True, msgs(body))
+    check('  the button is still on the login page', 'sso.php?start' in B().get('/')[2])
+    body = save_form(root, sso_on=None, sso_issuer='https://idp-gone.test:9', sso_client_secret=SECRET)
+    check('  and saving with the box unticked still turns it off, whatever the provider does', 'Company sign-in is off.' in body and saved_setting()['on'] is False, msgs(body))
+    # the connection fails while it is off: saved, but off
     body = save_form(root, sso_issuer='https://idp-gone.test:9', sso_client_secret=SECRET)
     st = saved_setting()
     check('saving with the box ticked while the provider can\'t be reached saves the fields and keeps it off, saying why', 'Saved, but company sign-in stays off' in body and 'Could not reach idp-gone.test' in body and st['on'] is False and st['issuer'] == 'https://idp-gone.test:9', msgs(body))

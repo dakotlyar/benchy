@@ -64,7 +64,7 @@ class phoromatic_server_users implements pts_webui_interface
 		}
 		else
 		{
-			$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Users</h1><p class="bx-lede">Everyone who can sign in to this server. Turning a user off stops them signing in to any account, and ends a session they have at its next click. Setting a password asks for your own password, and also removes the user\'s company sign-in link. Add a user to an account, or change what they can do there, on the account\'s page under Accounts.</p></div></div>';
+			$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Users</h1><p class="bx-lede">Everyone who can sign in to this server. Turning a user off stops them signing in to any account, and ends a session they have at its next click. Setting a password asks for your own password, and also removes the user\'s company sign-in link, but a matching verified email at the provider links it again at their next company sign-in. Turn off is the way to stop someone signing in. Add a user to an account, or change what they can do there, on the account\'s page under Accounts.</p></div></div>';
 			// The company sign-in column: only when company sign-in is on or a link exists, and a fault in the SSO classes only takes the column away
 			$sso_links = array();
 			$sso_column = false;

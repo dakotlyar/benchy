@@ -360,7 +360,8 @@ class phoromatic_server_members
 		{
 			return self::fail(phoromatic_server::$db->lastErrorMsg());
 		}
-		// A reset is how an administrator ends someone's access, so it also ends the way in through the company's identity provider (M4)
+		// A reset drops the company sign-in link, but that is not a lock-out: a matching verified email at the provider links the person again at their next
+		// company sign-in (email linking, allowed). Turn off is the way to stop someone signing in.
 		if(($error = self::drop_sso_link($user, $who, 'password_reset')) !== null)
 		{
 			return $error;
