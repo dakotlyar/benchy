@@ -35,6 +35,7 @@ class phoromatic_auth
 	public static $admin = true;
 	public static function is_server_admin() { return self::$admin; }
 	public static function audit_actor() { return array('', 'root', 'RootAdmin', 'root login'); }
+	public static function confirm_password($p) { return phoromatic_server_update_web::reauth($p) ? null : 'The password was not right. Nothing was changed.'; }
 }
 class phoromatic_passwords
 {

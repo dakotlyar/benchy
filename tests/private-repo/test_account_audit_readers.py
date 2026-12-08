@@ -67,7 +67,7 @@ class TestPaging(unittest.TestCase):
 
 class TestIPRule(unittest.TestCase):
     OPS = ['member_added', 'member_level_changed', 'member_removed', 'server_admin_joined_tenant', 'server_admin_left_tenant', 'user_disabled', 'user_enabled', 'user_password_reset']
-    WIDE = ['client_phone_home_set', 'https_cert_upload', 'https_mode_change', 'discovery_announce_change', 'v2_allow_http_set', 'v2_mirrors_set', 'tenant_auto_approve_set']
+    WIDE = ['client_phone_home_set', 'https_cert_upload', 'https_mode_change', 'discovery_announce_change', 'v2_allow_http_set', 'v2_mirrors_set', 'tenant_auto_approve_set', 'sso_settings_set']
 
     def test_k1(self):
         hidden = [{'ActorType': 'root', 'Action': 'bench_create'}] + [{'ActorType': 'console', 'Action': a} for a in self.OPS + self.WIDE]
