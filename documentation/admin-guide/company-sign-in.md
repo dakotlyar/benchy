@@ -62,7 +62,7 @@ We have not tested these two against the real products. The notes come from Benc
 
 **Entra ID.** Register Benchy as a web application with the redirect address from Benchy. Use your own tenant's address as the issuer, in the form `https://login.microsoftonline.com/<tenant-id>/v2.0`, never the shared `common` or `organizations` addresses: Benchy will say "The provider calls itself something else. For Entra ID use your tenant's own address, not "common"." Entra does not say that an email is verified, so Benchy will not link people to Benchy users by email. Everyone uses Connect.
 
-**Authentik.** Create an OAuth2/OpenID provider and an application for Benchy, with the redirect address from Benchy and a **signing key** chosen on the provider. Without one, Benchy says "The provider has no RS256 signing key. In Authentik, choose a signing key on the provider." The issuer URL is the one Authentik shows for the application. Authentik does not mark emails as verified by default, so unless you change that, people use Connect.
+**Authentik.** Create an OAuth2/OpenID provider and an application for Benchy, with the redirect address from Benchy and a **signing key** chosen on the provider. Without one, Benchy says "The provider has no RS256 signing key. In Authentik, choose a signing key on the provider." The issuer URL is the one Authentik shows for the application, normally `https://<authentik>/application/o/<application-slug>/`. Since version 2025.10, Authentik does not mark emails as verified by default, so unless you change that, people use Connect.
 
 For any other provider, Benchy needs three things: an OpenID Connect discovery document at the issuer's address, signing with RS256 and a key of at least 2048 bits, and PKCE with S256. If one is missing, Check connection says which.
 
@@ -90,7 +90,7 @@ If Try fails, the message names the reason, such as "The provider refused the cl
 
 If your Keycloak, or any provider inside the company, uses a certificate from the company's own certificate authority (CA), Benchy does not trust it at first and Check connection says so. Open **Provider uses a private CA: paste its certificate (PEM)**; it opens by itself when the check fails for this reason. Paste the CA's certificate, the text that starts `-----BEGIN CERTIFICATE-----`, and save. Paste certificates only, never a private key.
 
-Benchy adds it to the certificates it already trusts, and uses it only for requests to the provider: not for updates, GitHub or anything else. After saving, the page shows the certificate's name, its expiry date and its SHA-256 fingerprint, so you can compare them with the CA you meant. **Remove the saved certificate** takes it out again. When it expires, the section says it can no longer be read, and sign-in stops working until you replace it. Remember to type the client secret again whenever you change the certificate.
+Benchy adds it to the certificates it already trusts, and uses it only for requests to the provider: not for updates, GitHub or anything else. After saving, the page shows the certificate's name, its expiry date and its SHA-256 fingerprint, so you can compare them with the CA you meant. **Remove the saved certificate** takes it out again. Replace it before that date, or company sign-in stops working. Remember to type the client secret again whenever you change the certificate.
 
 ## Linking people to Benchy users
 
