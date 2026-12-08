@@ -23,6 +23,7 @@ class phoromatic_auth
 	// Failed web log-ins (users and the root login alike) are audit rows; ten from one address within five minutes lock that address out
 	const LOGIN_MAX_FAILURES = 10;
 	const LOGIN_FAILURE_WINDOW = 300;
+	const SSO_SESSION_SECONDS = 43200;
 
 	public static function login_wait_seconds()
 	{
@@ -87,6 +88,12 @@ class phoromatic_auth
 		if(!isset($_SESSION['UserID']) || !isset($_SESSION['AccountID']) || (isset($_SESSION['AdminLevel']) && $_SESSION['AdminLevel'] == -40))
 		{
 			return false;
+		}
+		if(isset($_SESSION['SsoEnd']) && (!is_int($_SESSION['SsoEnd']) || $_SESSION['SsoEnd'] <= time()))
+		{
+			// A session that started at the company's identity provider has a fixed end (12 hours); activity does not extend it, and
+			// an account switch keeps it. Only a new log-in (any kind) makes a new one.
+			return self::end_session();
 		}
 		$user = phoromatic_memberships::find_user_by_id((string)$_SESSION['UserID']);
 		if(!$user || $user['DisabledOn'] !== null)
@@ -200,10 +207,21 @@ class phoromatic_auth
 		}
 		return array($chosen['AccountID'], (int)$chosen['Level'], null);
 	}
-	public static function open_session($user, $account_id, $level, $salt)
+	public static function start_new_session()
 	{
-		// Starts the session in the account resolve_session() chose (a new session id first, so an id seen before the log-in is worthless)
-		session_regenerate_id();
+		// Every log-in (password, root, single sign-on) starts here: nothing from before it stays in the session, and the old id and its file are deleted
+		$_SESSION = array();
+		session_regenerate_id(true);
+	}
+	public static function open_session($user, $account_id, $level, $salt, $sso = false)
+	{
+		// Starts the session in the account resolve_session() chose (a new session id first, so an id seen before the log-in is worthless).
+		// $sso: the log-in came from the identity provider, so the session ends after SSO_SESSION_SECONDS whatever the activity.
+		self::start_new_session();
+		if($sso)
+		{
+			$_SESSION['SsoEnd'] = time() + self::SSO_SESSION_SECONDS;
+		}
 		$_SESSION['UserID'] = $user['UserID'];
 		$_SESSION['UserName'] = $user['UserName'];
 		$_SESSION['AccountID'] = $account_id;
@@ -212,6 +230,23 @@ class phoromatic_auth
 		$_SESSION['Token'] = sha1($salt . (function_exists('random_bytes') ? bin2hex(random_bytes(32)) : rand()) . PTS_CORE_VERSION . time());
 		$_SESSION['CoreVersionOnSignOn'] = PTS_CORE_VERSION;
 		self::remember_account($account_id);
+	}
+	public static function finish_login($user_id, $account_id)
+	{
+		// What both user log-ins (password and single sign-on) do once the session is open: record the log-in, release the session file, set the account
+		// context and make the account's folders. Returns nothing.
+		$stmt = phoromatic_server::$db->prepare('UPDATE phoromatic_users SET LastIP = :last_ip, LastLogin = :last_login WHERE UserID = :user_id');
+		$stmt->bindValue(':last_ip', $_SERVER['REMOTE_ADDR']);
+		$stmt->bindValue(':last_login', phoromatic_server::current_time());
+		$stmt->bindValue(':user_id', (string)$user_id);
+		$stmt->execute();
+		session_write_close();
+
+		phoromatic_tenant_context::set($account_id);
+		pts_file_io::mkdir(phoromatic_server::phoromatic_account_path($account_id));
+		pts_file_io::mkdir(phoromatic_server::phoromatic_account_result_path($account_id));
+		pts_file_io::mkdir(phoromatic_server::phoromatic_account_system_path($account_id));
+		pts_file_io::mkdir(phoromatic_server::phoromatic_account_suite_path($account_id));
 	}
 	public static function switch_account($account_id)
 	{

@@ -34,6 +34,18 @@ class phoromatic_welcome implements pts_webui_interface
 	{
 		return true;
 	}
+	protected static function sso_block($PATH)
+	{
+		// The "Sign in with ..." button and the fixed refusal texts. Never on a POST of the password form, and never able to take the password form down.
+		try
+		{
+			return phoromatic_sso_web::login_block($PATH, !empty($GLOBALS['phoromatic_logged_out']));
+		}
+		catch(Throwable $e)
+		{
+			return '';
+		}
+	}
 	public static function render_page_process($PATH)
 	{
 		// There is no public registration form: accounts are made by the server's administrator (benchy server-account-create on the server,
@@ -73,7 +85,7 @@ class phoromatic_welcome implements pts_webui_interface
 			}
 			else
 			{
-				session_regenerate_id();
+				phoromatic_auth::start_new_session();
 				$_SESSION['UserID'] = 0;
 				$_SESSION['UserName'] = 'RootAdmin';
 				$_SESSION['AccountID'] = 0;
@@ -118,18 +130,7 @@ class phoromatic_welcome implements pts_webui_interface
 					}
 					phoromatic_auth::open_session($matching_user, $open_account, $open_level, $account_salt);
 					$account_id = $open_account;
-					$stmt = phoromatic_server::$db->prepare('UPDATE phoromatic_users SET LastIP = :last_ip, LastLogin = :last_login WHERE UserID = :user_id');
-					$stmt->bindValue(':last_ip', $_SERVER['REMOTE_ADDR']);
-					$stmt->bindValue(':last_login', phoromatic_server::current_time());
-					$stmt->bindValue(':user_id', (string)$user_id);
-					$stmt->execute();
-					session_write_close();
-
-					phoromatic_tenant_context::set($account_id);
-					pts_file_io::mkdir(phoromatic_server::phoromatic_account_path($account_id));
-					pts_file_io::mkdir(phoromatic_server::phoromatic_account_result_path($account_id));
-					pts_file_io::mkdir(phoromatic_server::phoromatic_account_system_path($account_id));
-					pts_file_io::mkdir(phoromatic_server::phoromatic_account_suite_path($account_id));
+					phoromatic_auth::finish_login($user_id, $account_id);
 
 					echo phoromatic_webui_header(array('Welcome, ' . $user), '');
 					$box = '<h1>Log-In Successful</h1>
@@ -194,7 +195,7 @@ class phoromatic_welcome implements pts_webui_interface
 <p>The Benchy source-code is <a href="https://github.com/dakotlyar/benchy">hosted via GitHub</a>.</p>
 			</div>
 			<hr />
-			<h1>Log-In</h1>
+			<h1>Log-In</h1>' . self::sso_block($PATH) . '
 			<form name="login_form" id="login_form" action="?login" method="post" onsubmit="return phoromatic_login(this);">
 			<ul class="r_form_wrapper">
 				<li class="label_input_wrapper">

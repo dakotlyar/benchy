@@ -26,7 +26,7 @@ class phoromatic_auth_lockout
 	{
 		// 0 if fewer than $max_failures rows of $action with one of $reasons from this address in the window; else how long until the
 		// oldest of the counted ones leaves the window
-		if(phoromatic_server::$db == null || !in_array($table, array('phoromatic_private_repo_audit', 'phoromatic_admin_audit'), true))
+		if(phoromatic_server::$db == null || !in_array($table, array('phoromatic_private_repo_audit', 'phoromatic_admin_audit', 'phoromatic_server_audit'), true))
 		{
 			return 0;
 		}

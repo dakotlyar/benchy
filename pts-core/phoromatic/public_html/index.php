@@ -51,6 +51,7 @@ if($PAGE_REQUEST == 'server_audit')
 
 // Logging out is a POST from the Logout button with the session's token (a link or an image on another site cannot do it)
 $logging_out = $PAGE_REQUEST == 'logout' && $_SERVER['REQUEST_METHOD'] === 'POST' && phoromatic_private_repo_web::origin_ok() && (verify_submission_token() || empty($_SESSION['Token']));
+$GLOBALS['phoromatic_logged_out'] = $logging_out;
 if($logging_out || (isset($_SESSION['AccountID']) && $_SESSION['CoreVersionOnSignOn'] != PTS_CORE_VERSION))
 {
 	unset($_SESSION['UserName']);

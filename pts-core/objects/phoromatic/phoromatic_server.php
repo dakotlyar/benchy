@@ -1355,6 +1355,20 @@ class phoromatic_server
 			return $ok;
 		});
 	}
+	protected static function migrate_sso_schema($fresh_database)
+	{
+		// Schema 68 to 69 (B6, single sign-on; phoromatic_sso::SCHEMA_STEP is the same number): the one table that ties a Benchy user to an identity at the company's
+		// identity provider. Additive: no existing table or column changes, so the release before it opens the database and ignores the table (people sign in with
+		// passwords there). Repeatable. Written here with the number and the SQL as plain values on purpose: this runs on every request, and a fault in the single
+		// sign-on classes must never be able to stop the password log-in (they are loaded by sso.php and the log-in button only).
+		self::migrate_step(69, $fresh_database, function($backup) use ($fresh_database)
+		{
+			$ok = self::$db->exec('CREATE TABLE IF NOT EXISTS phoromatic_sso_links (UserID TEXT PRIMARY KEY, Issuer TEXT NOT NULL, Subject TEXT NOT NULL, Email TEXT, LinkedBy TEXT NOT NULL, LinkedOn TEXT NOT NULL, LastUsedOn TEXT, UNIQUE (Issuer, Subject))');
+			$ok = $ok && ($fresh_database || phoromatic_server_audit::record(null, 'migration', 'migration', 'migration', array('subject_type' => 'schema', 'subject_id' => '69',
+				'detail' => array('from' => 68, 'to' => 69, 'note' => 'single sign-on: the table of links to identities', 'backup' => $backup))));
+			return $ok;
+		});
+	}
 	protected static function resweep_passwords()
 	{
 		// On a writable open at or past the drop: a legacy value that is still there (the users of the step's own sweep that raced a sign-in, root's settings after the
@@ -1914,6 +1928,13 @@ class phoromatic_server
 				{
 					self::$tenancy_ready = true;
 					self::migrate_catalog_grants_schema($start_version === 0);
+				}
+			case 68:
+				// Single sign-on links (B6): see migrate_sso_schema(). Needs the server audit (schema 59) and the steps before it.
+				if(self::read_database_version() >= 68)
+				{
+					self::$tenancy_ready = true;
+					self::migrate_sso_schema($start_version === 0);
 				}
 		}
 		if(!$read_only && self::read_database_version() >= 58 && !self::$db->querySingle('SELECT 1 FROM sqlite_master WHERE type = \'table\' AND name = \'phoromatic_v2_failures\''))

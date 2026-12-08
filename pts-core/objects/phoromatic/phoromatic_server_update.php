@@ -33,7 +33,7 @@ class phoromatic_server_update
 	const RELEASE_SCHEMA = 'benchy-server-release/1';
 	const REQUEST_SCHEMA = 'benchy-server-update-request/1';
 	const PLATFORM = 'linux-deb';
-	const DB_SCHEMA = 68;                  // the schema this code migrates a database to; a test makes a fresh database and checks it, and release.sh writes it into the signed index
+	const DB_SCHEMA = 69;                  // the schema this code migrates a database to; a test makes a fresh database and checks it, and release.sh writes it into the signed index
 	const MAX_SIGNED = 65536;
 	const MAX_BUNDLE = 67108864;           // 64 MiB, the whole zip
 	const MAX_DEB = 67108864;
