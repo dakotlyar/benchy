@@ -1899,6 +1899,14 @@ a.bx-btn--danger, a.bx-btn--danger:visited, a.bx-btn--danger:hover { color: var(
 #pts_phoromatic_main_area a.bx-btn--primary, #pts_phoromatic_main_area a.bx-btn--primary:visited, #pts_phoromatic_main_area a.bx-btn--primary:hover { color: var(--ph-accent-ink); }
 #pts_phoromatic_main_area a.bx-btn--danger, #pts_phoromatic_main_area a.bx-btn--danger:visited, #pts_phoromatic_main_area a.bx-btn--danger:hover { color: var(--ph-danger-ink); }
 #pts_phoromatic_main_area a.bx-btn--top, #pts_phoromatic_main_area a.bx-btn--top:visited, #pts_phoromatic_main_area a.bx-btn--top:hover { color: var(--ph-top-text); }
+/* the same inside the log-in and message frame (main_box): its "p a" link colour, the dotted line under http links and its hover underline outrank the button classes, so the
+   link-style buttons get their colours, their own bottom edge and their layout back, for the plain, visited, hover and focus states */
+div#pts_phoromatic_main_box a.bx-btn, div#pts_phoromatic_main_box a.bx-btn:visited, div#pts_phoromatic_main_box a.bx-btn:hover, div#pts_phoromatic_main_box a.bx-btn:focus { display: inline-flex; color: var(--ph-text); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--ph-control-edge); }
+div#pts_phoromatic_main_box a.bx-btn { border-bottom-color: var(--ph-btn-edge); }
+div#pts_phoromatic_main_box a.bx-btn--primary, div#pts_phoromatic_main_box a.bx-btn--primary:visited, div#pts_phoromatic_main_box a.bx-btn--primary:hover, div#pts_phoromatic_main_box a.bx-btn--primary:focus { color: var(--ph-accent-ink); border-bottom-color: var(--ph-accent); }
+div#pts_phoromatic_main_box a.bx-btn--primary:hover { border-bottom-color: var(--ph-accent-hover); }
+div#pts_phoromatic_main_box a.bx-btn--danger, div#pts_phoromatic_main_box a.bx-btn--danger:visited, div#pts_phoromatic_main_box a.bx-btn--danger:hover, div#pts_phoromatic_main_box a.bx-btn--danger:focus { color: var(--ph-danger-ink); border-bottom-color: var(--ph-bad); }
+div#pts_phoromatic_main_box a.bx-btn--top, div#pts_phoromatic_main_box a.bx-btn--top:visited, div#pts_phoromatic_main_box a.bx-btn--top:hover, div#pts_phoromatic_main_box a.bx-btn--top:focus { color: var(--ph-top-text); border-bottom-color: var(--ph-top-muted); }
 .bx-tile__title a, .bx-tile__title a:visited { color: var(--ph-text); }
 .bx-list a strong, .bx-table td > a strong { font-weight: 600; }
 .bx-table--sys { min-width: 56em; }
