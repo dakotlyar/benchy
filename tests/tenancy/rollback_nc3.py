@@ -2,7 +2,7 @@
 """NC3 migration phases (driven by rollback_nc3.sh; the server container is the one TN_SRV/TN_PORT name). State between phases is in TN_STATE.
 
 old-first   the release before NC3 (schema 67): two accounts, an enrolled and approved agent of the first, the public and private catalogs; what the catalog tables hold is recorded
-new-first   this checkout: schema 68; every catalog row and every column kept and the tiers table has no CHECK left (EC-NC3); `private` granted to both accounts and nothing else (EC-NC4);
+new-first   this checkout: schema 69 (the step before it is 68); every catalog row and every column kept and the tiers table has no CHECK left (EC-NC3); `private` granted to both accounts and nothing else (EC-NC4);
             the agent still sees public and private; an account made now sees public only; the audit row and the backup; running the step again changes nothing
 old-again   the release before NC3 on the migrated database: it serves public and private to that agent and leaves the tables and the schema number alone
 new-again   this checkout: a named catalog imports into the rebuilt table, the first account does not see it until it is granted, the new account never does
@@ -75,7 +75,7 @@ def old_first():
 def new_first():
     st = tn.state()
     s = st['agent']
-    check('the first request on this checkout runs the step: schema 68', tn.Browser().get('/')[0] == 200 and version() == 68, version())
+    check('the first request on this checkout runs the step: schema 69 (68 is the named catalogs, 69 the sign-in links after it)', tn.Browser().get('/')[0] == 200 and version() == 69, version())
     snap = snapshot()
     check('every catalog row and every old column is kept, and the pairs with them (EC-NC3)', snap['tiers'] == st['snap']['tiers'] and len(snap['tiers']) == 2, (snap['tiers'], st['snap']['tiers']))
     check('  the other catalog tables and every stored file are untouched', snap['other'] == st['snap']['other'] and snap['files'] == st['snap']['files'])
@@ -86,7 +86,7 @@ def new_first():
     g = tn.sql('SELECT * FROM phoromatic_catalog_grants ORDER BY AccountID')
     check('private is granted to both existing accounts, by the migration, and nothing else is (EC-NC4)', [(r['AccountID'], r['Catalog'], r['GrantedBy']) for r in g] == [(A, 'private', 'migration'), (B, 'private', 'migration')], (g, tn.sql('SELECT AccountID, State, PurgedOn FROM phoromatic_accounts')))
     check('  public has no row (it is always granted)', not [r for r in g if r['Catalog'] == 'public'])
-    a = tn.sql("SELECT * FROM phoromatic_server_audit WHERE Action = 'migration' ORDER BY AuditID DESC LIMIT 1")
+    a = tn.sql("SELECT * FROM phoromatic_server_audit WHERE Action = 'migration' AND Detail LIKE '%\"to\":68%' ORDER BY AuditID DESC LIMIT 1")
     d = json.loads(a[0]['Detail']) if a else {}
     check('one migration audit row names the step, the catalogs kept and the grants made, and the backup', d.get('to') == 68 and d.get('from') == 67 and d.get('catalogs_kept') == 2 and d.get('private_granted') == 2 and str(d.get('backup')).startswith('phoromatic-pre-68-'), a)
     b = tn.srv_sh("cd %s/backups && stat -c '%%a %%n' phoromatic-pre-68-*.db" % tn.STORAGE).split('\n')
@@ -103,7 +103,7 @@ def new_first():
     # the step again: a version put back changes nothing (no second set of grants, no lost rows)
     tn.sql_exec('PRAGMA user_version = 67')
     time.sleep(1.1)
-    check('the step run again after a version put back: schema 68', tn.Browser().get('/')[0] == 200 and version() == 68, version())
+    check('the step run again after a version put back: schema 69', tn.Browser().get('/')[0] == 200 and version() == 69, version())
     after = (tn.sql('SELECT * FROM phoromatic_catalog_grants ORDER BY AccountID, Catalog'), snapshot())
     check('  it grants nothing new and keeps every row (an account made after the first run is seeded too: its private grant is the one new row)',
           [r for r in after[0] if r['AccountID'] != C] == [r for r in before[0] if r['AccountID'] != C] and after[1] == before[1], (before[0], after[0]))
@@ -116,7 +116,7 @@ def new_first():
 def old_again():
     st = tn.state()
     s = st['agent']
-    check('the release before NC3 starts on the migrated database and leaves the schema number alone', version() == 68, version())
+    check('the release before NC3 starts on the migrated database and leaves the schema number alone', version() == 69, version())
     check('it serves that agent public and private, and a private pack', sorted(hello(s, ('catalog_v1', 'cancel', 'json_args', 'run_lock', 'agent'))) == ['private', 'public'] and pack_status(s['token'], 'benchy/paid') == 200)
     check('the catalog tables and files are as they were (it does not know the new column or table)', snapshot() == st['snap2'])
     check('it signs people in', tn.Browser().login('migadmin') is not None)
@@ -125,7 +125,7 @@ def old_again():
 def new_again():
     st = tn.state()
     s, c = st['agent'], st['c']
-    check('this checkout again: schema 68 and the catalog as it was', version() == 68 and snapshot() == st['snap2'], version())
+    check('this checkout again: schema 69 and the catalog as it was', version() == 69 and snapshot() == st['snap2'], version())
     out = tn.cli('server-catalog-import', '/bundles/game1.zip')
     check('a named catalog imports into the rebuilt table', 'Imported the Games catalog' in out and 'turn it on for that account' in out, out)
     row = tn.sql("SELECT Tier, Title FROM phoromatic_catalog_tiers WHERE Tier = 'gaming'")

@@ -12,7 +12,8 @@
 #  11. rollback_e44.sh (the signed catalog, E4.4 C2: both tiers imported with throw-away test keys, the release before it serves that database and leaves the catalog alone, this checkout again)
 #  12. rollback_drop.sh (the legacy password hash drop, schema 67: the step on users in each state and root, the release before it refusing every sign-in while an agent works, the recovery, this checkout again)
 #  13. rollback_nc3.sh (named catalogs, schema 68: the release before it makes accounts, an agent and both catalogs, this checkout migrates them and keeps private, the old release serves the result, this checkout again)
-#  14. nombstring.sh (a PHP without mbstring: the server console and the activity page)
+#  14. rollback_sso.sh (single sign-on, schema 69: the release before it makes accounts, this checkout migrates and writes a link and the setting, the old release opens the schema 69 database and signs people in with passwords, this checkout again)
+#  15. nombstring.sh (a PHP without mbstring: the server console and the activity page)
 # Nothing runs on the host: the server is a throw-away container on a volume of its own.
 set -u
 : "${QC_NET:?run via run.sh tenancy}"
@@ -82,7 +83,9 @@ echo "== tenancy 12. rollback of the legacy password hash drop: the step, the ol
 RUN=$RUN bash "$HERE/rollback_drop.sh" || { echo "FAILED: drop rollback"; rc=1; }
 echo "== tenancy 13. migration of named catalogs (NC3): every catalog row kept, private granted to every account that existed, a new account public only, the release before it, this checkout again"
 RUN=$RUN bash "$HERE/rollback_nc3.sh" || { echo "FAILED: NC3 migration"; rc=1; }
-echo "== tenancy 14. a PHP without mbstring (an install-sh host): the server console and the activity page"
+echo "== tenancy 14. migration of single sign-on (B6): the table made, every other table kept, the release before it opens the schema 69 database, this checkout again"
+RUN=$RUN bash "$HERE/rollback_sso.sh" || { echo "FAILED: SSO migration"; rc=1; }
+echo "== tenancy 15. a PHP without mbstring (an install-sh host): the server console and the activity page"
 RUN=$RUN bash "$HERE/nombstring.sh" || { echo "FAILED: no-mbstring"; rc=1; }
 [ $rc -eq 0 ] && echo "TENANCY: PASS" || echo "TENANCY: FAIL"
 exit $rc

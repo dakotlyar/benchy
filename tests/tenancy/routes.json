@@ -415,6 +415,10 @@
   "server.php": {
    "note": "Server info and the built-in CA certificate",
    "who": "public by design"
+  },
+  "sso.php": {
+   "note": "Single sign-on: starts a sign-in and takes the browser back from the identity provider; prints no page, every outcome is a redirect (Connect and Try, POST with the CSRF token, come with S3)",
+   "who": "public by design"
   }
  },
  "resources": {

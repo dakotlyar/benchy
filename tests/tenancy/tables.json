@@ -118,6 +118,10 @@
   "scope": "server",
   "reason": "who is a server administrator: a server fact about users, with no tenant data"
  },
+ "phoromatic_sso_links": {
+  "scope": "server",
+  "reason": "which provider identity signs in as which Benchy user (user id, issuer, subject, the email it was linked by): a server fact about users, with no tenant data"
+ },
  "phoromatic_system_association_claims": {
   "scope": "tenant"
  },

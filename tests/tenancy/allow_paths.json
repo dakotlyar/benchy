@@ -95,6 +95,10 @@
   "reason": "Suite name read from the database; find_suite_file() checks it with phoromatic_tenant_path::suite_name() (the lint requires that call)",
   "snippet": "phoromatic_server::find_suite_file($_SESSION['AccountID'], $row['SuiteToRun'])"
  },
+ "pts-core/phoromatic/pages/phoromatic_result.php::phoromatic_account_result_path::0d0087ef8f": {
+  "reason": "$local_row is one of the rows the page read with the signed-in account's AccountID in the WHERE (the other account's result is not found), and UploadID is an id the server made; nothing from the request goes into the path",
+  "snippet": "phoromatic_server::phoromatic_account_result_path($local_row['AccountID'], $local_row['UploadID']) . 'native-events.jsonl'"
+ },
  "pts-core/phoromatic/pages/phoromatic_result.php::phoromatic_account_result_path::1fe73fbdfd": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
   "snippet": "phoromatic_server::phoromatic_account_result_path($_SESSION['AccountID'], $row['UploadID']) . 'system-logs.zip'"
@@ -102,10 +106,6 @@
  "pts-core/phoromatic/pages/phoromatic_result.php::phoromatic_account_result_path::de3d9ce76c": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
   "snippet": "phoromatic_server::phoromatic_account_result_path($row['AccountID'], $row['UploadID']) . 'composite.xml'"
- },
- "pts-core/phoromatic/pages/phoromatic_result.php::phoromatic_account_result_path::0d0087ef8f": {
-  "reason": "$local_row is one of the rows the page read with the signed-in account's AccountID in the WHERE (the other account's result is not found), and UploadID is an id the server made; nothing from the request goes into the path",
-  "snippet": "phoromatic_server::phoromatic_account_result_path($local_row['AccountID'], $local_row['UploadID']) . 'native-events.jsonl'"
  },
  "pts-core/phoromatic/pages/phoromatic_results.php::phoromatic_account_result_path::9798007b86": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
@@ -138,21 +138,5 @@
  "pts-core/phoromatic/pages/phoromatic_tracker.php::phoromatic_account_result_path::ec033a2258": {
   "reason": "Ids read from a database row of this account (UploadID and SystemID are numbers or ids the server made); nothing from the request",
   "snippet": "phoromatic_server::phoromatic_account_result_path($_SESSION['AccountID'], $row['UploadID']) . 'composite.xml'"
- },
- "pts-core/phoromatic/pages/phoromatic_welcome.php::phoromatic_account_path::996c5ee22e": {
-  "reason": "Account id read from the user row that just logged in; it is the account the user belongs to",
-  "snippet": "phoromatic_server::phoromatic_account_path($account_id)"
- },
- "pts-core/phoromatic/pages/phoromatic_welcome.php::phoromatic_account_result_path::8f32f07551": {
-  "reason": "Account id read from the user row that just logged in; it is the account the user belongs to",
-  "snippet": "phoromatic_server::phoromatic_account_result_path($account_id)"
- },
- "pts-core/phoromatic/pages/phoromatic_welcome.php::phoromatic_account_suite_path::01ea0ec815": {
-  "reason": "Account id read from the user row that just logged in; it is the account the user belongs to",
-  "snippet": "phoromatic_server::phoromatic_account_suite_path($account_id)"
- },
- "pts-core/phoromatic/pages/phoromatic_welcome.php::phoromatic_account_system_path::550a1d447e": {
-  "reason": "Account id read from the user row that just logged in; it is the account the user belongs to",
-  "snippet": "phoromatic_server::phoromatic_account_system_path($account_id)"
  }
 }
