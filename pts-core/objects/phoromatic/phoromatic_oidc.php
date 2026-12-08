@@ -315,12 +315,13 @@ class phoromatic_oidc
 			}
 		}
 	}
-	public static function discovery($s, $slot = null)
+	public static function discovery($s, $slot = null, $fresh = false)
 	{
 		// The checked endpoints: array(issuer, authorization_endpoint, token_endpoint, jwks_uri, auth_post). From the cache (10 minutes, and a
-		// failure 30 seconds) when the settings are the same; otherwise one request, under a slot that is never waited for.
+		// failure 30 seconds) when the settings are the same; otherwise one request, under a slot that is never waited for. $fresh (Check connection
+		// on the settings page) asks the provider whatever the cache holds, and leaves the new answer in it.
 		self::check_settings($s);
-		$hit = self::cache_read($s);
+		$hit = $fresh ? null : self::cache_read($s);
 		if($hit !== null)
 		{
 			if($hit['kind'] === 'ok')
@@ -333,7 +334,7 @@ class phoromatic_oidc
 		$slot = self::take($slot, $own);
 		try
 		{
-			if(($hit = self::cache_read($s)) !== null && $hit['kind'] === 'ok')
+			if(!$fresh && ($hit = self::cache_read($s)) !== null && $hit['kind'] === 'ok')
 			{
 				return $hit['doc'];   // another request fetched it while this one took the slot
 			}
@@ -363,7 +364,7 @@ class phoromatic_oidc
 		$d = $status === 200 ? self::json_object($body) : null;
 		if($d === null)
 		{
-			throw self::refuse($status === 200 ? phoromatic_oidc_refusal::NOT_OIDC : phoromatic_oidc_refusal::UNREACHABLE, 'The issuer address gave no OpenID Connect configuration (status ' . $status . ').');
+			throw self::refuse($status === 200 || $status === 404 ? phoromatic_oidc_refusal::NOT_OIDC : phoromatic_oidc_refusal::UNREACHABLE, 'The issuer address gave no OpenID Connect configuration (status ' . $status . ').');
 		}
 		if(!isset($d['issuer']) || !is_string($d['issuer']) || rtrim($d['issuer'], '/') !== rtrim($s['issuer'], '/') || !self::good_url($d['issuer']))
 		{
@@ -395,6 +396,26 @@ class phoromatic_oidc
 
 	// ---- the start of a sign-in ----
 
+	public static function check_connection($s)
+	{
+		// Check connection: a fresh discovery and the key list, under one slot. Returns array(doc, number of usable signing keys); refuses like discovery() and keys().
+		self::check_settings($s);
+		$own = false;
+		$slot = self::take(null, $own);
+		try
+		{
+			$doc = self::discovery($s, $slot, true);
+			$keys = self::keys($s, $doc, $slot);
+		}
+		finally
+		{
+			if($own)
+			{
+				self::release_slot($slot);
+			}
+		}
+		return array($doc, count($keys));
+	}
 	public static function new_flow()
 	{
 		// state and nonce in hex, the PKCE verifier in base64url, 32 random bytes each

@@ -23,7 +23,7 @@
 class phoromatic_r_server_action implements pts_webui_interface
 {
 	const ACTIONS = array('tenant_create', 'tenant_rename', 'tenant_suspend', 'tenant_resume', 'tenant_delete', 'tenant_restore', 'tenant_purge', 'dismiss_notice',
-		'member_add', 'member_level', 'member_remove', 'join_tenant', 'leave_tenant', 'user_disable', 'user_enable', 'user_password_reset');
+		'member_add', 'member_level', 'member_remove', 'join_tenant', 'leave_tenant', 'user_disable', 'user_enable', 'user_password_reset', 'user_sso_unlink');
 
 	public static function page_title()
 	{
@@ -99,13 +99,26 @@ class phoromatic_r_server_action implements pts_webui_interface
 			return;
 		}
 		$who = phoromatic_server_console::who();
-		if(in_array($action, array('user_disable', 'user_enable', 'user_password_reset'), true))
+		if(in_array($action, array('user_disable', 'user_enable', 'user_password_reset', 'user_sso_unlink'), true))
 		{
 			$uid = self::field('user_id');
 			if($action === 'user_password_reset')
 			{
-				$error = $uid === null || self::field('new_password') !== self::field('new_password_again') ? 'The two passwords do not match; nothing was changed.' : phoromatic_server_members::reset_password($uid, self::field('new_password'), $who);
+				// M4: the acting person's own password first (the root login gives root's), so a stolen session can't make itself a password it knows
+				if($uid === null || self::field('new_password') !== self::field('new_password_again'))
+				{
+					$error = 'The two passwords do not match; nothing was changed.';
+				}
+				else if(($error = phoromatic_auth::confirm_password((string)self::field('acting_password'))) === null)
+				{
+					$error = phoromatic_server_members::reset_password($uid, self::field('new_password'), $who);
+				}
 				self::done($error === null ? 'ok' : 'error', $error === null ? 'The password was changed.' : $error, 'server_users');
+			}
+			else if($action === 'user_sso_unlink')
+			{
+				$error = $uid === null ? 'No user was named; nothing was changed.' : phoromatic_server_members::sso_unlink($uid, $who);
+				self::done($error === null ? 'ok' : 'error', $error === null ? 'The company sign-in link was removed.' : $error, 'server_users');
 			}
 			else
 			{

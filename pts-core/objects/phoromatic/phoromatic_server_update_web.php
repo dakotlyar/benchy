@@ -141,10 +141,10 @@ class phoromatic_server_update_web
 			{
 				$sha = isset($_POST['signed_sha256']) && is_string($_POST['signed_sha256']) ? $_POST['signed_sha256'] : '';
 				$fields = array('actor_detail' => $detail, 'subject_type' => 'server_update', 'subject_id' => $sha);
-				if(!self::reauth(isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : ''))
+				if(($refused = phoromatic_auth::confirm_password(isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '')) !== null)
 				{
 					@phoromatic_server_audit::record(null, $type, $actor, 'server_update_reauth_failed', $fields);
-					return array(false, 'The password was not right. Nothing was changed.');
+					return array(false, $refused);
 				}
 				$busy = self::busy_systems();
 				if(!empty($busy) && empty($_POST['busy_ack']))

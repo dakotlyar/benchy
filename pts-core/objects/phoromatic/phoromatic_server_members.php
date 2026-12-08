@@ -360,7 +360,68 @@ class phoromatic_server_members
 		{
 			return self::fail(phoromatic_server::$db->lastErrorMsg());
 		}
+		// A reset is how an administrator ends someone's access, so it also ends the way in through the company's identity provider (M4)
+		if(($error = self::drop_sso_link($user, $who, 'password_reset')) !== null)
+		{
+			return $error;
+		}
 		if(($error = self::written(self::record_user($who, 'user_password_reset', $user))) !== null)
+		{
+			return $error;
+		}
+		return self::finish();
+	}
+	protected static function drop_sso_link($user, $who, $why)
+	{
+		// Inside the caller's transaction: deletes the user's single sign-on link, if there is one, and writes its row of the server audit. null, or why nothing was changed.
+		// (Plain SQL here, not the SSO classes: a fault in them must never stop a password reset.)
+		$stmt = @phoromatic_server::$db->prepare('SELECT UserID, Issuer, Email, LinkedBy FROM phoromatic_sso_links WHERE UserID = :user_id');
+		if($stmt)
+		{
+			$stmt->bindValue(':user_id', $user['UserID']);
+			$result = @$stmt->execute();
+			$link = $result ? $result->fetchArray(SQLITE3_ASSOC) : false;
+		}
+		else
+		{
+			$link = false;   // (no such table: the database is not at the step yet)
+		}
+		if(!$link)
+		{
+			return null;
+		}
+		$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_sso_links WHERE UserID = :user_id');
+		$stmt->bindValue(':user_id', $user['UserID']);
+		if(@$stmt->execute() === false)
+		{
+			return self::fail(phoromatic_server::$db->lastErrorMsg());
+		}
+		return self::written(phoromatic_server_audit::record($user['AccountID'], $who[0], $who[1], 'sso_user_unlinked', array('actor_detail' => $who[2], 'subject_type' => 'user', 'subject_id' => $user['UserID'],
+			'subject_label' => $user['UserName'], 'detail' => array('why' => $why, 'issuer' => $link['Issuer'], 'was_linked_by' => $link['LinkedBy']))));
+	}
+	public static function sso_unlink($user_id, $who)
+	{
+		// The Unlink button of the Users page. Doesn't end a session (Turn off does); if the email rule still matches, the next sign-in at the provider links again.
+		if(($error = self::begin()) !== null)
+		{
+			return $error;
+		}
+		$user = is_string($user_id) ? phoromatic_memberships::find_user_by_id($user_id) : false;
+		if(!$user)
+		{
+			return self::stop('There is no such user; nothing was changed.');
+		}
+		$stmt = @phoromatic_server::$db->prepare('SELECT UserID FROM phoromatic_sso_links WHERE UserID = :user_id');
+		if($stmt)
+		{
+			$stmt->bindValue(':user_id', $user['UserID']);
+		}
+		$result = $stmt ? @$stmt->execute() : false;
+		if(!$result || !$result->fetchArray(SQLITE3_ASSOC))
+		{
+			return self::stop($user['UserName'] . ' has no company sign-in link; nothing was changed.');
+		}
+		if(($error = self::drop_sso_link($user, $who, 'unlinked')) !== null)
 		{
 			return $error;
 		}

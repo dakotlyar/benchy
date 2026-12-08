@@ -110,6 +110,14 @@ class phoromatic_password implements pts_webui_interface
 			<p><input type="submit" value="Change Password" class="bx-btn bx-btn--primary" /></p>
 		</form></section>';
 
+		try
+		{
+			$main .= phoromatic_sso_web::connect_block();   // (nothing more than a missing section if the SSO classes fail)
+		}
+		catch(Throwable $e)
+		{
+			pts_logger::add_to_log('company sign-in section stopped: ' . get_class($e));
+		}
 		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
 	}

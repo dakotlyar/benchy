@@ -35,6 +35,23 @@ class phoromatic_auth
 	{
 		phoromatic_admin_audit::record('', 'user', (string)$user_name, 'web_login_failed', array('detail' => array('reason' => 'invalid')));
 	}
+	public static function confirm_password($password)
+	{
+		// For every action that asks the signed-in person for their own password again (a server update, saving the company sign-in settings, Connect, setting
+		// another user's password): null when it is right, else the text to show. It counts like the log-in form: refused at once while this address is locked
+		// out, and a wrong one is a failed log-in (so ten of them lock the address out of both). The root login gives root's password.
+		if(($wait = self::login_wait_seconds()) > 0)
+		{
+			return 'Too many wrong passwords from this address. Try again in about ' . ceil($wait / 60) . ' minute(s). Nothing was changed.';
+		}
+		if(phoromatic_server_update_web::reauth($password))
+		{
+			return null;
+		}
+		list($account, $type, $actor) = self::audit_actor();
+		self::login_failed($type === 'root' ? 'RootAdmin' : $actor);
+		return 'The password was not right. Nothing was changed.';
+	}
 	public static function level($account_id)
 	{
 		// The session user's AdminLevel in this account (1 and up), or 0: not logged in, another account, not a member of it, disabled (in it or on the

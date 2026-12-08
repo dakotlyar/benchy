@@ -6,7 +6,8 @@
 
 	GET /sso.php?start[&again]    starts a sign-in (anyone); already signed in goes to /?main
 	GET /sso.php?code=..&state=.. or ?error=..&state=..    the browser coming back from the provider
-	Connect and Try (POST, with the CSRF token and the same-origin check) come with the settings page and are refused until then.
+	POST /sso.php action=connect | connect_confirm | connect_cancel | try    signed-in people only, with the CSRF token (in the POST body, never the address)
+	and the same-origin check; Connect also needs the person's Benchy password. The answer is a redirect back to the Password page or the settings page.
 
 	This program is free software; you can redistribute it and/or modify
 	it under the terms of the GNU General Public License as published by
@@ -27,15 +28,24 @@ phoromatic_init_web_page_setup();   // starts the session and ends it when it is
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 
-if($_SERVER['REQUEST_METHOD'] !== 'GET')
+if($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'POST')
 {
 	http_response_code(405);
-	header('Allow: GET');
+	header('Allow: GET, POST');
+	exit;
+}
+if($_SERVER['REQUEST_METHOD'] === 'POST' && !phoromatic_private_repo_web::origin_ok())
+{
+	http_response_code(403);
 	exit;
 }
 try
 {
-	if(isset($_GET['start']))
+	if($_SERVER['REQUEST_METHOD'] === 'POST')
+	{
+		$to = phoromatic_sso::post();
+	}
+	else if(isset($_GET['start']))
 	{
 		$to = phoromatic_sso::start(isset($_GET['again']));
 	}
@@ -53,6 +63,7 @@ if(session_status() === PHP_SESSION_ACTIVE)
 {
 	session_write_close();
 }
+http_response_code($_SERVER['REQUEST_METHOD'] === 'POST' ? 303 : 302);
 header('Location: ' . $to);
 exit;
 ?>

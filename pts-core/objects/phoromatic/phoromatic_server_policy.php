@@ -28,6 +28,10 @@ class phoromatic_server_policy
 		{
 			return '';
 		}
+		if(isset($_POST['sso_action']))
+		{
+			return self::sso_post();
+		}
 		if(isset($_POST['tenant_auto_approve']))
 		{
 			if(!is_string($_POST['tenant_auto_approve']) || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
@@ -71,8 +75,89 @@ class phoromatic_server_policy
 			return '';
 		}
 		// The line a POST left goes under the form that was posted: the announce form's, or else the two policy forms'
+		$sso_posted = isset($_POST['sso_action']);
 		$discovery_posted = phoromatic_discovery::is_post();
-		return self::render($page, $discovery_posted ? '' : $policy_message) . phoromatic_tls_web::render_section($page, $https_message) . phoromatic_discovery::render_section($page, $discovery_posted ? $policy_message : '') . phoromatic_native_admin::settings_section($page) . self::render_cache_link() . self::render_server_only() . phoromatic_server_update_web::render_section($page);
+		return self::render($page, $discovery_posted || $sso_posted ? '' : $policy_message) . phoromatic_tls_web::render_section($page, $https_message) . self::sso_section($page, $sso_posted ? $policy_message : '') . phoromatic_discovery::render_section($page, $discovery_posted ? $policy_message : '') . phoromatic_native_admin::settings_section($page) . self::render_cache_link() . self::render_server_only() . phoromatic_server_update_web::render_section($page);
+	}
+	// ---- company sign-in (B6) ----
+	// The section and its posts sit in try/catch(Throwable): a fault in the SSO classes must never stop the page, and Turn off (the one thing root needs when the
+	// provider or the classes are broken) is done here with plain settings and audit calls and no SSO class at all.
+
+	protected static function sso_post()
+	{
+		if(!is_string($_POST['sso_action']) || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
+		{
+			return phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; the company sign-in settings were not changed. Please try again.', 'Warning:', null, true);
+		}
+		list($actor_account, $actor_type, $actor, $actor_detail) = phoromatic_auth::audit_actor();
+		if($_POST['sso_action'] === 'off')
+		{
+			$error = self::sso_turn_off($actor_account, $actor_type, $actor, $actor_detail);
+			return $error === null ? phoromatic_ui::message('ok', '<strong>Company sign-in is off. Passwords keep working.</strong>', '', null, true) : phoromatic_ui::message('error', phoromatic_ui::h($error), 'Error:', null, true);
+		}
+		try
+		{
+			return phoromatic_sso_web::process_post($_POST['sso_action'], $actor_account, $actor_type, $actor, $actor_detail);
+		}
+		catch(Throwable $e)
+		{
+			pts_logger::add_to_log('company sign-in settings stopped: ' . get_class($e));
+			return phoromatic_ui::message('error', 'The company sign-in code failed, so nothing was changed. You can still turn company sign-in off below.', 'Error:', null, true);
+		}
+	}
+	public static function sso_turn_off($account_id, $actor_type, $actor, $actor_detail)
+	{
+		// null on success, else why nothing was changed. Needs no password and no provider. Reads and writes the one `sso` setting as plain JSON; a setting that is
+		// unreadable already means "off", and is replaced by a plain off. The audit row comes first in the same transaction, as every setting change does.
+		$raw = phoromatic_server::read_setting('sso');
+		$s = is_string($raw) ? json_decode($raw, true) : null;
+		if(is_array($s) && (!isset($s['on']) || $s['on'] !== true))
+		{
+			return null;   // already off
+		}
+		$s = is_array($s) ? $s : array();
+		$s['on'] = false;
+		if(@phoromatic_server::$db->exec('BEGIN IMMEDIATE') === false)
+		{
+			return 'The database is busy; nothing was changed.';
+		}
+		if(!phoromatic_admin_audit::record($account_id, $actor_type, $actor, 'sso_settings_set', array('actor_detail' => $actor_detail, 'subject_type' => 'server_setting', 'subject_id' => 'sso', 'subject_label' => 'Company sign-in',
+			'detail' => array('changed' => array('on'), 'on' => false))))
+		{
+			$why = phoromatic_admin_audit::last_error();
+			@phoromatic_server::$db->exec('ROLLBACK');
+			phoromatic_admin_audit::mirror_note('sso_settings_set rolled back, nothing changed: ' . $why);
+			return 'The change could not be recorded in the audit log (' . $why . '); nothing was changed.';
+		}
+		$text = json_encode($s);
+		phoromatic_server::save_setting('sso', $text);
+		if(phoromatic_server::read_setting('sso') !== $text)
+		{
+			@phoromatic_server::$db->exec('ROLLBACK');
+			phoromatic_admin_audit::mirror_note('sso_settings_set rolled back, nothing changed: the settings file could not be written');
+			return 'The setting could not be saved (the server could not write its settings file); nothing was changed.';
+		}
+		if(@phoromatic_server::$db->exec('COMMIT') === false)
+		{
+			phoromatic_server::save_setting('sso', is_string($raw) ? $raw : json_encode(array('on' => false)));
+			@phoromatic_server::$db->exec('ROLLBACK');
+			return 'The change could not be recorded in the audit log; the setting was left as it was.';
+		}
+		return null;
+	}
+	protected static function sso_section($page, $message)
+	{
+		try
+		{
+			return phoromatic_sso_web::render_section($page, $message);
+		}
+		catch(Throwable $e)
+		{
+			pts_logger::add_to_log('company sign-in section stopped: ' . get_class($e));
+			return '<section class="bx-card" aria-labelledby="sv-sso"><h2 id="sv-sso">Company sign-in (SSO)</h2>' . $message .
+				'<p>This section can\'t be shown right now. Passwords keep working. If company sign-in is on and causing trouble, turn it off here.</p>' .
+				'<form action="?' . htmlspecialchars($page, ENT_QUOTES) . '" method="post">' . write_token_in_form() . '<input type="hidden" name="sso_action" value="off" /><p><input type="submit" value="Turn off company sign-in" class="bx-btn" /></p></form></section>';
+		}
 	}
 	public static function render($page, $message)
 	{
