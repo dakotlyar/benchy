@@ -147,6 +147,24 @@ You were working in a Phoromatic account that an administrator of the server the
 
 You gave the right password, but you cannot sign in. "This Phoromatic account is suspended. Ask the administrator of this server." means every account you belong to is suspended. "The log-in is not possible: this user is not a member of any account." means you have been taken out of all of them. "The log-in is not possible as this account has been disabled." means your login was turned off. Only an administrator of the server can change any of these; ask them. The server says this only after the right password. A wrong password still gets "The user-name or password did not match our records.", so the messages tell a stranger nothing.
 
+### Company sign-in messages
+
+These appear above the log-in form after you press the company button. The name in them is the button's name.
+
+| Message | What it means and what to do |
+|---|---|
+| That sign-in expired or was started in another window. | You waited too long, or opened it twice. Press the button again. |
+| Sign-in at ... was cancelled or refused. | You stopped at the company's page, or it said no. Try again, or use your Benchy password. |
+| ... can't be reached right now. Use your Benchy password, or try again later. | The company's sign-in is down or unreachable. Use your Benchy password. If your browser shows its own error page instead, go back and use the password. |
+| Too many sign-ins at once. Try again in a moment. | Wait a moment and press the button again. |
+| Too many failed sign-ins from this address. Try again in a few minutes, or use your Benchy password. | Several sign-ins failed from your address. Passwords still work. |
+| Sign-in with ... isn't working. Ask your Benchy administrator; the server log has the reason. | A setup problem on the server. Use your password and tell the administrator. |
+| Your ... account isn't linked to a Benchy user. If you have a Benchy password, sign in with it and choose Connect on the Password page. Otherwise ask your Benchy administrator. | Benchy does not know which user you are. Connect as described in [Signing in with the company button](phoromatic-server.md#signing-in-with-the-company-button), or ask for a Benchy user with your email address. |
+| This Benchy user can't sign in. Ask your Benchy administrator. | Your Benchy user is turned off, or all your accounts are suspended. |
+| Company sign-in is off. Use your Benchy password. | The administrator turned it off. |
+
+On the Password page, Connect can also say "That ... account is already linked to another Benchy user. Nothing was changed." (that company account belongs to another Benchy user; ask the administrator), "That confirmation expired or doesn't match this sign-in. Nothing was connected. Press Connect to start again." (you took more than five minutes), "The password was not right. Nothing was changed." (your Benchy password; wrong ones count like failed log-ins), and "Open this page at ... first, then try again."
+
 ### Phoromatic is already running
 
 You started `phoromatic.connect` twice. It only runs once per user. Use the first one, or close it first.

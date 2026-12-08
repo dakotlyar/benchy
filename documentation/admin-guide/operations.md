@@ -104,7 +104,7 @@ If a name or address changes, run the setup again with the new list (see [Run th
 
 ## Forgotten passwords
 
-A person who forgets their password asks a server administrator. Open **Server users** in the **Server** row, find the person, type a new password twice under **Set password** and press the button. The old password stops working at once. Tell the person the new one in a way you would trust with a password, and ask them to change it on their own **Password** page (under **Account** in the main menu).
+A person who forgets their password asks a server administrator. Open **Server users** in the **Server** row, find the person, type a new password twice and your own password in the third box under **Set password**, and press the button. The old password stops working at once. Tell the person the new one in a way you would trust with a password, and ask them to change it on their own **Password** page (under **Account** in the main menu).
 
 If it is a server administrator who is locked out, another server administrator can do the same. If nobody can sign in, use root. On the server, set root's password:
 

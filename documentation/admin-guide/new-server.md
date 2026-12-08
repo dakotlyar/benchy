@@ -232,13 +232,14 @@ What to tell people who used to sign themselves up: ask you. You make the accoun
 
 Some settings are shared by every account on the server. They have a page of their own, **Server settings**, and the account's **Settings** page does not carry them. Only a server administrator can change them. That is the root login, or a user who has been given the **server administrator role**. The role is something you grant on purpose. It does not depend on how many accounts the server has, and a user's level inside their account (**Group Administrator** and the rest) does not carry it: a Power User or even a Viewer can hold it.
 
-A server administrator reaches the page from **Server settings** in the **Server** row at the top of every page, or from the **Open Server settings** link at the bottom of **Settings**. The address is `?server_settings`. Anyone else who opens the address is told the page is for server administrators, and nothing they post changes anything. The page has these sections, in this order:
+A server administrator reaches the page from **Server settings** in the **Server** row at the top of every page, or from the **Open Server settings** link at the bottom of **Settings**. The address is `?server_settings`. Anyone else who opens the address is told the page is for server administrators, and nothing they post changes anything. The page has these sections, in this order (the list is for orientation; the page also carries the catalog and bundle sections described in their own chapters):
 
 | Section | What it controls |
 |---|---|
 | New systems, all accounts | **Every new system waits for approval** (the default) or **Each account decides**. See [Approving new systems](#approving-new-systems). |
 | Contact with OpenBenchmarking.org | **Clients never contact OpenBenchmarking.org** (the default) or **Each client decides**. It covers usage reports, OpenBenchmarking system IDs and automatic comparisons and uploads. Clients pick up a change at their next check-in. |
 | HTTPS | The certificate and the upload form for your own. See [Built-in HTTPS for the Phoromatic server](../https.md). The warning that the certificate is about to expire is shown to server administrators. |
+| Company sign-in (SSO) | A button on the log-in page for people to sign in with the company's identity provider. See [Company sign-in](company-sign-in.md). |
 | Native agent connections | Whether native agents may use plain HTTP (test rigs only), and the download mirrors offered to agents. |
 | Shared download cache | A link to the **Download cache** page, where files are added. |
 | Set on the server only | The commands for the things that have no web form: accounts, the welcome message, server administrators and where the audit log is. |
