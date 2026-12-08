@@ -84,6 +84,26 @@ If it prints `Upload Failed` instead, see [When something goes wrong](troublesho
 
 If you use the desktop client with the PHP engine, its upload step uses the same stored server address, so do steps 1 and 2 here first. The client cannot trust a server's certificate for uploads itself. With the native engine and a paired machine, the client uploads through the pairing instead; see [Sending your own results to the server](pair-this-machine.md#sending-your-own-results-to-the-server).
 
+## Signing in with the company button
+
+If your administrator has set up company sign-in, the log-in page has a button above the password form, such as **Sign in with Keycloak** (the name is the administrator's choice; if they left it empty it reads **Sign in with your company account**). Press it, sign in at your company's page as you normally do, and you arrive in Benchy. The password form is still there under "or use your Benchy password".
+
+A company sign-in lasts 12 hours, however busy you are, and then you sign in again. It does not matter how long you stay on one page.
+
+### Connect your account the first time
+
+The button has to know which Benchy user is you. Often the first press does this for you, when your company address matches the email your administrator gave Benchy. If instead you see "Your ... account isn't linked to a Benchy user", or you are a server administrator, connect yourself once:
+
+1. Sign in with your Benchy password.
+2. Open **Account** in the main menu, then **Password**.
+3. Under **Company sign-in**, type your Benchy password and press **Connect** followed by the button's name.
+4. Sign in at your company's page. You come back to a question: "Connect (your email) at (provider) to your Benchy user (your name)?" Check that it is your account, and press **Connect**. **Cancel** changes nothing.
+5. The page now says "Connected to ... as ..., by Connect" with the date.
+
+From now on the button opens your Benchy user. If you are not at the address the administrator set up, the page asks you to open it there first. The root login cannot be connected.
+
+If an administrator sets a new password for you, your link is removed. Press the button again; if your email matches you are linked at once, and otherwise connect again.
+
 ## Looking at your results on the server
 
 Open the server in a browser at `https://server.example:39443/` and sign in with the account the administrator gave you. The first time, your browser will warn that the certificate is not trusted, because it is signed by the house's own CA. Compare the fingerprint the browser shows with the one from the administrator, accept it for this site, or ask for the CA file to import into your browser or system.
