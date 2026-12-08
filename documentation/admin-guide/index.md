@@ -1,6 +1,6 @@
 # Benchy administrator's guide
 
-This guide is for the person who installs and looks after a Benchy Phoromatic server: the machine that holds the schedules, hands out jobs to test machines and collects their results. It is written so that someone who was not there at the setup can run the server: where things are, how to update it, how to back it up, and what to do when something goes wrong. If you only run benchmarks at a desk, you want the [user guide](../user-guide/index.md) instead. It covers **Benchy 0.19.1**, with engine 0.16.0 and desktop client 0.18.1, on **Ubuntu 26.04**. That is the only system the setup was built and checked on.
+This guide is for the person who installs and looks after a Benchy Phoromatic server: the machine that holds the schedules, hands out jobs to test machines and collects their results. It is written so that someone who was not there at the setup can run the server: where things are, how to update it, how to back it up, and what to do when something goes wrong. If you only run benchmarks at a desk, you want the [user guide](../user-guide/index.md) instead. It covers **Benchy 0.20.0**, with engine 0.17.0 and desktop client 0.19.0, on **Ubuntu 26.04**. That is the only system the setup was built and checked on.
 
 ## Chapters
 

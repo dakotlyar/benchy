@@ -1,6 +1,6 @@
 # The Settings window, and fixing "paired twice"
 
-Benchy's desktop client has a Settings window where the server agent, the engines, uploads and clean-up live. This page is for someone at a Windows desktop who has paired the machine with a Benchy server and wants to change how it behaves, answer a scheduled test that is waiting for approval, or repair a machine that Benchy says is paired twice. By the end you will know what each Settings page does, what the band at the top of the Benchy window means, and how to fix a double pairing. It covers desktop client 0.18.1 and engine 0.16.0, the versions in the Windows installer that goes with Benchy 0.19.1.
+Benchy's desktop client has a Settings window where the server agent, the engines, uploads and clean-up live. This page is for someone at a Windows desktop who has paired the machine with a Benchy server and wants to change how it behaves, answer a scheduled test that is waiting for approval, or repair a machine that Benchy says is paired twice. By the end you will know what each Settings page does, what the band at the top of the Benchy window means, and how to fix a double pairing. It covers desktop client 0.19.0 and engine 0.17.0, the versions in the Windows installer that goes with Benchy 0.20.0.
 
 If you have not paired the machine yet, start with [Pair this machine](pair-this-machine.md). The pairing form is on the Server agent page of the Settings window.
 
@@ -64,7 +64,7 @@ Two things can go differently:
 
 Nothing is installed while a test is running. If another update is already under way, the page says Benchy is busy and to try again in a few minutes.
 
-Some Linux machines are not covered. A headless machine (no desktop client) updates the PHP engine by hand with `sudo apt install ./benchy_<version>_all.deb`, as described in [Installing Benchy](install.md); its native engine still updates itself. A desk on a client older than 0.18.0 cannot use the new channel, so download the current AppImage (`BenchyClient-0.18.1-x86_64.AppImage`) from the release page once by hand; later updates then arrive through **Update all**. A machine with no Benchy tree at all is not offered the PHP engine this way: the banner at the top of the window installs it the first time.
+Some Linux machines are not covered. A headless machine (no desktop client) updates the PHP engine by hand with `sudo apt install ./benchy_<version>_all.deb`, as described in [Installing Benchy](install.md); its native engine still updates itself. A desk on a client older than 0.18.0 cannot use the new channel, so download the current AppImage (`BenchyClient-0.19.0-x86_64.AppImage`) from the release page once by hand; later updates then arrive through **Update all**. A machine with no Benchy tree at all is not offered the PHP engine this way: the banner at the top of the window installs it the first time.
 
 ### Signed catalog
 
