@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 8,
-  "signed_sha256": "e79d9535687fd3a7701eeee8cbbc3181b44a8707fda13136b8e75ab9a2462efb",
+  "sequence": 9,
+  "signed_sha256": "f77cef078a596dfbe7c486f41cfd39b66a1ba72da6d2eceef693e86b64213dda",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.19.1",
+          "version": "0.20.0",
           "artifact": {
-            "file": "benchy-tree-0.19.1.zip",
-            "size": 15687977,
-            "sha256": "870f30912860e345871c8df42d08ed399b56568e3f6d74e54a0e64e1d3d4e5a2"
+            "file": "benchy-tree-0.20.0.zip",
+            "size": 15389621,
+            "sha256": "cf0e1b16f512389013cfb7e80db2264eacbc8f64eed1a34db494019430b19bfa"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.19.1: withdrawn test versions show on the Main page and the schedule and suite lists, with a Switch to button. Ships engine 0.16.0 and client 0.18.1.",
+          "notes": "Benchy 0.20.0: suites built on the server run at the desk; the same test at two settings runs at both. Ships engine 0.17.0 and client 0.19.0.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.18.1",
+          "version": "0.19.0",
           "artifact": {
-            "file": "BenchyClient-0.18.1-windows-x64.zip",
-            "size": 40811962,
-            "sha256": "ccaad6c045c86d7a22727f5be3ed62975e282e4c32c08bafdd38787693a02cd2"
+            "file": "BenchyClient-0.19.0-windows-x64.zip",
+            "size": 40830572,
+            "sha256": "29b338dd07e06d1c23e804a7b3c9d99fcee486ba9ff1f089d07ca31ddcb32d02"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.18.1",
-            "sha256": "ccaad6c045c86d7a22727f5be3ed62975e282e4c32c08bafdd38787693a02cd2"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.19.0",
+            "sha256": "29b338dd07e06d1c23e804a7b3c9d99fcee486ba9ff1f089d07ca31ddcb32d02"
           },
-          "notes": "Desktop client 0.18.1: a test that needs administrator rights can be accepted and run from the app, and a failed accept shows the reason. Works with engine 0.16.0."
+          "notes": "Desktop client 0.19.0: suites built on the server show in the Suites list and run at the desk (needs engine 0.17.0), and test names keep their room in a narrow window."
         }
       },
       "default_track": "0"
