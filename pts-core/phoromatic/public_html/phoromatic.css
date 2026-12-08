@@ -1011,6 +1011,10 @@ div#phoromatic_result_delete_box
 	font-family: var(--ph-mono);
 	font-variant-ligatures: none;
 }
+.bx-wrap
+{
+	overflow-wrap: anywhere;
+}
 
 /* ---- Phones: the sections fold into the menu button (no script) ------------- */
 

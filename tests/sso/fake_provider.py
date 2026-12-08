@@ -10,7 +10,7 @@ HTTPS paths: /.well-known/openid-configuration, /jwks, /token, and anything the 
 interface, so one provider serves every case:
   POST /set    {"path": {"status": 200, "json": {...} | "body": "text", "headers": {...}, "delay": seconds, "size": bytes of filler}}   (merged per path)
   POST /reset  clears the overrides and the log
-  GET  /log    one JSON object per request so far: method, path, auth (the Authorization header), body (the POST body)
+  GET  /log    one JSON object per request so far: method, path, auth (the Authorization header), body (the POST body), open (requests being answered, this one included, when it arrived)
   GET  /ready  200 once both listeners are up
 Without an override: discovery lists this provider's own endpoints, /jwks is {"keys": []} and /token is a 400 invalid_grant.
 """
@@ -24,7 +24,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-STATE = {"over": {}, "log": [], "lock": threading.Lock(), "base": ""}
+STATE = {"over": {}, "log": [], "lock": threading.Lock(), "base": "", "open": 0}
 
 
 def make_certs(d, name):
@@ -49,10 +49,15 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(n).decode("utf-8", "replace") if n else ""
         path = self.path.split("?")[0]
         with STATE["lock"]:
-            STATE["log"].append({"method": method, "path": path, "auth": self.headers.get("Authorization"), "body": body})
+            STATE["open"] += 1
+            STATE["log"].append({"method": method, "path": path, "auth": self.headers.get("Authorization"), "body": body, "open": STATE["open"]})
             over = dict(STATE["over"].get(path, {}))
-        if over.get("delay"):
-            time.sleep(float(over["delay"]))
+        try:
+            if over.get("delay"):
+                time.sleep(float(over["delay"]))
+        finally:
+            with STATE["lock"]:
+                STATE["open"] -= 1
         status, headers, out = over.get("status", 200), dict(over.get("headers", {})), None
         if "json" in over:
             out = json.dumps(over["json"]).encode()

@@ -745,11 +745,11 @@ def t_slow_provider():
     for t in th:
         t.join(60)
     busy = [k for k, v in results.items() if v[0] == '/?login/sso/busy']
-    slow = [k for k, v in results.items() if v[1] > 2.5]
+    peak = max([x.get('open', 0) for x in idp.log()] or [0])    # most requests the provider had open at once
     check('an agent request answers within 2 seconds while 12 starts and 8 callbacks hang the provider (%.2f s, status %d)' % (agent_t, r[0]), r[0] in (200, 401, 404, 429) and agent_t < 2.0, (r[0], agent_t))
     check('  root\'s password log-in answers within 2 seconds (%.2f s)' % root_t, root_ok and root_t < 2.0)
     check('  so does the log-in page (%.2f s)' % page_t, page_t < 2.0)
-    check('  the rest were answered at once with "busy", never waited for: %d of 20 busy, %d held for more than 2.5 seconds (two slots, so at most two)' % (len(busy), len(slow)), len(busy) >= 16 and len(slow) <= 2, results)
+    check('  the rest were answered at once with "busy", never waited for: %d of 20 busy, at most %d requests open at the provider at once (two slots, so at most two)' % (len(busy), peak), len(busy) >= 16 and 1 <= peak <= 2, results)
     check('  every one ended in a redirect to a message page, none in an error', all(v[0].startswith('/?login/sso/') for v in results.values()), results)
     # a "busy" answer did not use the state up: the same state works once the provider is back
     idp.reset()
@@ -955,6 +955,7 @@ def t_settings():
     set_sso_direct(ca_pem='')
     body = chk()
     check('Check connection (a certificate that isn\'t trusted, with no CA pasted): says to paste the CA', 'isn\'t trusted by this server' in body and 'paste that CA' in body, msgs(body))
+    check('  and the private CA box is open, so the place to paste is in view', re.search(r'<details class="bx-details" open="open"><summary>Provider uses a private CA', body) is not None)
     set_sso()
     # Turn off needs no password, needs the token
     r = root.post('/?admin_config', {'sso_action': 'off'})
@@ -1077,6 +1078,16 @@ def t_connect():
     page = cb.get('/?password')[2]
     check('the Password page asks "Connect X (Name) to your Benchy user carol?", with Connect and Cancel, name escaped', 'Connect <strong>carol@example.com (Carol &lt;C&gt;)</strong> at Example Corp to your Benchy user <strong>carol</strong>?' in page
           and 'value="connect_confirm"' in page and 'value="connect_cancel"' in page and 'Carol <C>' not in page, text(page)[-900:])
+    # a provider that sends neither an email nor a name: the page shows its subject, escaped and cut short
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    finish(cb, state, nonce, '<b>' + 'S' * 80)
+    page = cb.get('/?password')[2]
+    check('with no email and no name the confirmation shows the subject, escaped and cut to 60 characters', 'Connect <strong>account &lt;b&gt;' + 'S' * 57 + '...</strong> at Example Corp' in page and '<b>SSS' not in page, text(page)[-600:])
+    # your own password on the Password page: wrong ones are audited and count toward the shared limit
+    n_fail = sql("SELECT COUNT(*) AS n FROM phoromatic_admin_audit WHERE Action='web_login_failed'")[0]['n']
+    body = cb.post('/?password', {'old_password': 'not-it-12345', 'register_password': 'changed-pw-9', 'register_password_confirm': 'changed-pw-9', 'token_submit': tok(cb, '/?password')})[2]
+    n_after = sql("SELECT COUNT(*) AS n FROM phoromatic_admin_audit WHERE Action='web_login_failed'")[0]['n']
+    check('a wrong current password on the Password page is refused, audited as a failed log-in, and changes nothing', 'password was not right' in body and n_after == n_fail + 1 and B().password_login('carol'), (n_fail, n_after))
     # the confirmation: without the token, as another user, too late
     r = cb.post('/sso.php', {'action': 'connect_confirm'})
     check('a confirmation without the CSRF token writes nothing', len(links()) == 0 and loc(r) == '/?password', (loc(r), links()))

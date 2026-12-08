@@ -53,7 +53,9 @@ class phoromatic_password implements pts_webui_interface
 				$salt_row = $result ? $result->fetchArray(SQLITE3_ASSOC) : false;
 				$account_salt = $salt_row ? $salt_row['Salt'] : null;
 
-				if(phoromatic_passwords::check_user($matching_user, $account_salt, (string)$_POST['old_password']))
+				// the same check as the other prompts for your own password: audited, and the shared wrong-password limit applies
+				$refused = phoromatic_auth::confirm_password((string)$_POST['old_password']);
+				if($refused === null)
 				{
 					if(strlen($_POST['register_password']) < 6)
 					{
@@ -90,7 +92,7 @@ class phoromatic_password implements pts_webui_interface
 				}
 				else
 				{
-					phoromatic_error_page('Oops!', 'The original password does not match the records for this account.');
+					phoromatic_error_page('Oops!', htmlspecialchars($refused, ENT_QUOTES, 'UTF-8'));
 					return false;
 				}
 			}

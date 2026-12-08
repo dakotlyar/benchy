@@ -87,6 +87,7 @@ class phoromatic_sso_web
 			'admin_needs_connect' => 'a server administrator linked by email must use Connect', 'already_linked' => 'the account is linked to another Benchy user');
 		return isset($texts[$reason]) ? $texts[$reason] : 'the sign-in was refused';
 	}
+	protected static $ca_box_open = false;
 	protected static function check_text($reason, $issuer)
 	{
 		$host = self::h((string)parse_url((string)$issuer, PHP_URL_HOST));
@@ -96,6 +97,7 @@ class phoromatic_sso_web
 			case 'unreachable':
 				return 'Could not reach ' . $host . ' within 5 seconds. Check the address, and that this server may connect to it.';
 			case 'tls':
+				self::$ca_box_open = true;   // the page opens the private-CA box this request, since that is what the message points at
 				return $host . '\'s certificate isn\'t trusted by this server. If it comes from a private CA, paste that CA\'s certificate below.';
 			case 'not_oidc':
 			case 'bad_response':
@@ -385,13 +387,13 @@ class phoromatic_sso_web
 		$h .= '<div class="bx-field"><label class="bx-label" for="sso-secret">Client secret</label><input type="password" name="sso_client_secret" id="sso-secret" value="" size="40" autocomplete="new-password" aria-describedby="sso-secret-help" /><p class="bx-help" id="sso-secret-help">' .
 			($s['client_secret'] !== '' ? 'Saved. Leave empty to keep it. Type it again if you change the issuer URL or the CA certificate.' : 'Not saved yet.') . '</p></div>';
 		$ca = $s['ca_pem'] !== '' ? phoromatic_sso::ca_info($s['ca_pem']) : array();
-		$h .= '<details class="bx-details"' . ($s['ca_pem'] !== '' ? ' open="open"' : '') . '><summary>Provider uses a private CA: paste its certificate (PEM)</summary><p class="bx-help">The certificate is added to the ones this server already trusts, and is used only for requests to the provider. It isn\'t used for updates, GitHub or anything else. Paste certificates only, never a private key.</p>';
+		$h .= '<details class="bx-details"' . ($s['ca_pem'] !== '' || self::$ca_box_open ? ' open="open"' : '') . '><summary>Provider uses a private CA: paste its certificate (PEM)</summary><p class="bx-help">The certificate is added to the ones this server already trusts, and is used only for requests to the provider. It isn\'t used for updates, GitHub or anything else. Paste certificates only, never a private key.</p>';
 		if($s['ca_pem'] !== '')
 		{
 			$h .= '<p>Saved:' . (empty($ca) ? ' a certificate this server can no longer read (it may have expired).' : '') . '</p>';
 			foreach($ca as $c)
 			{
-				$h .= '<p class="bx-mono">' . self::h($c['subject']) . ', expires ' . self::h($c['not_after']) . ' UTC<br />SHA-256 ' . self::h(phoromatic_tls::fingerprint_display($c['sha256'])) . '</p>';
+				$h .= '<p class="bx-mono bx-wrap">' . self::h($c['subject']) . ', expires ' . self::h($c['not_after']) . ' UTC<br />SHA-256 ' . self::h(phoromatic_tls::fingerprint_display($c['sha256'])) . '</p>';
 			}
 			$h .= '<p class="bx-opt"><label class="bx-check"><input type="checkbox" name="sso_ca_remove" value="1" /> Remove the saved certificate</label></p>';
 		}
@@ -434,7 +436,9 @@ class phoromatic_sso_web
 		}
 		if(($c = phoromatic_sso::confirmation()) !== null)
 		{
-			$who = ($c['email'] !== null ? self::h($c['email']) : 'this account') . ($c['name'] !== null ? ' (' . self::h($c['name']) . ')' : '');
+			// no email and no name: the provider's own identifier for the account, cut short, so the page still says who it is
+			$subject = strlen($c['subject']) > 60 ? substr($c['subject'], 0, 60) . '...' : $c['subject'];
+			$who = ($c['email'] !== null ? self::h($c['email']) : ($c['name'] === null ? 'account ' . self::h($subject) : 'this account')) . ($c['name'] !== null ? ' (' . self::h($c['name']) . ')' : '');
 			$user = self::h(isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '');
 			return $h . '<p>Connect <strong>' . $who . '</strong> at ' . $name . ' to your Benchy user <strong>' . $user . '</strong>?</p><p>After this, signing in with ' . $name . ' as that account opens this Benchy user. Check that it is your account.</p>' .
 				'<form action="/sso.php" method="post" style="display:inline">' . write_token_in_form() . '<input type="hidden" name="action" value="connect_confirm" /><input type="submit" value="Connect" class="bx-btn bx-btn--primary" /></form> ' .
