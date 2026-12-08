@@ -7,7 +7,8 @@
 #   web   (S2b) sso.php, the email rule, the sessions and the log-in page against a fake provider and a real Benchy server (php -S, eight workers) in one throw-away
 #         container, on the QC image: state, tokens end to end, the email rule and M3, session ids and the 12-hour end, the Host header, the fixed messages, root and
 #         passwords with a broken provider and a broken SSO class, a hanging provider (M1), the limit on failures, no secret in a file. (tests/sso/web_test.py)
-# (S3 adds Connect, Try, the settings page and M4 to the web part. run.sh rollback-sso is a selector of its own: tests/tenancy/rollback_sso.sh.)
+#       S3 adds to it: the settings section (saving with the password, Check, Turn off with the provider or the SSO class broken), Try, Connect and its confirmation (M2),
+#       the acting person's password on a reset (M4), the Users column and Unlink, one session cookie. (run.sh rollback-sso is a selector of its own: tests/tenancy/rollback_sso.sh.)
 set -u
 : "${QC_IMAGE:?run via run.sh sso}" "${QC_TREE:?run via run.sh sso}"
 HERE=$(cd "$(dirname "$0")" && pwd)

@@ -505,14 +505,14 @@ class ConsoleUsers(T5):
         name, uid = self.dual(3, 3)
         for who, b in (('server administrator', self.sa), ('root', self.root)):
             new = 'reset-%s-12345' % who.split()[0]
-            s, loc, page = act(b, 'user_password_reset', token=console_token(b), user_id=uid, new_password=new, new_password_again=new)
+            s, loc, page = act(b, 'user_password_reset', token=console_token(b), user_id=uid, new_password=new, new_password_again=new, acting_password=tn.PW if who == 'server administrator' else tn.ROOT_PW)
             self.assertIn('The password was changed.', page)
             tn.Browser().login(name, new)
             row = audit('user_password_reset')[-1]
             self.assertEqual((row['SubjectLabel'], row['ActorType']), (name, 'root' if who == 'root' else 'user'))
             self.assertNotIn(new, json.dumps(row))
-        self.assertIn('do not match', act(self.sa, 'user_password_reset', token=console_token(self.sa), user_id=uid, new_password='abcdefg', new_password_again='abcdefh')[2])
-        self.assertIn('at least 6', act(self.sa, 'user_password_reset', token=console_token(self.sa), user_id=uid, new_password='abc', new_password_again='abc')[2])
+        self.assertIn('do not match', act(self.sa, 'user_password_reset', token=console_token(self.sa), user_id=uid, new_password='abcdefg', new_password_again='abcdefh', acting_password=tn.PW)[2])
+        self.assertIn('at least 6', act(self.sa, 'user_password_reset', token=console_token(self.sa), user_id=uid, new_password='abc', new_password_again='abc', acting_password=tn.PW)[2])
         tn.Browser().login(name, 'reset-root-12345')
 
     def test_root_s_admin_page_no_longer_has_the_password_override_or_the_disable_form(self):
@@ -740,7 +740,7 @@ class Review(T5):
         before = {(a, act_): len(tenant_audit(act_, a)) for a in (self.t1, self.t2) for act_ in ('user_disabled', 'user_enabled', 'user_password_reset')}
         sa_act(self.sa, 'user_disable', user_id=uid)
         sa_act(self.sa, 'user_enable', user_id=uid)
-        sa_act(self.sa, 'user_password_reset', user_id=uid, new_password='another-12345', new_password_again='another-12345')
+        sa_act(self.sa, 'user_password_reset', user_id=uid, new_password='another-12345', new_password_again='another-12345', acting_password=tn.PW)
         for (a, act_), n in before.items():
             self.assertEqual(len(tenant_audit(act_, a)), n + 1, (a, act_))
         self.assertNotIn('another-12345', json.dumps(tenant_audit('user_password_reset', self.t2)))

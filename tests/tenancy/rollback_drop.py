@@ -161,7 +161,7 @@ def old():
     root.get('/')
     root.post('/?login', {'username': 'rootadmin', 'password': ROOT2})
     for name, pw in PW_OLD_SET.items():
-        s, loc, page = act(root, 'user_password_reset', token=console_token(root), user_id=row(name)['UserID'], new_password=pw, new_password_again=pw)
+        s, loc, page = act(root, 'user_password_reset', token=console_token(root), user_id=row(name)['UserID'], new_password=pw, new_password_again=pw, acting_password=ROOT2)
         check('Set password for %s' % name, 'The password was changed.' in page, page[:200])
     check('they sign in with the new passwords', all(logs_in(n, pw) for n, pw in PW_OLD_SET.items()))
     r = row('rdmodern')

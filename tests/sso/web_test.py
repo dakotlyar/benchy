@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """The web part of run.sh sso (B6 S2b): sso.php against a fake provider, in one throw-away container (inner_web.sh starts the provider and the server).
 
-Not here, because they need the settings page, Check, Try and Connect (S3): the Connect confirmation (M2: nothing written until confirmed, the token, the other
-user, five minutes, prompt=login on a Connect start), the acting administrator's password on a reset (M4), Connect from a root session, an identity linked to
-another user being refused by Connect, and root turning SSO off from the page. Where a check needs a Connect link, the row is written straight into the table
-(LinkedBy 'connect'), which is what Connect will write.
+S3 adds the settings section (saving, Check, Try, Turn off), Connect with its confirmation (M2), the acting person's password on a reset (M4) and the Users
+column. The settings are saved through the real page (root's Admin config) wherever it can do the job; tests/sso/set_sso.php is kept for the cases the page
+refuses by design (a provider that is down or broken, a corrupt setting).
 
 Every key is made here, at run time, with the openssl command. Prints "  PASS  ..." / "  FAIL  ..." lines and a RESULT line.
 """
@@ -70,11 +69,30 @@ def sql_exec(query):
     assert r.returncode == 0, r.stderr
 
 
-def set_sso(**kw):
+def set_sso_direct(**kw):
+    """The writer that skips the page: for the states the page refuses by design (the provider down or broken, the class broken)."""
     s = {'on': True, 'button': 'Example Corp', 'issuer': BASE, 'client_id': CLIENT_ID, 'client_secret': SECRET, 'address': ADDR, 'ca_pem': CA}
     s.update(kw)
     r = subprocess.run(['php', '/bench/tests/sso/set_sso.php', json.dumps(s)], capture_output=True, text=True)
     assert 'saved' in r.stdout, r.stdout + r.stderr
+
+
+def set_sso(**kw):
+    """Saves the settings through the real page, as the root login: the form with the password, the box ticked when on. Falls over (assert) if the page doesn't say so."""
+    s = {'on': True, 'button': 'Example Corp', 'issuer': BASE, 'client_id': CLIENT_ID, 'client_secret': SECRET, 'address': ADDR, 'ca_pem': CA}
+    s.update(kw)
+    idp.publish_keys()   # (saving with the box ticked checks the connection, which asks for the signing keys)
+    r = B()
+    assert r.root_login(), 'root could not sign in'
+    page = r.get('/?admin_config')[2]
+    tok = re.search(r'name="token_submit" value="([0-9a-f]+)"', page).group(1)
+    fields = {'token_submit': tok, 'sso_action': 'save', 'sso_address': s['address'], 'sso_button': s['button'], 'sso_issuer': s['issuer'], 'sso_client_id': s['client_id'],
+              'sso_client_secret': s['client_secret'], 'sso_ca_pem': s['ca_pem'], 'sso_password': ROOT_PW}
+    if s['on']:
+        fields['sso_on'] = '1'
+    body = r.post('/?admin_config', fields)[2]
+    want = 'Company sign-in is on.' if s['on'] else 'Company sign-in is off.'
+    assert '<strong>Saved.</strong>' in body and want in body, 'the page said: ' + ' | '.join(re.sub(r'<[^>]+>', ' ', m)[:400] for m in re.findall(r'<div class="bx-msg .*?</div></div>', body, re.S))
 
 
 def set_sso_raw(text):
@@ -525,8 +543,13 @@ def t_m3():
     check('the email link no longer signs the new server administrator in: no_match', l == '/?login/sso/no_match' and not b.logged_in(), l)
     check('  the audit says admin_needs_connect', rows and '"reason":"admin_needs_connect"' in rows[-1]['Detail'], rows)
     check('  the password still works', B().password_login('frank'))
-    # Connect replaces the link (until S3, the row Connect would write)
-    sql_exec("UPDATE phoromatic_sso_links SET LinkedBy='connect' WHERE UserID='%s'" % user_id('frank'))
+    # Connect replaces the link: frank signs in with his password, presses Connect and confirms
+    fb = B()
+    fb.password_login('frank')
+    state, nonce, q, l = post_flow(fb, 'connect', '/?password', {'password': PW})
+    finish(fb, state, nonce, 'sub-fr', email='frank@example.com', email_verified=True)
+    fb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(fb, '/?password')})
+    check('(setup) frank connects: the link is now by Connect', links() and links()[0]['LinkedBy'] == 'connect', links())
     b = B()
     check('a link made by Connect signs the server administrator in', sign_in(b, 'sub-fr') == '/?main' and b.logged_in())
     seed('revoke', 'frank')
@@ -617,7 +640,9 @@ def t_host():
     q = urllib.parse.parse_qs(urllib.parse.urlparse(loc(r)).query)
     check('"Try again" asks the provider for a fresh log-in (prompt=login)', q.get('prompt') == ['login'], loc(r))
     check('sso.php sends no-store and no referrer', b.get('/sso.php?start')[1].get('Cache-Control', '').find('no-store') >= 0 and b.get('/sso.php?start')[1].get('Referrer-Policy') == 'no-referrer')
-    check('sso.php refuses a POST (Connect and Try come with the settings page)', b.post('/sso.php', {'action': 'connect'})[0] == 405)
+    r = B().post('/sso.php', {'action': 'connect'})
+    check('a POST with nobody signed in goes to "expired" and starts nothing (Connect and Try are for signed-in people)', r[0] == 303 and loc(r) == '/?login/sso/expired', (r[0], loc(r)))
+    check('sso.php refuses other methods', B().req('PUT', '/sso.php')[0] == 405)
 
 
 def t_messages():
@@ -651,8 +676,8 @@ def t_messages():
 def t_root_and_broken():
     print('== root and passwords never depend on SSO (review 14 without the settings page)')
     fresh()
-    for label, apply in (('the provider stopped (nothing listens at the issuer)', lambda: set_sso(issuer='https://idp-gone.test:9')),
-                         ('an issuer that is not a provider', lambda: set_sso(issuer='https://idp-b.test:18543/nothing-here')),
+    for label, apply in (('the provider stopped (nothing listens at the issuer)', lambda: set_sso_direct(issuer='https://idp-gone.test:9')),
+                         ('an issuer that is not a provider', lambda: set_sso_direct(issuer='https://idp-b.test:18543/nothing-here')),
                          ('the sso setting corrupt (not JSON)', lambda: set_sso_raw('{this is not json')),
                          ('the sso setting holding an array of rubbish', lambda: set_sso_raw('[1,2,3]')),
                          ('no sso setting at all', lambda: set_sso_raw(''))):
@@ -788,9 +813,497 @@ def t_secrets():
     check('no audit row holds the secret', rows[0]['n'] == 0)
 
 
+# ======================================================================================================================================================
+# S3: the settings section, Check, Try, Turn off, Connect (M2), the acting person's password on a reset (M4), the Users column
+# ======================================================================================================================================================
+
+def tok(b, page='/?main'):
+    m = re.search(r'name="token_submit" value="([0-9a-f]+)"', b.get(page)[2])
+    return m.group(1) if m else ''
+
+
+def page_post(b, page, **fields):
+    return b.post(page, dict(fields, token_submit=tok(b, page)))
+
+
+def save_form(b, page='/?admin_config', **kw):
+    """Posts the save form with the defaults of set_sso() and returns the page the post answered with."""
+    s = {'sso_action': 'save', 'sso_address': ADDR, 'sso_button': 'Example Corp', 'sso_issuer': BASE, 'sso_client_id': CLIENT_ID, 'sso_client_secret': SECRET, 'sso_ca_pem': CA, 'sso_password': ROOT_PW, 'sso_on': '1'}
+    s.update(kw)
+    s = {k: v for k, v in s.items() if v is not None}
+    return page_post(b, page, **s)[2]
+
+
+def msgs(page):
+    """The message boxes of a page, as plain text (what a failing check shows)."""
+    return ' | '.join(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', m))[:500] for m in re.findall(r'<div class="bx-msg .*?</div></div>', page, re.S))
+
+
+def text(page):
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', page))
+
+
+def saved_setting():
+    """The sso setting as the settings file holds it (decoded), for a check that the saved secret isn't sent back."""
+    out = sh("php -r 'define(\"PTS_MODE\",\"CLIENT\");define(\"PTS_AUTO_LOAD_OBJECTS\",true);define(\"PHOROMATIC_SERVER\",true);$_SERVER[\"argv\"]=array(\"x\");include(\"/bench/pts-core/pts-core.php\");pts_core::init();phoromatic_server::prepare_database();echo phoromatic_server::read_setting(\"sso\");'").stdout
+    try:
+        return json.loads(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+
+
+def post_flow(b, action, page, fields=None, headers=None):
+    """Connect or Try: the POST to /sso.php with the token; returns (state, nonce, query, Location)."""
+    r = b.post('/sso.php', dict({'action': action, 'token_submit': tok(b, page)}, **(fields or {})), headers=headers)
+    l = loc(r)
+    if not l.startswith(BASE + '/authorize'):
+        return None, None, None, l
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(l).query)
+    return q['state'][0], q['nonce'][0], q, l
+
+
+def t_settings():
+    print('== S3: the settings section, Check, Turn off')
+    fresh()
+    idp.publish_keys()
+    set_sso_raw('')
+    root = B(ip='10.5.0.1')
+    root.root_login()
+    page = root.get('/?admin_config')[2]
+    check('Admin config has the company sign-in section: the redirect address to register, the fields, the leaver warning', 'Company sign-in (SSO)' in page and '/sso.php</code>' in page and 'name="sso_issuer"' in page
+          and 'Turning someone off at the provider doesn\'t turn off their Benchy password' in page, text(page)[-1800:])
+    check('  the page says nothing it can\'t stand behind about the CA: no "only this CA"', not re.search(r'only (this|that|the pasted) (CA|certificate)', page, re.I) and 'added to the ones this server already trusts' in page)
+    check('  the button is not on the login page while it is off', 'sso.php' not in B().get('/')[2])
+    a0 = sql('SELECT COUNT(*) AS n FROM phoromatic_admin_audit WHERE Action=\'sso_settings_set\'')[0]['n']
+    body = save_form(root, sso_password='not-the-password')
+    check('saving with a wrong password changes nothing and says so', 'password was not right' in body and saved_setting() is None and 'sso.php' not in B().get('/')[2], msgs(body))
+    body = save_form(root, sso_password=None)
+    check('saving with no password changes nothing', 'password was not right' in body and saved_setting() is None)
+    body = save_form(root)
+    st = saved_setting()
+    check('saving with the password and the box ticked checks the connection and turns it on: the button is on the login page', '<strong>Saved.</strong>' in body and 'Company sign-in is on.' in body and st and st['on'] is True
+          and 'Sign in with Example Corp' in B().get('/')[2], msgs(body))
+    check('  the secret was stored, in the settings file only', st and st['client_secret'] == SECRET)
+    audit_rows = sql('SELECT Detail, Actor, ActorType FROM phoromatic_admin_audit WHERE Action=\'sso_settings_set\' ORDER BY AuditID')
+    check('  one audit row (the failed saves left none), naming the fields and not their values: no secret, no issuer, no certificate', len(audit_rows) == a0 + 1 and 'client_secret' in audit_rows[-1]['Detail'] and SECRET not in audit_rows[-1]['Detail']
+          and BASE not in audit_rows[-1]['Detail'] and 'BEGIN CERTIFICATE' not in audit_rows[-1]['Detail'] and audit_rows[-1]['ActorType'] == 'root', audit_rows[-1:])
+    srv = sql("SELECT Detail FROM phoromatic_server_audit WHERE Action='server_setting_changed' AND SubjectID='sso' ORDER BY AuditID DESC LIMIT 1")
+    check('  the server audit has it too, with no secret', srv and SECRET not in srv[0]['Detail'], srv)
+    page = root.get('/?admin_config')[2]
+    check('the saved secret is never sent back: not in the page, not in a value attribute', SECRET not in page and 'value="' + SECRET not in page and 'Saved. Leave empty to keep it.' in page and CLIENT_ID in page)
+    sa = B(ip='10.5.0.2')
+    sa.password_login('alice')
+    page = sa.get('/?server_settings')[2]
+    check('  a server administrator has the section on Server settings, and no secret in it', 'Company sign-in (SSO)' in page and SECRET not in page and 'action="?server_settings"' in page)
+    check('  a user who is not a server administrator is refused the page', 'Company sign-in' not in B().get('/?server_settings')[2])
+    # the secret left empty keeps the saved one
+    body = save_form(root, sso_client_secret='', sso_ca_pem='', sso_button='Example Corp 2')
+    st = saved_setting()
+    check('an empty secret and an empty CA box keep what is saved (and a changed button name is saved)', '<strong>Saved.</strong>' in body and st['client_secret'] == SECRET and st['ca_pem'] != '' and st['button'] == 'Example Corp 2' and st['on'] is True, msgs(body))
+    save_form(root)
+    # the issuer or the CA changed: the secret must be typed again
+    body = save_form(root, sso_client_secret='', sso_issuer=BASE + '/other')
+    check('a changed issuer URL with no secret typed again is refused, and nothing changes', 'Type the client secret again' in body and saved_setting()['issuer'] == BASE, msgs(body))
+    body = save_form(root, sso_client_secret='', sso_ca_remove='1', sso_ca_pem='')
+    check('removing the CA certificate with no secret typed again is refused too', 'Type the client secret again' in body and saved_setting()['ca_pem'] != '')
+    body = save_form(root, sso_ca_pem='-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----\n')
+    check('a pasted private key is refused, never stored, and not repeated on the page', 'private key' in body and 'MIIEvQ' not in body and 'MIIEvQ' not in json.dumps(saved_setting()), msgs(body))
+    body = save_form(root, sso_ca_pem='this is not a certificate')
+    check('text that is not a certificate is refused', 'not one to eight PEM certificates' in body and saved_setting()['ca_pem'] != '')
+    body = save_form(root, sso_address='http://benchy.test')
+    check('an address that is not https is refused', 'must look like https://' in body and saved_setting()['address'] == ADDR)
+    body = save_form(root, sso_issuer='http://idp-b.test:18543')
+    check('an issuer that is not https is refused', 'https address' in body and saved_setting()['issuer'] == BASE)
+    # the connection fails: saved, but off
+    body = save_form(root, sso_issuer='https://idp-gone.test:9', sso_client_secret=SECRET)
+    st = saved_setting()
+    check('saving with the box ticked while the provider can\'t be reached saves the fields and keeps it off, saying why', 'Saved, but company sign-in stays off' in body and 'Could not reach idp-gone.test' in body and st['on'] is False and st['issuer'] == 'https://idp-gone.test:9', msgs(body))
+    check('  the button is gone from the login page', 'sso.php' not in B().get('/')[2])
+    save_form(root)
+    # Check connection, every message
+    def chk():
+        return page_post(root, '/?admin_config', sso_action='check')[2]
+    body = chk()
+    check('Check connection (OK): found the sign-in address and the signing keys', 'Connected.' in body and 'signing key' in body and 'Now try a sign-in.' in body, msgs(body))
+    idp.ctl('/set', {'/jwks': {'status': 200, 'json': {'keys': []}}})
+    body = chk()
+    check('Check connection (no RS256 keys)', 'no RS256 signing key' in body, msgs(body))
+    idp.reset()
+    idp.publish_keys()
+    idp.ctl('/set', {'/.well-known/openid-configuration': {'status': 200, 'json': {'issuer': 'https://someone-else.example', 'authorization_endpoint': BASE + '/authorize', 'token_endpoint': BASE + '/token', 'jwks_uri': BASE + '/jwks',
+                                                                                    'response_types_supported': ['code'], 'id_token_signing_alg_values_supported': ['RS256'], 'code_challenge_methods_supported': ['S256']}}})
+    body = chk()
+    check('Check connection (the provider calls itself something else): names Entra\'s "common"', 'calls itself something else' in body and '"common"' in body.replace('&quot;', '"'), msgs(body))
+    idp.reset()
+    idp.publish_keys()
+    set_sso_direct(issuer=BASE + '/nothing-here')
+    body = chk()
+    check('Check connection (not a provider)', 'no OpenID Connect configuration' in body, msgs(body))
+    set_sso_direct(issuer='https://idp-gone.test:9')
+    body = chk()
+    check('Check connection (unreachable)', 'Could not reach idp-gone.test' in body, msgs(body))
+    set_sso_direct(ca_pem='')
+    body = chk()
+    check('Check connection (a certificate that isn\'t trusted, with no CA pasted): says to paste the CA', 'isn\'t trusted by this server' in body and 'paste that CA' in body, msgs(body))
+    set_sso()
+    # Turn off needs no password, needs the token
+    r = root.post('/?admin_config', {'sso_action': 'off'})
+    check('Turn off with no token changes nothing', saved_setting()['on'] is True and 'expired' in r[2], text(r[2])[:300])
+    body = page_post(root, '/?admin_config', sso_action='off')[2]
+    check('Turn off needs no password: company sign-in is off, the secret and fields are kept, the button is gone', 'Company sign-in is off. Passwords keep working.' in body and saved_setting()['on'] is False and saved_setting()['client_secret'] == SECRET
+          and 'sso.php' not in B().get('/')[2])
+    last = sql('SELECT Detail FROM phoromatic_admin_audit WHERE Action=\'sso_settings_set\' ORDER BY AuditID DESC LIMIT 1')[0]['Detail']
+    check('  and it is audited, with no secret', '"changed":["on"]' in last and SECRET not in last, last)
+    body = page_post(sa, '/?server_settings', sso_action='off')[2]
+    check('  turning it off again says it is off, with no error', 'is off' in body)
+    set_sso()
+    # a server administrator saves with their own password, and a wrong one counts as a failed log-in
+    body = save_form(sa, '/?server_settings', sso_password='nope-nope')
+    check('a server administrator saving with a wrong password is refused', 'password was not right' in body)
+    body = save_form(sa, '/?server_settings', sso_password=PW, sso_button='Example Corp')
+    check('  and with their own password it is saved (the audit names them)', '<strong>Saved.</strong>' in body and sql("SELECT ActorType, Actor FROM phoromatic_admin_audit WHERE Action='sso_settings_set' ORDER BY AuditID DESC LIMIT 1")[0]['Actor'] == 'alice')
+    body = sa.post('/?server_settings', {'sso_action': 'save', 'sso_password': PW, 'sso_issuer': BASE})[2]
+    check('a save with no CSRF token changes nothing', 'expired' in body)
+    cb = B()
+    cb.password_login('carol')
+    r = cb.post('/?server_settings', {'sso_action': 'off', 'token_submit': tok(cb)})
+    check('  (carol posting Turn off to Server settings does nothing)', saved_setting()['on'] is True)
+    # the saved CA is shown with its fingerprint
+    page = root.get('/?admin_config')[2]
+    check('the saved CA certificate is shown with its expiry and fingerprint', 'expires 20' in page and 'SHA-256' in page and 'Remove the saved certificate' in page)
+
+
+def t_try():
+    print('== S3: Try a sign-in')
+    fresh()
+    set_sso()
+    root = B()
+    root.root_login()
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    check('Try goes to the provider with the saved redirect address, S256 PKCE and a state, and no prompt', state and q['redirect_uri'] == [ADDR + '/sso.php'] and q['code_challenge_method'] == ['S256'] and 'prompt' not in q, l)
+    n0 = idp.count('/token')
+    r = finish(root, state, nonce, 'sub-<try>', email='tr<y>@example.com', email_verified=True, name='X')
+    check('the answer comes back to Admin config for root, not to the main page', r == '/?admin_config', r)
+    page = root.get('/?admin_config')[2]
+    check('the result shows the subject, the email and whether it is verified, escaped', 'It works.' in page and '<code>sub-&lt;try&gt;</code>' in page and 'tr&lt;y&gt;@example.com' in page and 'Email verified: yes' in page and '<try>' not in page, text(page)[:900])
+    check('  this email matches nobody: "would be refused", with the Connect hint', 'This would be refused: no Benchy user has that email' in page and 'Connect on the Password page' in page)
+    check('  it is shown once', 'It works.' not in root.get('/?admin_config')[2])
+    check('  nobody was signed in, nothing was linked, root is still root', len(links()) == 0 and 'Phoromatic Server Administration' in root.get('/?admin')[2])
+    # a verified email that would link
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    finish(root, state, nonce, 'sub-try2', email='carol@example.com', email_verified=True)
+    page = root.get('/?admin_config')[2]
+    check('a verified email that matches one user: "would link ... by email" and still links nothing', 'would link this account to the Benchy user' in page and 'carol' in page and len(links()) == 0, text(page)[:900])
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    finish(root, state, nonce, 'sub-try3', email='carol@example.com')
+    page = root.get('/?admin_config')[2]
+    check('an email with no verified claim: "the email isn\'t verified", and the claim is shown as not sent', 'Email verified: not sent' in page and 'the email isn\'t verified' in page)
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    finish(root, state, nonce, 'sub-try4', email='alice@example.com', email_verified=True)
+    check('a server administrator\'s email: refused, "Connect only"', 'Server administrators link through Connect only' in root.get('/?admin_config')[2])
+    # a wrong secret
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    idp.ctl('/set', {'/token': {'status': 400, 'json': {'error': 'invalid_client'}}})
+    r = loc(root.get('/sso.php?code=c&state=%s' % state))
+    page = root.get('/?admin_config')[2]
+    check('a provider that refuses the client secret: the page says so, in plain words', r == '/?admin_config' and 'The test sign-in did not finish.' in page and 'refused the client ID or secret' in page, text(page)[:700])
+    check('  and the page then names it under "Last problem"', 'Last problem:' in page and 'client ID or secret' in page.split('Last problem:')[1][:300])
+    idp.reset()
+    # Try needs a server administrator, a POST, the token in the body, a same-origin request
+    cb = B()
+    cb.password_login('carol')
+    n0 = idp.count('/jwks')
+    r = cb.post('/sso.php', {'action': 'try', 'token_submit': tok(cb)})
+    check('Try by someone who is not a server administrator goes nowhere near the provider', loc(r) == '/?main')
+    r = root.post('/sso.php?token_submit=' + tok(root, '/?admin_config'), {'action': 'try'})
+    check('Try with the token in the address only (not the body) is refused with a message, not started (B3)', loc(r) == '/?admin_config' and 'The form expired' in root.get('/?admin_config')[2], loc(r))
+    r = root.post('/sso.php', {'action': 'try', 'token_submit': tok(root, '/?admin_config')}, headers={'Origin': 'https://evil.example'})
+    check('Try from another site (Origin) is refused with a 403', r[0] == 403)
+    r = root.get('/sso.php?action=try&token_submit=' + tok(root, '/?admin_config'))
+    check('a GET never starts a Try or a Connect', 'authorize' not in loc(r))
+    # another address: the cookie and the callback must be on the saved address
+    r = root.post('/sso.php', {'action': 'try', 'token_submit': tok(root, '/?admin_config')}, headers={'Host': 'evil.example'})
+    page = root.get('/?admin_config')[2]
+    check('Try on another address says to open the page at the saved one first (and starts nothing, whatever the Host header says)', loc(r) == '/?admin_config' and 'Open this page at ' + ADDR in page and 'evil' not in loc(r))
+    # the try callback comes back for the same user only
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    other = B()
+    other.root_login()
+    n0 = idp.count('/token')
+    r = loc(other.get('/sso.php?code=c&state=%s' % state))
+    check('a Try answered in another browser is "expired" and the provider is not asked', r == '/?login/sso/expired' or r == '/?main', r)
+    check('  (no token request was made)', idp.count('/token') == n0)
+    # saved with SSO off, Try still works (it uses the saved settings, on or off)
+    page_post(root, '/?admin_config', sso_action='off')
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    check('Try works while company sign-in is off (the saved settings are used as saved)', state is not None, l)
+    finish(root, state, nonce, 'sub-try5', email='carol@example.com', email_verified=True)
+    check('  and the button stays off the login page', 'It works.' in root.get('/?admin_config')[2] and 'sso.php' not in B().get('/')[2])
+    # M1: a failed Try exchange makes no key request
+    set_sso()
+
+
+def t_connect():
+    print('== S3: Connect (M2), root, other people\'s identities, the lockout')
+    fresh()
+    set_sso()
+    cb = B(ip='10.5.0.3')
+    cb.password_login('carol')
+    page = cb.get('/?password')[2]
+    check('the Password page has the Connect section: not connected, the password field, the button', 'Company sign-in' in page and 'Not connected.' in page and 'Connect Example Corp' in page and 'name="password"' in page, text(page)[-900:])
+    n_audit = audit_max()
+    r = cb.post('/sso.php', {'action': 'connect', 'password': 'wrong-one', 'token_submit': tok(cb, '/?password')})
+    page = cb.get('/?password')[2]
+    check('Connect with a wrong Benchy password goes back to the Password page with that message and starts nothing', loc(r) == '/?password' and 'password was not right' in page and 'authorize' not in loc(r), loc(r))
+    r = cb.post('/sso.php?token_submit=' + tok(cb, '/?password'), {'action': 'connect', 'password': PW})
+    check('Connect with the token only in the address is refused (B3)', loc(r) == '/?password' and 'authorize' not in loc(r) and 'The form expired' in cb.get('/?password')[2])
+    r = cb.post('/sso.php', {'action': 'connect', 'password': PW, 'token_submit': tok(cb, '/?password')}, headers={'Host': 'evil.example'})
+    check('Connect browsed by another address says to open the page at the saved one, and starts nothing', loc(r) == '/?password' and 'Open this page at ' + ADDR in cb.get('/?password')[2])
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    check('Connect with the right password goes to the provider and asks for a fresh login (prompt=login: M2)', state and q.get('prompt') == ['login'] and q['code_challenge_method'] == ['S256'], l)
+    a0 = audit_max()
+    r = finish(cb, state, nonce, 'sub-cn', email='carol@example.com', email_verified=True, name='Carol <C>')
+    check('the callback returns to the Password page and writes NO link yet (M2)', r == '/?password' and len(links()) == 0 and not audit('sso_user_linked', a0), (r, links()))
+    page = cb.get('/?password')[2]
+    check('the Password page asks "Connect X (Name) to your Benchy user carol?", with Connect and Cancel, name escaped', 'Connect <strong>carol@example.com (Carol &lt;C&gt;)</strong> at Example Corp to your Benchy user <strong>carol</strong>?' in page
+          and 'value="connect_confirm"' in page and 'value="connect_cancel"' in page and 'Carol <C>' not in page, text(page)[-900:])
+    # the confirmation: without the token, as another user, too late
+    r = cb.post('/sso.php', {'action': 'connect_confirm'})
+    check('a confirmation without the CSRF token writes nothing', len(links()) == 0 and loc(r) == '/?password', (loc(r), links()))
+    r = cb.post('/sso.php?token_submit=' + tok(cb, '/?password'), {'action': 'connect_confirm'})
+    check('  nor with the token only in the address', len(links()) == 0)
+    r = cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')}, headers={'Origin': 'https://evil.example'})
+    check('  nor from another site', r[0] == 403 and len(links()) == 0)
+    f = session_file(cb.sid())
+    txt = open(f).read()
+    mine = 's:4:"user";s:%d:"%s"' % (len(user_id('carol')), user_id('carol'))
+    assert mine in txt, txt[:300]
+    open(f, 'w').write(txt.replace(mine, 's:4:"user";s:12:"someone-else"'))
+    r = cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')})
+    check('a confirmation that was made for another user writes nothing, and says it expired', len(links()) == 0 and 'expired or doesn\'t match' in cb.get('/?password')[2], links())
+    # again, and too late
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    finish(cb, state, nonce, 'sub-cn', email='carol@example.com', email_verified=True)
+    f = session_file(cb.sid())
+    txt = open(f).read()
+    mm = re.search(r'(SsoConfirm\|.*?s:2:"at";i:)(\d+)(;)', txt, re.S)
+    open(f, 'w').write(txt[:mm.start(2)] + str(int(mm.group(2)) - 400) + txt[mm.end(2):])
+    r = cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')})
+    check('a confirmation after five minutes writes nothing', len(links()) == 0 and 'expired or doesn\'t match' in cb.get('/?password')[2], links())
+    # Cancel
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    finish(cb, state, nonce, 'sub-cn', email='carol@example.com', email_verified=True)
+    r = cb.post('/sso.php', {'action': 'connect_cancel', 'token_submit': tok(cb, '/?password')})
+    check('Cancel writes nothing and says so', len(links()) == 0 and 'Nothing was connected.' in cb.get('/?password')[2])
+    r = cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')})
+    check('  and the confirmation is gone (it can\'t be pressed after Cancel)', len(links()) == 0)
+    # yes
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    finish(cb, state, nonce, 'sub-cn', email='carol@example.com', email_verified=True, name='Carol C')
+    a0 = audit_max()
+    r = cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')})
+    lk = links()
+    check('confirmed: one link by Connect under the provider\'s issuer, for carol', len(lk) == 1 and lk[0]['LinkedBy'] == 'connect' and lk[0]['Subject'] == 'sub-cn' and lk[0]['UserID'] == user_id('carol') and lk[0]['Issuer'] == BASE, lk)
+    rows = audit('sso_user_linked', a0)
+    check('  audited as linked by connect, by carol, with no secret', len(rows) == 1 and '"by":"connect"' in rows[0]['Detail'] and rows[0]['Actor'] == 'carol' and SECRET not in rows[0]['Detail'], rows)
+    page = cb.get('/?password')[2]
+    check('  the Password page says connected, with the email, how and when', 'Connected.' in page and 'Connected to Example Corp as carol@example.com, by Connect' in page, text(page)[-700:])
+    r = cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')})
+    check('  pressing Connect again with the same confirmation does nothing more (single use)', len(links()) == 1 and 'expired or doesn\'t match' in cb.get('/?password')[2])
+    b = B()
+    check('  signing in with that identity opens carol', sign_in(b, 'sub-cn') == '/?main' and b.logged_in())
+    # a different provider account replaces the link
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    finish(cb, state, nonce, 'sub-cn2', email='other@example.com', email_verified=True)
+    cb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(cb, '/?password')})
+    lk = links()
+    check('Connect again with another account replaces the link: still one, the new subject', len(lk) == 1 and lk[0]['Subject'] == 'sub-cn2', lk)
+    check('  the old identity no longer signs anyone in', sign_in(B(), 'sub-cn') == '/?login/sso/no_match')
+    # an identity that belongs to someone else is refused, never moved
+    bb = B()
+    bb.password_login('bobby2')
+    state, nonce, q, l = post_flow(bb, 'connect', '/?password', {'password': PW})
+    r = finish(bb, state, nonce, 'sub-cn2', email='other@example.com', email_verified=True)
+    page = bb.get('/?password')[2]
+    check('an identity linked to another user is refused at the callback, with the fixed text, and no link moves', r == '/?password' and 'already linked to another Benchy user' in page and len(links()) == 1 and links()[0]['UserID'] == user_id('carol'), (r, links()))
+    # ... and again where the link is written (the identity linked in between)
+    state, nonce, q, l = post_flow(bb, 'connect', '/?password', {'password': PW})
+    finish(bb, state, nonce, 'sub-race', email='race@example.com', email_verified=True)
+    sql_exec("INSERT INTO phoromatic_sso_links (UserID, Issuer, Subject, Email, LinkedBy, LinkedOn) VALUES ('%s', '%s', 'sub-race', 'x', 'connect', '2026-01-01 00:00:00')" % (user_id('dana'), BASE))
+    bb.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(bb, '/?password')})
+    rows = links()
+    check('  an identity linked to another user between the callback and the confirmation is refused there too, and not moved', 'already linked to another Benchy user' in bb.get('/?password')[2] and
+          [r for r in rows if r['Subject'] == 'sub-race'][0]['UserID'] == user_id('dana') and not [r for r in rows if r['UserID'] == user_id('bobby2')], rows)
+    # a link under a turned-off user: refused
+    sql_exec('DELETE FROM phoromatic_sso_links')
+    # root: Connect is refused (B1)
+    root = B()
+    root.root_login()
+    n_links = len(links())
+    r = root.post('/sso.php', {'action': 'connect', 'password': ROOT_PW, 'token_submit': tok(root, '/?admin_config')})
+    check('Connect from a root session is refused (a link for user "0" is never made)', loc(r) == '/?password' and 'authorize' not in loc(r) and len(links()) == n_links, loc(r))
+    r = root.post('/sso.php', {'action': 'connect_confirm', 'token_submit': tok(root, '/?admin_config')})
+    check('  nor can root confirm one', len(links()) == 0)
+    page = root.get('/?password')[2]
+    check('  and the Password page has no Connect section for root', 'Connect Example Corp' not in page)
+    # Connect when SSO is off
+    page_post(root, '/?admin_config', sso_action='off')
+    r = cb.post('/sso.php', {'action': 'connect', 'password': PW, 'token_submit': tok(cb, '/?password')})
+    check('Connect while company sign-in is off starts nothing', 'authorize' not in loc(r) and 'Connect Example Corp' not in cb.get('/?password')[2])
+    set_sso()
+    # the lockout: wrong passwords at Connect count like wrong log-ins
+    ip = '10.7.7.7'
+    cc = B(ip=ip)
+    cc.password_login('carol')
+    for i in range(10):
+        cc.post('/sso.php', {'action': 'connect', 'password': 'wrong%d' % i, 'token_submit': tok(cc, '/?password')})
+    r = cc.post('/sso.php', {'action': 'connect', 'password': PW, 'token_submit': tok(cc, '/?password')})
+    page = cc.get('/?password')[2]
+    check('ten wrong passwords at Connect lock the address out: the eleventh, even with the right password, is refused', 'authorize' not in loc(r) and 'Too many wrong passwords' in page, text(page)[:600])
+    out = B(ip=ip).post('/?login', {'username': 'carol', 'password': PW})
+    check('  and that is the same lockout as the log-in form\'s', 'Too Many Failed' in out[2])
+    check('  another address is not affected', B(ip='10.7.7.6').password_login('carol'))
+    # a Connect started and then the user signs out: the callback is not a sign-in
+    ca = B()
+    ca.password_login('carol')
+    state, nonce, q, l = post_flow(ca, 'connect', '/?password', {'password': PW})
+    ca.post('/?logout', {'token_submit': tok(ca)})
+    r = finish(ca, state, nonce, 'sub-late', email='carol@example.com', email_verified=True)
+    check('a Connect answered after the person signed out signs nobody in and links nothing', r == '/?login/sso/expired' and len(links()) == 0 and not ca.logged_in(), r)
+
+
+def t_reset():
+    print('== S3: M4, a password reset needs the acting person\'s own password, and removes the link')
+    fresh()
+    set_sso()
+    sql_exec("INSERT INTO phoromatic_sso_links (UserID, Issuer, Subject, Email, LinkedBy, LinkedOn) VALUES ('%s', '%s', 'sub-r1', 'carol@example.com', 'connect', '2026-01-02 00:00:00')" % (user_id('carol'), BASE))
+    sa = B(ip='10.5.0.4')
+    sa.password_login('alice')
+    page = sa.get('/?server_users')[2]
+    check('the Users page has the company sign-in column: the email, how, when and an Unlink button', 'Company sign-in' in page and 'carol@example.com, by Connect, 2026-01-02' in page and 'value="user_sso_unlink"' in page and 'name="acting_password"' in page, text(page)[:600])
+    uid = user_id('carol')
+
+    def reset(b, pw_new, acting, page='/?server_users', uid=uid):
+        fields = {'action': 'user_password_reset', 'user_id': uid, 'new_password': pw_new, 'new_password_again': pw_new, 'token_submit': tok(b, page)}
+        if acting is not None:
+            fields['acting_password'] = acting
+        r = b.post('/?r_server_action', fields)
+        return b.get(loc(r))[2] if loc(r) else r[2]
+    pw0 = sql('SELECT Password FROM phoromatic_users WHERE UserID=\'%s\'' % uid)[0]['Password']
+    body = reset(sa, 'new-pass-12345', None)
+    check('a reset with no acting password changes nothing', 'password was not right' in body and B().password_login('carol') and not B().password_login('carol', 'new-pass-12345') and len(links()) == 1, msgs(body))
+    body = reset(sa, 'new-pass-12345', 'wrong-one')
+    check('  a wrong acting password changes nothing', 'password was not right' in body and B().password_login('carol') and len(links()) == 1)
+    own = user_id('alice')
+    body = reset(sa, 'my-new-pass-1', None, uid=own)
+    check('  a reset of your own password without your current one changes nothing either (a stolen session can\'t make itself a known password)', 'password was not right' in body and B().password_login('alice') and not B().password_login('alice', 'my-new-pass-1'))
+    body = reset(sa, 'my-new-pass-1', 'new-pass-12345', uid=own)
+    check('  nor with another person\'s password', 'password was not right' in body and not B().password_login('alice', 'my-new-pass-1'))
+    fails = sql("SELECT COUNT(*) AS n FROM phoromatic_admin_audit WHERE Action='web_login_failed' AND Actor='alice'")[0]['n']
+    check('  each wrong one is a failed log-in in the audit (so the address limit applies)', fails >= 3, fails)
+    a0 = audit_max()
+    body = reset(sa, 'new-pass-12345', PW)
+    check('a reset with the acting administrator\'s own password works', 'The password was changed.' in body and B().password_login('carol', 'new-pass-12345'), msgs(body))
+    check('  and removes the user\'s company sign-in link', len(links()) == 0)
+    rows = audit('sso_user_unlinked', a0)
+    check('  with a row in the server audit that says why', len(rows) == 1 and '"why":"password_reset"' in rows[0]['Detail'] and rows[0]['Actor'] == 'alice', rows)
+    check('  the link is gone for sign-in too: the old identity needs the email rule again', sign_in(B(), 'sub-r1', email='carol@example.com', email_verified=True) == '/?main' and len(links()) == 1 and links()[0]['LinkedBy'] == 'email')
+    # root
+    root = B(ip='10.5.0.5')
+    root.root_login()
+    body = reset(root, 'root-set-12345', None, page='/?server_users')
+    check('root needs root\'s password for a reset too', 'password was not right' in body and B().password_login('carol', 'new-pass-12345'), msgs(body))
+    body = reset(root, 'root-set-12345', ROOT_PW)
+    check('  and with it root can reset (and the link goes)', 'The password was changed.' in body and B().password_login('carol', 'root-set-12345') and len(links()) == 0, msgs(body))
+    reset(root, PW, ROOT_PW)   # (carol has her usual password again for the tests after this one)
+    # a user who is not an administrator: still 403
+    cb = B()
+    cb.password_login('bobby')
+    r = cb.post('/?r_server_action', {'action': 'user_password_reset', 'user_id': uid, 'new_password': 'hacked-12345', 'new_password_again': 'hacked-12345', 'acting_password': PW, 'token_submit': tok(cb)})
+    check('a user who is not a server administrator is refused whatever they type', r[0] == 403)
+    # unlink on the Users page
+    sql_exec("INSERT INTO phoromatic_sso_links (UserID, Issuer, Subject, Email, LinkedBy, LinkedOn) VALUES ('%s', '%s', 'sub-r2', 'bob@example.com', 'email', '2026-01-03 00:00:00')" % (user_id('bobby'), BASE))
+    page = sa.get('/?server_users')[2]
+    check('the Users page shows an email link as "by email"', 'bob@example.com, by email, 2026-01-03' in page)
+    a0 = audit_max()
+    r = sa.post('/?r_server_action', {'action': 'user_sso_unlink', 'user_id': user_id('bobby'), 'token_submit': tok(sa, '/?server_users')})
+    rows = audit('sso_user_unlinked', a0)
+    check('Unlink removes the link and writes the audit row', len(links()) == 0 and len(rows) == 1 and '"why":"unlinked"' in rows[0]['Detail'], rows)
+    check('  and doesn\'t end a session or turn the user off (their password still works)', B().password_login('bobby'))
+    body = b2 = sa.get(loc(r))[2]
+    r = sa.post('/?r_server_action', {'action': 'user_sso_unlink', 'user_id': user_id('bobby'), 'token_submit': tok(sa, '/?server_users')})
+    check('  unlinking someone with no link says so and changes nothing', 'has no company sign-in link' in sa.get(loc(r))[2])
+    set_sso(on=False)
+    page = sa.get('/?server_users')[2]
+    check('with company sign-in off and no links, the Users page has no company sign-in column', 'Company sign-in' not in page)
+    set_sso()
+
+
+def t_cookie_and_off():
+    print('== S3: one session cookie in a real response, and root turning SSO off with things broken (review 14)')
+    fresh()
+    set_sso()
+    # the cookie: sign-in, Connect and Try each reopen the session after a request to the provider
+    b = B()
+    state, nonce, q, l = start(b)
+    old = b.sid()
+    idp.answer(idp.jwt(idp.claims(nonce, 'sub-ck', email='carol@example.com', email_verified=True)))
+    idp.publish_keys()
+    r = b.get('/sso.php?code=c&state=%s' % state)
+    cookies = [c for c in (r[1].get_all('Set-Cookie') or []) if c.startswith('PHPSESSID=')]
+    ids = set(c.split(';')[0].split('=')[1] for c in cookies)
+    check('a sign-in callback sends one session cookie, with the new id', len(cookies) == 1 and len(ids) == 1 and old not in ids, cookies)
+    cb = B()
+    cb.password_login('carol')
+    sid = cb.sid()
+    state, nonce, q, l = post_flow(cb, 'connect', '/?password', {'password': PW})
+    idp.answer(idp.jwt(idp.claims(nonce, 'sub-ck2', email='carol@example.com', email_verified=True)))
+    r = cb.get('/sso.php?code=c&state=%s' % state)
+    cookies = [c for c in (r[1].get_all('Set-Cookie') or []) if c.startswith('PHPSESSID=')]
+    check('a Connect callback (which reopens the session) sends at most one session cookie, with the same id', len(cookies) <= 1 and all(c.split(';')[0].split('=')[1] == sid for c in cookies), cookies)
+    root = B()
+    root.root_login()
+    sid = root.sid()
+    state, nonce, q, l = post_flow(root, 'try', '/?admin_config')
+    idp.answer(idp.jwt(idp.claims(nonce, 'sub-ck3', email='carol@example.com', email_verified=True)))
+    r = root.get('/sso.php?code=c&state=%s' % state)
+    cookies = [c for c in (r[1].get_all('Set-Cookie') or []) if c.startswith('PHPSESSID=')]
+    check('a Try callback sends at most one session cookie, with the same id', len(cookies) <= 1 and all(c.split(';')[0].split('=')[1] == sid for c in cookies), cookies)
+    # root turns SSO off while the provider is broken, the issuer is wrong, the setting is corrupt, or the class throws
+    cases = (('the provider stopped', lambda: set_sso_direct(issuer='https://idp-gone.test:9'), PORT),
+             ('the issuer not a provider', lambda: set_sso_direct(issuer=BASE + '/nothing-here'), PORT),
+             ('the sso setting corrupt', lambda: set_sso_raw('{this is not json'), PORT),
+             ('the sso setting an array of rubbish', lambda: set_sso_raw('[1,2,3]'), PORT),
+             ('phoromatic_sso.php throwing', lambda: set_sso_direct(), PORT2))
+    for label, apply, port in cases:
+        apply()
+        r = B(port=port)
+        ok = r.root_login()
+        page = r.get('/?admin_config')
+        check('%s: root signs in and Admin config is drawn' % label, ok and page[0] == 200 and 'Company sign-in' in page[2], (page[0], text(page[2])[:300]))
+        body = page_post(r, '/?admin_config', sso_action='off')[2]
+        check('  Turn off works, with no password and no provider', 'Company sign-in is off.' in body, msgs(body))
+        st = saved_setting()
+        check('  the login button is gone', 'sso.php' not in B().get('/')[2], st)
+        check('  and root and a password user still sign in', B().root_login() and B().password_login('carol'))
+    # the page of a server administrator survives the throwing class too
+    set_sso_direct()
+    sa = B(port=PORT2)
+    sa.password_login('alice')
+    page = sa.get('/?server_settings')
+    check('a server administrator\'s Server settings page is drawn with the class throwing: the rest of the page, and a plain Turn off', page[0] == 200 and 'Turn off company sign-in' in page[2] and 'New systems, all accounts' in page[2], (page[0], text(page[2])[:200]))
+    cb = B(port=PORT2)
+    cb.password_login('carol')
+    check('the Password page is drawn with the class throwing (no Connect section)', 'Change Password' in cb.get('/?password')[2])
+    set_sso_direct(on=False)
+    set_sso()
+    # the Users page with the class throwing
+    check('the Users page is drawn with the class throwing', 'All users' in sa.get('/?server_users')[2])
+
+
 def main():
     setup()
-    for t in (t_basics, t_state, t_tokens, t_email_rules, t_m3, t_sessions, t_host, t_messages, t_root_and_broken, t_slow_provider, t_lockout, t_secrets):
+    for t in (t_basics, t_state, t_tokens, t_email_rules, t_m3, t_sessions, t_host, t_messages, t_root_and_broken, t_slow_provider, t_lockout, t_settings, t_try, t_connect, t_reset, t_cookie_and_off, t_secrets):
         try:
             t()
         except Exception as e:

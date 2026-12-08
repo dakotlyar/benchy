@@ -417,7 +417,7 @@
    "who": "public by design"
   },
   "sso.php": {
-   "note": "Single sign-on: starts a sign-in and takes the browser back from the identity provider; prints no page, every outcome is a redirect (Connect and Try, POST with the CSRF token, come with S3)",
+   "note": "Single sign-on: starts a sign-in and takes the browser back from the identity provider; prints no page, every outcome is a redirect. GET starts a sign-in and takes the browser back; the POST actions (Connect, its confirmation, Try) need a signed-in session, the CSRF token in the body and a same-origin request, and say so themselves",
    "who": "public by design"
   }
  },

@@ -21,7 +21,7 @@ from test_private_repo_web import Browser, WebBase, USER, PASS, make_user
 
 SERVER = '/?server_settings'
 EVIL = {'Origin': 'http://evil.example'}
-SECTIONS = ('New systems, all accounts', 'Contact with OpenBenchmarking.org', '<h2>HTTPS</h2>', 'Native agent connections', 'Shared download cache', 'Set on the server only')
+SECTIONS = ('New systems, all accounts', 'Contact with OpenBenchmarking.org', '<h2>HTTPS</h2>', 'Company sign-in (SSO)', 'Native agent connections', 'Shared download cache', 'Set on the server only')
 
 
 def tok(b, path):
@@ -71,7 +71,7 @@ class TestServerSettingsPage(WebBase):
     def role_user(self, level):
         return Browser().login(self.roles[level], 'qcpass123')
 
-    def test_a_server_administrator_sees_the_six_sections_in_order(self):
+    def test_a_server_administrator_sees_the_seven_sections_in_order(self):
         page = self.admin.get(SERVER)[2]
         pos = [page.find(s) for s in SECTIONS]
         self.assertNotIn(-1, pos, dict(zip(SECTIONS, pos)))

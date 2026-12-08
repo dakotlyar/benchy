@@ -210,7 +210,7 @@ class Writers(Drop):
         self.assertIn('Password Updated', b.post('/?password', {'old_password': tn.PW, 'register_password': 'changed-dp-1', 'register_password_confirm': 'changed-dp-1', 'token_submit': b.token('/?settings')})[2])
         self.plain(name, 'changed-dp-1')
         # the console's Set password
-        s, loc, page = act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password='console-dp-12', new_password_again='console-dp-12')
+        s, loc, page = act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password='console-dp-12', new_password_again='console-dp-12', acting_password=tn.ROOT_PW)
         self.assertIn('The password was changed.', page)
         self.plain(name, 'console-dp-12')
         # server-account-create (a password on stdin), which is also what benchy-server-setup --admin-password-file and an account made in the console call

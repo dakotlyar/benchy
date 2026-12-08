@@ -137,7 +137,7 @@ class Setting(T6):
 
     def test_the_console_reset_writes_the_modern_hash(self):
         name, uid = self.make()
-        s, loc, page = act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password='console-pw-12', new_password_again='console-pw-12')
+        s, loc, page = act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password='console-pw-12', new_password_again='console-pw-12', acting_password=tn.ROOT_PW)
         self.assertIn('The password was changed.', page)
         self.both(name, 'console-pw-12')
         self.assertTrue(try_login(name, 'console-pw-12'))
@@ -224,7 +224,7 @@ class LoggingIn(T6):
     def test_a_long_password_is_all_significant_and_a_nul_byte_does_not_break_it(self):
         name, uid = self.make()
         long_pw = 'x' * 80
-        act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password=long_pw, new_password_again=long_pw)
+        act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password=long_pw, new_password_again=long_pw, acting_password=tn.ROOT_PW)
         self.assertTrue(try_login(name, long_pw))
         self.assertFalse(chk(name, 'x' * 72 + 'y' * 8), 'bcrypt alone would have let this one in')
         self.assertFalse(chk(name, tn.PW + '\x00'))
@@ -260,7 +260,7 @@ class Hygiene(T6):
     def test_no_hash_is_shown_logged_or_audited(self):
         name, uid = self.make()
         b = tn.Browser().login(name)
-        act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password='hygiene-pw-1', new_password_again='hygiene-pw-1')
+        act(self.root, 'user_password_reset', token=console_token(self.root), user_id=uid, new_password='hygiene-pw-1', new_password_again='hygiene-pw-1', acting_password=tn.ROOT_PW)
         r = self.both(name, 'hygiene-pw-1')
         secrets = [r['PasswordHash']]
         trail = json.dumps(tn.sql('SELECT * FROM phoromatic_server_audit') + tn.sql('SELECT * FROM phoromatic_admin_audit'))
