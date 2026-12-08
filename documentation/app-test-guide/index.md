@@ -4,7 +4,7 @@ This guide is for someone who wants to measure a desktop application with Benchy
 
 Every page uses one real example, the PhotoCraft Photo Editing test. PhotoCraft is a free layered photo editor. The test opens a large layered PSD file and does nine typical editing jobs on it: a luminosity mask, a content-aware fill, three Curves layers, a smart Gaussian blur, eight free transforms, layer styles on ten shapes, forty text layers and a save. It was built with Benchy's test authoring kit in Build mode, so the screenshots are of the real thing, wrong turns included.
 
-This guide covers Benchy 0.20.0, with engine 0.17.0 and desktop client 0.19.0, on Windows 11. The authoring tools did not change in engine 0.16.0 or 0.17.0, or in client 0.18.0 or 0.19.0, so the screens and commands are the ones the guide was written and checked against (Benchy 0.16.2 and 0.16.4). Some screenshots were taken with an earlier client; the one in the Add download step shows "Licence", which the client now spells "License". Linux is not covered; see the end of this page.
+This guide covers Benchy 0.21.0, with engine 0.17.0 and desktop client 0.19.0, on Windows 11. The authoring tools did not change in engine 0.16.0 or 0.17.0, or in client 0.18.0 or 0.19.0, so the screens and commands are the ones the guide was written and checked against (Benchy 0.16.2 and 0.16.4). Some screenshots were taken with an earlier client; the one in the Add download step shows "Licence", which the client now spells "License". Linux is not covered; see the end of this page.
 
 ## The pages
 

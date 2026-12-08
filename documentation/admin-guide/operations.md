@@ -1,6 +1,6 @@
 # Day-two jobs on a Phoromatic server
 
-This page is for the person who looks after a Phoromatic server once it is running: how to tell that it is well, where the disk goes, how to back it up and put it back, what the certificate does over time, what to do when somebody forgets a password, and what to hand over when a new person or machine joins. It assumes you set the server up with [Set up a Phoromatic server on a new Ubuntu 26.04 machine](new-server.md), and it is written so that someone who was not there at the setup can follow it. It covers **Benchy 0.20.0**.
+This page is for the person who looks after a Phoromatic server once it is running: how to tell that it is well, where the disk goes, how to back it up and put it back, what the certificate does over time, what to do when somebody forgets a password, and what to hand over when a new person or machine joins. It assumes you set the server up with [Set up a Phoromatic server on a new Ubuntu 26.04 machine](new-server.md), and it is written so that someone who was not there at the setup can follow it. It covers **Benchy 0.21.0**.
 
 ## Is the server well?
 
