@@ -36,7 +36,27 @@ Select a test and the **Options** panel has a **Version** menu. The newest versi
 
 A status block above the table says what catalog the computer holds. **Refresh** fetches the newest one from the server you are paired with, **Import a catalog file…** takes a `benchy-catalog-*.zip` file instead (for a computer with no server, or no network), and **Details** shows more. When the catalog changed while the page was open, a line says "The catalog changed." with a **Reload** button. On a computer that is not paired, **Refresh** says "This computer isn't paired with a server, so it can't fetch the catalog. Pair it (Server…) or import a catalog file." If the client is using the PHP engine, it shows "Signed catalog tests run on Benchy native. Switch engine to see them." with a **Switch engine** button.
 
-Suites you see here are suites the engine knows on this computer. The suites an administrator builds on the server from catalog tests, and puts in a schedule, are not listed here; the server sends them to the machine as part of a scheduled job.
+Under **Suites** you see the suites the engine knows on this computer, and the suites built on your server's **Build a suite** page, which show up there with "server" in the **Repo** column. [Run a suite built on the server](#run-a-suite-built-on-the-server) below says how they get here and what to do when one is grayed out.
+
+### Run a suite built on the server
+
+An administrator can build a suite on the server: a named set of catalog tests with their settings. If your computer is paired with that account, the suite is in the client under **Suites**, and you can run it like any other. This needs desktop client 0.19.0 or later and engine 0.17.0 or later on the computer, and a server at 0.20.0 or later. With an older client, engine or server the suite is simply not listed.
+
+Built suites are for a computer set up **At the desk**, which is how a paired computer works unless someone has set it up to run unattended (see [Scheduled tests that need administrator rights](pair-this-machine.md#scheduled-tests-that-need-administrator-rights)). On an unattended computer the person at the desk does not see them.
+
+1. Open **Run tests** and choose **Suites** in the tree on the left. Look for a row with "server" in the **Repo** column. Its **Version** column reads "rev" and a number, such as "rev 3": the revision, which goes up each time someone saves a change to the suite on the server.
+2. If the suite is not there yet, press **Refresh** at the top of the page. Benchy also asks the server by itself when the client starts and when its window is shown. In those two cases it does not change the list under you: if something changed, the page says "The catalog changed." and offers **Reload**.
+3. Select the suite and read its details, then press **Add to queue** and **Run**.
+
+The computer keeps its own copy of the list, so a suite you can already see still runs when the server is switched off or out of reach.
+
+A row marked "runs as administrator" in the **Rights** column holds a test that needs administrator rights. The first time you run it, Benchy asks you to accept the test, as described [below](#running-a-test-that-needs-administrator-rights); on later runs you only see Windows' own prompt.
+
+A suite that cannot run on this computer is grayed out, and **Add to queue** is off. Select it and the details say why: for example that a test in it does not run on this operating system, that a test version is not available on this computer, or that it needs administrator rights and an account administrator has not confirmed the suite. Press **Refresh** first, since the computer may only be out of date. If the message still stands, update Benchy, or ask whoever built the suite to change it on the server.
+
+If someone saves a change to a suite after you queued it, what happens depends on whether the client has asked the server since. Until it has, the run uses the revision you queued. Once it has, **Run** does not start and says: "*Suite title*" was changed on the server after you added it. Remove it from the queue, press Refresh and add it again. Do that and the new revision runs. A suite that was deleted on the server gets "This suite is no longer on the server, or this computer's list is out of date. Remove it from the queue and press Refresh."
+
+The same test can be in a suite twice, at different settings, and both results are kept. If two suites in one run hold the same test with the same settings, it runs once. A test that needs administrator rights can be planned only once in a run, so if a suite holds one twice, Benchy says so and does not start; the administrator can make one suite for each setting.
 
 ### Running a test that needs administrator rights
 
