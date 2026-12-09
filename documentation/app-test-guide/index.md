@@ -19,6 +19,7 @@ This guide covers Benchy 0.21.0, with engine 0.17.0 and desktop client 0.19.0, o
 | [Corporate machines](corporate-machines.md) | Antivirus that blocks scripts, privilege-management tools and slow first launches |
 | [Scoring notes](scoring.md) | How Overall is computed, and what to do with noisy small tasks |
 | [Getting the test onto a server](getting-onto-a-server.md) | Declaring bundled data files, weighting tasks (engine 0.15.0), and how a test reaches a server |
+| [Recording usage in a test](measuring-usage.md) | The `[measure]` section, usage metrics and `min_engine` (engine 0.18.0), for tests that report what the whole PC was doing |
 | [Troubleshooting](troubleshooting.md) | Symptom, cause and fix for every wrong turn in the PhotoCraft build |
 
 This guide teaches one example from start to finish. It is not a reference for every field of the test files; `benchy-engine test validate` names a file and a setting for every problem it finds. If you have never written a Benchy test, read the short [test profile page](../test-profile-creation.md) for the classic format first; it explains what a test is in Benchy's older, Phoronix-derived form. The authoring kit used here is the current path, and its commands (`benchy-engine test validate`, `benchy-engine test run`) are the ones this guide uses.

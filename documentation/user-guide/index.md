@@ -32,6 +32,7 @@ A few words you will meet:
 8. [Things worth knowing](good-to-know.md): what Benchy does and does not send out, the run lock, JSON mode, and test benches.
 9. [When something goes wrong](troubleshooting.md): messages people hit and what to do about them.
 10. [Sending results from the command line, and older servers](phoromatic-server.md): trusting the server's certificate, uploading with `benchy phoromatic.upload-result`, and looking at your results on the web. Pairing (chapter 5) replaces most of it.
+11. [Measuring what a Windows PC is doing](usage-meter.md): the usage meter (Benchy 0.22.0, engine 0.18.0): measuring a quiet PC with `benchy/quiet-window`, recording what a test uses with `--measure`, watching a program with `--watch`, reading the numbers, and what "void" means. PhotoCraft, Office and quiet-window keep the PC awake while they run from engine 0.18.0.
 
 ## Where to look next
 
