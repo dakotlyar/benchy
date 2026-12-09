@@ -6,7 +6,7 @@ This page covers **Benchy 0.22.0**, with **engine 0.18.0**. The meter works on W
 
 ## What the meter is, and what it is not
 
-The meter reads the same counters Windows keeps for Task Manager and Performance Monitor, once a second by default, from the start of a measured stretch to its end. It never changes a setting, never installs a driver and does not need administrator rights. It uses a small fraction of one percent of the PC while it reads, and it checks itself: if it ever used more than a tenth of a percent it adds a warning to the result, and above half a percent it marks the measurement void.
+The meter reads the same counters Windows keeps for Task Manager and Performance Monitor, once a second by default, from the start of a measured stretch to its end. It never changes a setting, never installs a driver and does not need administrator rights. It does not look at the contents of files, command lines or window titles. It uses a small fraction of one percent of the PC while it reads, and it checks itself: if it ever used more than a tenth of a percent it adds a warning to the result, and above half a percent it marks the measurement void.
 
 The numbers are averages over the whole stretch, with a peak or two beside them. They are good for comparing two stretches on the same PC, such as before and after you installed a program. They are not a verdict on a PC, and one PC's numbers say little about another's. A single second can swing a long way when something wakes up for a moment, which is why Benchy shows averages and not individual seconds.
 
@@ -31,9 +31,9 @@ Before you start, close what you can and plug in a laptop. On battery Windows sa
 
 You do not give `--measure` here. The test turns on the whole-PC meter by itself. Do not give it either unless you also want to watch a program (see below), because `--measure` replaces the test's own list of readings and a test result that needs a reading you left out fails.
 
-For something worth comparing, run it twice on the same PC and look at the two. In our own checks, two five-minute runs on one PC differed by a few hundredths of a percentage point of CPU and a few MB of memory. If two runs of yours differ a lot, something on the PC woke up in one of them; see [Find what woke the PC](#find-what-woke-the-pc).
+For something worth comparing, run it twice on the same PC and look at the two. In our own checks, two five-minute runs on one PC differed by a few hundredths of a percentage point of CPU and about 10 MB of memory. Windows is busy for a while after it starts, so wait ten minutes or so after a restart. If two runs of yours differ a lot, something on the PC woke up in one of them; see [Find what woke the PC](#find-what-woke-the-pc).
 
-You can stop a run at any time with `benchy-engine --json cancel RUNID`, using the run id from the first event. A cancelled window is not kept.
+You can stop a run at any time with `benchy-engine --json cancel RUNID`, using the run id from the first event. A canceled window is not kept.
 
 ### The PC stays awake
 
@@ -84,7 +84,7 @@ For a first look, the three results of `quiet-window` or the `usage.*` lines are
 | `cpu_busy_pct`, `cpu_busy_peak_pct` | `cpu` | Share of the whole processor that was busy: the average, and the busiest moment |
 | `mem_used_mb`, `mem_used_peak_mb`, `mem_commit_mb` | `memory` | Memory in use (average and peak), and memory the system has promised to programs |
 | `disk_read_mb`, `disk_write_mb`, `disk_read_ops`, `disk_write_ops`, `disk_peak_mb_s` | `disk` | Disk traffic over the window, in MB and in operations, and the fastest second |
-| `net_rx_mb`, `net_tx_mb`, `net_peak_mb_s` | `network` | Bytes received and sent by the PC's own network adapters. VPNs and virtual switches are left out so traffic is not counted twice |
+| `net_rx_mb`, `net_tx_mb`, `net_peak_mb_s` | `network` | Bytes received and sent by the PC's own network adapters. VPNs and virtual switches are left out so traffic is not counted twice, and so is traffic between the PC and its own virtual machines |
 | `dpc_pct`, `interrupt_pct`, `ctx_switches_per_s` | `interrupts` | Time spent in drivers and interrupts, and how often the processor switched between tasks |
 | `pages_hard_per_s`, `page_faults_per_s` | `paging` | How often Windows had to go to the disk for memory |
 | `disk_read_ms`, `disk_write_ms` | `latency` | How long a disk read or write takes |
@@ -107,7 +107,7 @@ A window is **void** when Benchy cannot stand behind it. The window then holds a
 
 What void means for you depends on the test. For `quiet-window` the numbers are the result, so a void window fails the trial, with a message such as `the usage meter has no reading for "CPU busy" (system.cpu_busy_pct): the meter's window is void: ...`. Run it again. For any other test the score is what you measured and it stands; only the usage record carries the void, so ignore the usage numbers for that trial.
 
-A **warning** is smaller. The window is still good and says what to keep in mind: the meter used more than 0.1% of the PC, a counter was reset and a short stretch is missing from the totals, or Benchy could not check whether the PC slept. If a counter was reset for more than one twentieth of the window, a result that reads that counter fails instead, naming the reading. A trial that was cancelled keeps no window.
+A **warning** is smaller. The window is still good and says what to keep in mind: the meter used more than 0.1% of the PC, a counter was reset and a short stretch is missing from the totals, or Benchy could not check whether the PC slept. If a counter was reset for more than one twentieth of the window, a result that reads that counter fails instead, naming the reading. A trial that was canceled keeps no window.
 
 If the meter cannot start for a trial, the run still finishes. The log says so once, and the result records that a measurement was asked for and could not be taken.
 
@@ -126,12 +126,5 @@ The result file names no program except the ones you watch. When a quiet window 
 | The server's result page and its text, HTML, JSON and CSV exports | Only the test's results, and its `usage.*` averages among the system notes. The usage record and watch names are not shown there. |
 
 Watch names are kept out of everywhere they could travel by accident: the events, the run log, error messages and the information lines. If you do not want a program's name to leave your PC, do not upload a result that watched it.
-
-## Known limits
-
-- The meter works on Windows only. A comparison page and a way to set a PC's own baseline are not part of this release.
-- It measures one PC. Compare windows from the same PC, with the same test and the same length, run in the same state, such as plugged in. Two different PCs say little to each other.
-- Only the hardware network adapters are counted, so traffic between a PC and its own virtual machines is not.
-- It reads the counters Windows keeps. It does not read the contents of files, command lines, window titles or the paths other programs use.
 
 For writing a test that records usage results of its own, see [Recording usage in a test](../app-test-guide/measuring-usage.md).
