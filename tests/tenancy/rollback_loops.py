@@ -65,6 +65,9 @@ def record(account, system, run, upload):
     return php('echo json_encode(phoromatic_loops::record_result(%s, %s, json_decode(%s, true), %d));' % (phpstr(account), phpstr(system), phpstr(json.dumps(run)), upload)).strip()
 
 
+SUITE_ROWS = lambda: tn.sql('SELECT s.AccountID, s.SuiteID, s.Title, s.Description, s.Revision, s.CreatedOn, s.CreatedBy, (SELECT group_concat(Ref || "@" || Version, ",") FROM phoromatic_native_suite_members m WHERE m.AccountID = s.AccountID AND m.SuiteID = s.SuiteID) AS Members FROM phoromatic_native_suites s ORDER BY AccountID, SuiteID')
+
+
 def old_first():
     make_user('loopadmin', 'loopadmin@example.com', A)
     make_user('loopother', 'loopother@example.com', B)
@@ -75,7 +78,7 @@ def old_first():
     check('it has no loop tables and no LoopJSON', not tn.sql("SELECT name FROM sqlite_master WHERE name LIKE 'phoromatic_loop%'") and 'LoopJSON' not in [c['name'] for c in tn.sql('PRAGMA table_info(phoromatic_native_suites)')])
     for u in ('loopadmin', 'loopother'):
         check('%s signs in with a password' % u, tn.Browser().login(u) is not None)
-    tn.save_state({'tables': tables()})
+    tn.save_state({'tables': tables(), 'suites': SUITE_ROWS()})
 
 
 def new_first():
@@ -91,8 +94,10 @@ def new_first():
     check('  a loop is keyed by account, system and loop id, and its number is unique in the account', 'PRIMARY KEY (AccountID, SystemID, LoopKey)' in ddl and 'UNIQUE (AccountID, LoopNo)' in ddl)
     now = tables()
     new_tables = set(now) - set(st['tables'])
-    check('only the two loop tables are new, and every other table has the same rows (the suites too)', new_tables == {'phoromatic_loops', 'phoromatic_loop_iterations'}
-          and all(now[n] == st['tables'][n] for n in st['tables'] if n not in ('phoromatic_server_audit',)), (new_tables, [n for n in st['tables'] if now.get(n) != st['tables'][n]]))
+    grown = ('phoromatic_server_audit', 'phoromatic_native_suites')   # (the audit gets the step's row; the suites get a column, so their old columns are compared below)
+    check('only the two loop tables are new, and every other table has the same rows', new_tables == {'phoromatic_loops', 'phoromatic_loop_iterations'}
+          and all(now[n] == st['tables'][n] for n in st['tables'] if n not in grown), (new_tables, [n for n in st['tables'] if now.get(n) != st['tables'][n]]))
+    check('  the suites and their members are as they were, with LoopJSON empty', SUITE_ROWS() == st['suites'] and all(r['LoopJSON'] is None for r in tn.sql('SELECT LoopJSON FROM phoromatic_native_suites')) and len(st['suites']) == 2, SUITE_ROWS())
     a = tn.sql("SELECT * FROM phoromatic_server_audit WHERE Action = 'migration' AND Detail LIKE '%\"to\":70%'")
     d = json.loads(a[0]['Detail']) if a else {}
     check('one migration audit row names the step and the backup', len(a) == 1 and d.get('from') == 69 and d.get('to') == 70 and str(d.get('backup')).startswith('phoromatic-pre-70-'), a)
