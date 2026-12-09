@@ -40,7 +40,8 @@ def sql(q):
 
 
 def hello(s, caps):
-    st, body, _ = sv.jcall('/api/v2/agent/hello', sv.hello_body(s['mid'], caps=caps), s['token'])
+    # an engine that has catalog_named_v1 is 0.13.0 or later; the fixture's default 0.3.0 can't run the catalog's tests (the 0.22.0 engine hold)
+    st, body, _ = sv.jcall('/api/v2/agent/hello', sv.hello_body(s['mid'], caps=caps, extra_engine={'version': '0.17.0'} if 'catalog_named_v1' in caps else None), s['token'])
     assert st == 200, (st, body)
     return body
 
@@ -269,7 +270,7 @@ def held():
     s = tn.state()
     se.A = A
     a = s['a_new']
-    reported = sv.hello_body(a['mid'], caps=NAMED)
+    reported = sv.hello_body(a['mid'], caps=NAMED, extra_engine={'version': '0.17.0'})
     entry = se.cat_entry('benchy/game', '1.0.0', 'Game Bench')
     reported['catalogue'] = [entry]
     st, body, _ = sv.jcall('/api/v2/agent/hello', reported, a['token'])

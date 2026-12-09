@@ -39,7 +39,7 @@ class phoromatic_catalog_sched
 
 	// ---- small helpers ----
 
-	// offer() and split_tiers() are the same for every schedule and system of an account within one request (a page that
+	// offer(), split_tiers() and tiers_for_account() are the same for every schedule and system of an account within one request (a page that
 	// asks about each system, 0.16.2); forget_memo() is for a process that changes the catalog or its grants and then asks again.
 	protected static $memo = array();
 	protected static function memo($what, $account_id)
@@ -47,7 +47,18 @@ class phoromatic_catalog_sched
 		$key = $what . '|' . $account_id;
 		if(!array_key_exists($key, self::$memo))
 		{
-			self::$memo[$key] = $what === 'offer' ? phoromatic_native_suites::offer($account_id) : phoromatic_catalog::split_tiers($account_id);
+			if($what === 'offer')
+			{
+				self::$memo[$key] = phoromatic_native_suites::offer($account_id);
+			}
+			else if($what === 'tiers')
+			{
+				self::$memo[$key] = phoromatic_catalog::tiers_for_account($account_id);
+			}
+			else
+			{
+				self::$memo[$key] = phoromatic_catalog::split_tiers($account_id);
+			}
 		}
 		return self::$memo[$key];
 	}
@@ -135,16 +146,23 @@ class phoromatic_catalog_sched
 	}
 	// What the served catalogs say about running a test on an engine: array('runnable' => whether a served, non-withdrawn version has a MinEngine this engine meets, 'lowest' => the lowest such MinEngine among
 	// the served, non-withdrawn versions, or null when there is none (the catalog doesn't hold the test, or every version is withdrawn)). An engine skips versions that need a newer engine, so an unpinned test runs at the newest it can
-	public static function engine_fit($account_id, $ref, $engine)
+	// 'older' and 'other' (for a pin, $pin): whether a runnable version older than $pin / any other than $pin exists
+	public static function engine_fit($account_id, $ref, $engine, $pin = null)
 	{
-		$out = array('runnable' => false, 'lowest' => null);
-		foreach(phoromatic_catalog::entries_of_id(phoromatic_catalog::tiers_for_account($account_id), $ref) as $r)
+		$out = array('runnable' => false, 'lowest' => null, 'older' => false, 'other' => false);
+		$tiers = self::memo('tiers', $account_id);
+		foreach(phoromatic_catalog::entries_of_id($tiers, $ref) as $r)
 		{
-			if(!self::valid_version($r['Version']) || self::withdrawn($account_id, $ref, $r['Version']) !== null || ($c = self::compare($r['MinEngine'], $engine)) === null)
+			if(!self::valid_version($r['Version']) || self::withdrawn($account_id, $ref, $r['Version'], $tiers) !== null || ($c = self::compare($r['MinEngine'], $engine)) === null)
 			{
 				continue;
 			}
 			$out['runnable'] = $out['runnable'] || $c <= 0;
+			if($c <= 0 && $pin !== null && $r['Version'] !== $pin)
+			{
+				$out['other'] = true;
+				$out['older'] = $out['older'] || self::compare($r['Version'], $pin) < 0;
+			}
 			if($out['lowest'] === null || self::compare($r['MinEngine'], $out['lowest']) < 0)
 			{
 				$out['lowest'] = $r['MinEngine'];
@@ -453,8 +471,8 @@ class phoromatic_catalog_sched
 			$engine = self::engine_version($sys);
 			if($e !== null && $engine !== null && self::compare($e['MinEngine'], $engine) > 0)
 			{
-				$older = self::engine_fit($account_id, $r['Ref'], $engine)['runnable'];
-				return self::held(3, $who . ' needs engine ' . self::clean($e['MinEngine'], 40) . ' or later, and this system runs ' . $engine . '. ' . ($older ? 'Update it, or pick an older version.' : 'Update it.'));
+				$fit = self::engine_fit($account_id, $r['Ref'], $engine, $r['Version']);
+				return self::held(3, $who . ' needs engine ' . self::clean($e['MinEngine'], 40) . ' or later, and this system runs ' . $engine . '. ' . ($fit['older'] ? 'Update it, or pick an older version.' : ($fit['other'] ? 'Update it, or pick another version.' : 'Update it.')));
 			}
 		}
 		// 3b. an unpinned catalog test the engine runs at its newest version it can: held only when no served version is one this system's engine can run (the engine would fail the job not_found, and the server would issue it again).
@@ -462,7 +480,8 @@ class phoromatic_catalog_sched
 		if(($engine = self::engine_version($sys)) !== null)
 		{
 			// a test the system itself reports is one its engine can load, whatever the catalog's versions need
-			$has = self::reported($account_id, $sys['SystemID'], array_column($rows, 'Ref'));
+			$reports = self::reported($account_id, $sys['SystemID'], array_column($rows, 'Ref'));
+			$has = $reports;
 			foreach($rows as $r)
 			{
 				if($r['Version'] !== null || isset($has[$r['Ref']]))
@@ -473,7 +492,13 @@ class phoromatic_catalog_sched
 				if($fit['lowest'] !== null && !$fit['runnable'])
 				{
 					$who = self::clean($r['Ref']) . ($r['Suite'] !== null ? ' (in suite ' . self::clean($r['Suite']['title'], 60) . ')' : '');
-					return self::held('3b', $who . ' needs engine ' . self::clean($fit['lowest'], 40) . ' or later, and this system runs ' . $engine . '. Update it to engine ' . self::clean($fit['lowest'], 40) . ' or later.');
+					// a test that needs administrator rights also needs ADMIN_ENGINE: one target, not an update to the lowest and then another ask from rule 0
+					$target = $fit['lowest'];
+					if(self::is_admin_ref($account_id, $r['Ref']) && self::compare(self::ADMIN_ENGINE, $target) > 0)
+					{
+						$target = self::ADMIN_ENGINE;
+					}
+					return self::held('3b', $who . ' needs engine ' . self::clean($target, 40) . ' or later, and this system runs ' . $engine . '. Update it to engine ' . self::clean($target, 40) . ' or later.');
 				}
 			}
 		}
@@ -492,7 +517,10 @@ class phoromatic_catalog_sched
 			}
 		}
 		// 4. tests that need administrator rights (6.6)
-		$reports = self::reported($account_id, $sys['SystemID'], array_column($rows, 'Ref'));
+		if(!isset($reports))
+		{
+			$reports = self::reported($account_id, $sys['SystemID'], array_column($rows, 'Ref'));
+		}
 		$needs = array();
 		foreach($rows as $r)
 		{
