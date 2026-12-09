@@ -195,6 +195,7 @@ class TestResultsLandOnceInOneGroup(Base):
         self.assertEqual(report(self.a1, key, phase='ended')[0], 200)
         no = loops_in(AID, self.a1_id)[-1]['LoopNo']
         self.assertTrue(get_loop(AID, no)['all_in'])
+        sql_exec("DELETE FROM phoromatic_results WHERE AccountID='%s' AND UploadID=%d" % (AID, b1['upload_id']))
         php('phoromatic_local_results::forget_upload(%s, %d);' % (json.dumps(AID), b1['upload_id']))
         its = its_of(AID, self.a1_id, key)
         self.assertEqual([(r['Iteration'], r['Status'], r['UploadID']) for r in its], [(1, 'result_deleted', None), (2, 'counted', b2['upload_id'])])
@@ -285,6 +286,42 @@ class TestPhaseReport(Base):
         self.assertEqual(status, 400, 'another suite')
         row = [l for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key][0]
         self.assertEqual((row['Kind'], row['SuiteID']), ('session', 7))
+
+    def test_a_deleted_result_that_did_not_count_keeps_its_status(self):
+        key = loop_id()
+        report(self.a1, key, iteration=1, outcome='failed', reason='test_failed')
+        its = its_of(AID, self.a1_id, key)
+        php('phoromatic_loops::result_deleted(%s, 12345);' % json.dumps(AID))
+        self.assertEqual([(r['Status'], r['Reason']) for r in its_of(AID, self.a1_id, key)], [(r['Status'], r['Reason']) for r in its])
+
+    def test_linux_power_modes_with_a_dash_are_kept_and_ones_with_other_characters_are_not(self):
+        for mode, want in (('balanced-performance', 'balanced-performance'), ('low-power', 'low-power'), ('Bad Mode', 'unknown'), ('a;b', 'unknown')):
+            key = loop_id()
+            doc_ = loop_doc('a1', key, 1)
+            doc_['runs'][0]['loop']['env']['power_mode'] = mode
+            status, body, _ = up(self.a1, doc_)
+            self.assertEqual(status, 201, body)
+            it = its_of(AID, self.a1_id, key)[0]
+            self.assertEqual(json.loads(it['EnvJSON'])['power_mode'], want, mode)
+
+    def test_an_earlier_run_arriving_late_moves_the_start_and_the_deadline_back(self):
+        key = loop_id()
+        now = time.time()
+
+        def at(n, t):
+            d = loop_doc('a1', key, n)
+            d['runs'][0]['started'] = iso(t)[:-1] + '.000Z'
+            d['runs'][0]['ended'] = iso(t + 30)[:-1] + '.000Z'
+            return d
+        up(self.a1, at(2, now - 100))
+        row = [l for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key][0]
+        self.assertLessEqual(abs(row['StartedOn'] - (now - 100)), 3)
+        up(self.a1, at(1, now - 500))
+        again = [l for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key][0]
+        self.assertLessEqual(abs(again['StartedOn'] - (now - 500)), 3, 'the earlier run sets the start')
+        self.assertEqual(again['DeadlineOn'] - again['StartedOn'], row['DeadlineOn'] - row['StartedOn'], 'the deadline follows the start')
+        up(self.a1, at(3, now - 50))
+        self.assertEqual([l for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key][0]['StartedOn'], again['StartedOn'], 'a later run does not move it')
 
     def test_a_report_before_its_result_waits_for_it_and_all_results_are_in_once_it_lands(self):
         key = loop_id()

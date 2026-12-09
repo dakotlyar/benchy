@@ -66,7 +66,7 @@ class phoromatic_loops_page implements pts_webui_interface
 			}
 			if($l['Reason'] === 'cancelled')
 			{
-				return array('neutral', 'Cancelled');
+				return array('neutral', 'Canceled');
 			}
 			if($l['Reason'] !== null && $l['Reason'] !== '')
 			{
@@ -182,7 +182,8 @@ class phoromatic_loops_page implements pts_webui_interface
 		if($l['ended'] && $l['reason_text'] !== '')
 		{
 			// a loop that stopped says why, whether or not its results are all in
-			$main .= phoromatic_ui::message('warn', '<strong>' . self::h($words) . '.</strong> ' . self::h($l['reason_text']), '', null, false);
+			// (the state's words and the reason's sentence can be the same words, as for a canceled loop: said once)
+			$main .= phoromatic_ui::message('warn', rtrim($l['reason_text'], '.') === $words ? '<strong>' . self::h($l['reason_text']) . '</strong>' : '<strong>' . self::h($words) . '.</strong> ' . self::h($l['reason_text']), '', null, false);
 		}
 		if($l['all_in'])
 		{

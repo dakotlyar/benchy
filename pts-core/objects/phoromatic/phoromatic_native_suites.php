@@ -632,6 +632,10 @@ class phoromatic_native_suites
 		{
 			return $why;
 		}
+		if($set_loop && $loop !== null && $loop['restart'] && !in_array('windows', $platforms, true))
+		{
+			return 'Restarting before each iteration works only on Windows, and this suite has no test that runs on Windows. Turn off the restarts, or add tests that run on Windows. Nothing was saved.';
+		}
 		$title = trim((string)$title);
 		$description = self::clean((string)$description, 500);
 		$db = phoromatic_server::$db;
@@ -750,7 +754,7 @@ class phoromatic_native_suites
 			$tests = array_values(array_unique(array_merge($from, $to)));
 			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
 		}
-		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array()) + ($loop_before !== $loop_after || $loop_after !== null ? array('loop_before' => $loop_before, 'loop_after' => $loop_after) : array())));
+		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array()) + ($loop_before !== $loop_after ? array('loop_before' => $loop_before, 'loop_after' => $loop_after) : array())));
 		if($ok && $state === 'confirm')
 		{
 			$ok = self::store_confirmation($account_id, (int)$suite_id, $revision, $title, $actor, $now, $offer, $rows);

@@ -53,7 +53,7 @@ class phoromatic_loops
 		'test_failed' => 'A test failed.',
 		'two_failed' => 'Two runs in a row failed, so the loop stopped.',
 		'deadline' => 'The loop ran out of time (24 hours at most).',
-		'cancelled' => 'Cancelled.',
+		'cancelled' => 'Canceled.',
 		'install_failed' => 'A test could not be installed.',
 		'engine_stopped' => 'The Benchy engine on the PC stopped.',
 		'unlock_timeout' => 'The screen stayed locked for too long.',
@@ -284,7 +284,7 @@ class phoromatic_loops
 		}
 		$e = isset($l['env']) && is_array($l['env']) ? $l['env'] : array();
 		$power = array('ac', 'battery', 'unknown');
-		$mode = isset($e['power_mode']) && is_string($e['power_mode']) && preg_match('/^[a-z_]{1,30}\z/', $e['power_mode']) === 1 ? $e['power_mode'] : 'unknown';
+		$mode = isset($e['power_mode']) && is_string($e['power_mode']) && preg_match('/^[a-z_-]{1,30}\z/', $e['power_mode']) === 1 ? $e['power_mode'] : 'unknown';
 		$env = array('os_build' => (string)self::fact(isset($e['os_build']) ? $e['os_build'] : null, 40),
 			'power_source' => isset($e['power_source']) && in_array($e['power_source'], $power, true) ? $e['power_source'] : 'unknown', 'power_mode' => $mode,
 			'office' => self::fact(isset($e['office']) ? $e['office'] : null, 40), 'edge' => self::fact(isset($e['edge']) ? $e['edge'] : null, 40), 'locked' => isset($e['locked']) && $e['locked'] === true);
@@ -319,6 +319,17 @@ class phoromatic_loops
 				// a report that made the row without them: the first word that has them fills them in (never over a value that is there)
 				return self::run('UPDATE phoromatic_loops SET Side = COALESCE(Side, :side), Label = COALESCE(Label, :label) WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k',
 					array(':side' => $first['side'], ':label' => $first['label'], ':a' => $account_id, ':y' => $system_id, ':k' => $key)) ? array_merge($h, array('Side' => $h['Side'] === null ? $first['side'] : $h['Side'], 'Label' => $h['Label'] === null ? $first['label'] : $h['Label'])) : false;
+			}
+			if(isset($first['started']) && $first['started'] !== null && $h['StartedOn'] !== null && min($first['started'], $now) < (int)$h['StartedOn'])
+			{
+				// an earlier run arrived after a later one: the loop started when its earliest run did, and the 24-hour deadline follows
+				$st = min($first['started'], $now);
+				if(!self::run('UPDATE phoromatic_loops SET StartedOn = :st, DeadlineOn = :dl WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k', array(':st' => $st, ':dl' => $st + 86400 + self::GRACE_SECONDS, ':a' => $account_id, ':y' => $system_id, ':k' => $key)))
+				{
+					return false;
+				}
+				$h['StartedOn'] = $st;
+				$h['DeadlineOn'] = $st + 86400 + self::GRACE_SECONDS;
 			}
 			return $h;
 		}
@@ -399,7 +410,7 @@ class phoromatic_loops
 		{
 			return;
 		}
-		self::run('UPDATE phoromatic_loop_iterations SET UploadID = NULL, Status = :d WHERE AccountID = :a AND UploadID = :u', array(':d' => self::DELETED, ':a' => $account_id, ':u' => (int)$upload_id));
+		self::run('UPDATE phoromatic_loop_iterations SET UploadID = NULL, Status = :d WHERE AccountID = :a AND UploadID = :u AND Status IN (\'counted\', \'practice\')', array(':d' => self::DELETED, ':a' => $account_id, ':u' => (int)$upload_id));
 	}
 
 	// POST /api/v2/loops/<id>: what the body of a phase report (already checked against the schema) says, as array(status, body). The loop is the token's own account and system's; the report can make its row,
@@ -486,7 +497,7 @@ class phoromatic_loops
 
 	// ---- reading, for the loop list and the loop page ----
 
-	// What a row of loops says about itself, worked out from the row and its iterations (the caller passes $counts: status => number, and $waiting: finished iterations with no stored result)
+	// What a row of loops says about itself, worked out from the row and its iterations (the caller passes $counts: status => number, and $waiting: finished iterations with no stored result that can be opened)
 	protected static function describe($row, $counts, $waiting, $last_iteration, $now)
 	{
 		$ended = $row['State'] === 'ended';
@@ -526,10 +537,10 @@ class phoromatic_loops
 		$counts = array();
 		$waiting = 0;
 		$last = null;
-		foreach(self::rows('SELECT Iteration, Status, UploadID FROM phoromatic_loop_iterations WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k ORDER BY Iteration', array(':a' => $account_id, ':y' => $l['SystemID'], ':k' => $l['LoopKey'])) as $i)
+		foreach(self::rows('SELECT Iteration, Status, UploadID, (SELECT p.PPRID FROM phoromatic_results p WHERE p.AccountID = i.AccountID AND p.UploadID = i.UploadID) AS PPRID FROM phoromatic_loop_iterations i WHERE i.AccountID = :a AND i.SystemID = :y AND i.LoopKey = :k ORDER BY i.Iteration', array(':a' => $account_id, ':y' => $l['SystemID'], ':k' => $l['LoopKey'])) as $i)
 		{
 			$counts[$i['Status']] = isset($counts[$i['Status']]) ? $counts[$i['Status']] + 1 : 1;
-			$waiting += ($i['Status'] === 'counted' || $i['Status'] === 'practice') && $i['UploadID'] === null ? 1 : 0;
+			$waiting += ($i['Status'] === 'counted' || $i['Status'] === 'practice') && ($i['UploadID'] === null || $i['PPRID'] === null) ? 1 : 0;
 			$last = $i['UploadID'] !== null ? (int)$i['Iteration'] : $last;
 		}
 		return self::describe($l, $counts, $waiting, $last, $now);

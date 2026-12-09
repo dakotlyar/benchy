@@ -1054,12 +1054,17 @@ def loop_of(title):
 def baseline(l1, l2):
     print('-- Baseline mode: the suite\'s settings (B10, section 2)')
     lz = [('benchy/lz4', '1.0.0', {})]
+    lw = [('benchy/winbench', '1.0.0', {'test': 'nT'})]
     n0 = len(suites())
     e = save_loop('Loop plain', lz, {'iterations': 5})
     check('level 1 saves a suite with Baseline mode on (5 runs, no restarts): stored whole, with the defaults for the rest, revision 1', e[0] is None and loop_of('Loop plain') == {'v': 1, 'iterations': 5, 'restart': False, 'settle_min': 10, 'cooldown_min': 1}
           and int(suite_row('Loop plain')['Revision']) == 1, e)
-    e = save_loop('Loop restart', lz, {'restart': True})
+    e = save_loop('Loop restart', lw, {'restart': True})
     check('  with restarts the defaults are 8 runs, a 10 minute settle wait and a 1 minute cooldown', e[0] is None and loop_of('Loop restart') == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 10, 'cooldown_min': 1}, (e, loop_of('Loop restart')))
+    e = save_loop('Loop restart linux', lz, {'restart': True})
+    check('restarts on a suite that runs on Linux only are refused with a sentence, and nothing is saved (the engine would refuse it: restarts need Windows)', e[0] is not None and 'only on Windows' in e[0] and 'Nothing was saved' in e[0] and suite_row('Loop restart linux') is None, e)
+    e = save_loop('Loop linux no restart', lz, {'restart': False})
+    check('  the same suite saves with Baseline mode on and no restarts', e[0] is None and loop_of('Loop linux no restart')['restart'] is False, e)
     for what, loop in (('a string "true"', {'restart': 'true'}), ('the number 1', {'restart': 1}), ('the word yes', {'restart': 'yes'}), ('null', {'restart': None})):
         e = save_loop('Loop n1 %s' % what, lz, loop)
         check('N1: restart given as %s counts as false' % what, e[0] is None and loop_of('Loop n1 %s' % what)['restart'] is False and loop_of('Loop n1 %s' % what)['iterations'] == 3, (e, loop_of('Loop n1 %s' % what)))
@@ -1073,15 +1078,15 @@ def baseline(l1, l2):
         refused.append(e[0] is not None and 'Nothing was saved' in e[0])
     check('every out-of-range or malformed setting refuses the whole save with a sentence, and no suite is made (%d tried)' % len(bad), all(refused) and len(suites()) == before, (refused, len(suites()), before))
     e = save_loop('Loop edges', lz, {'iterations': 20, 'cooldown_min': 0})
-    e2 = save_loop('Loop edges two', lz, {'restart': True, 'iterations': 1, 'settle_min': 30, 'cooldown_min': 10})
+    e2 = save_loop('Loop edges two', lw, {'restart': True, 'iterations': 1, 'settle_min': 30, 'cooldown_min': 10})
     check('the limits themselves are allowed (1 and 20 runs, cooldown 0 and 10, settle 30)', e[0] is None and e2[0] is None and loop_of('Loop edges')['iterations'] == 20 and loop_of('Loop edges two') == {'v': 1, 'iterations': 1, 'restart': True, 'settle_min': 30, 'cooldown_min': 10}, (e, e2))
     # L6: restarts need level 1
-    e = save_loop('Loop l2 restart', lz, {'restart': True}, user='csl2')
+    e = save_loop('Loop l2 restart', lw, {'restart': True}, user='csl2')
     check('L6: a level 2 user can not switch restarts on, and nothing is saved', e[0] is not None and 'account administrator' in e[0] and suite_row('Loop l2 restart') is None, e)
     e = save_loop('Loop l2 plain', lz, {'iterations': 4}, user='csl2')
     check('  but can save Baseline mode without restarts', e[0] is None and loop_of('Loop l2 plain')['iterations'] == 4, e)
     sid = int(suite_row('Loop restart')['SuiteID'])
-    e = save_loop('Loop restart', lz, {'iterations': 9, 'restart': True}, user='csl2', suite_id=sid)
+    e = save_loop('Loop restart', lw, {'iterations': 9, 'restart': True}, user='csl2', suite_id=sid)
     e2 = save_loop('Loop restart', lz, None, user='csl2', suite_id=sid)
     e3 = save_loop('Loop restart renamed', lz, False, user='csl2', suite_id=sid)
     check('  a level 2 user can not change a suite that has restarts either, nor switch them off', e[0] is not None and e2[0] is not None and e3[0] is not None and loop_of('Loop restart')['iterations'] == 8 and int(suite_row('Loop restart')['Revision']) == 1, (e, e2, e3))
@@ -1146,6 +1151,10 @@ def seed_loop(account, no, system, suite_title, state='ended', reason=None, labe
         status = 'practice' if i == 0 else 'counted'
         execsql("INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, RunID, UploadID, Status, BootID, BootOn, Fresh, EnvJSON, StartedOn, EndedOn) VALUES ('%s', '%s', '%s', %d, 'r%d', %s, '%s', 'boot%d', %d, 1, '%s', %d, %d)" % (
             account, system, key, i, i, str(900000 + no * 10 + i) if results else 'NULL', status, i, now - ago + 60 * i, json.dumps({'os_build': '26200.1234', 'power_source': 'ac', 'power_mode': 'balanced'}), now - ago + 60 * i, now - ago + 60 * i + 30))
+    if results:
+        # the stored results the iterations point at (the page links to the result by its PPRID, and "all results are in" needs one that opens)
+        for i in range(0, counted + 1):
+            execsql("INSERT OR IGNORE INTO phoromatic_results (AccountID, UploadID, Title, UploadTime, SystemID, PPRID) VALUES ('%s', %d, 'seed', '2026-01-01 00:00:00', 'seedsys', 'LPR%s%d%d')" % (account, 900000 + no * 10 + i, account, no, i))
     for j in range(failed):
         execsql("INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, Status, Reason, Fresh) VALUES ('%s', '%s', '%s', %d, 'failed', 'test_failed', 0)" % (account, system, key, counted + 1 + j))
     return key
@@ -1154,6 +1163,7 @@ def seed_loop(account, no, system, suite_title, state='ended', reason=None, labe
 def loop_pages(l1, l2, viewer, lb):
     print('-- the builder\'s Baseline mode box, the loop list and the loop page (B10 1.4)')
     lz = [('benchy/lz4', '1.0.0', {})]
+    lw = [('benchy/winbench', '1.0.0', {'test': 'nT'})]
     n0 = len(suites())
     # the box
     html = l1.get('/?build_suite')[2]
@@ -1179,11 +1189,13 @@ def loop_pages(l1, l2, viewer, lb):
           and re.search(r'name="loop_iterations" id="lp-iter" value="99"', h) and re.search(r'id="lp-on" checked="checked"', h), refusal(h))
     h = save_post(l1, 'LP box text', lz, extra={'loop_on': '1', 'loop_iterations': 'many'})
     check('  text instead of a number is refused too', suite_row('LP box text') is None and 'Nothing was saved' in (refusal(h) or ''), refusal(h))
-    h = save_post(l1, 'LP box restart', lz, extra={'loop_on': '1', 'loop_restart': '1', 'loop_settle_min': '15'})
+    h = save_post(l1, 'LP box restart', lw, extra={'loop_on': '1', 'loop_restart': '1', 'loop_settle_min': '15'})
     check('an account administrator saves restarts: 8 runs by default, the 15 minute wait kept', saved(h) and loop_of('LP box restart') == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 15, 'cooldown_min': 1}, (refusal(h), loop_of('LP box restart')))
     page = l1.get('/?build_suite/native/%d' % int(suite_row('LP box restart')['SuiteID']))[2]
     check('  its box is ticked with restarts, the settle wait and 8 runs', 'id="lp-restart" checked="checked"' in page and 'name="loop_settle_min" id="lp-settle" value="15"' in page and 'name="loop_iterations" id="lp-iter" value="8"' in page)
-    h = save_post(l2, 'LP box l2 restart', lz, extra={'loop_on': '1', 'loop_restart': '1'})
+    h = save_post(l1, 'LP box restart linux', lz, extra={'loop_on': '1', 'loop_restart': '1'})
+    check('the builder refuses restarts on a Linux-only suite, says why, and saves nothing', suite_row('LP box restart linux') is None and 'only on Windows' in (refusal(h) or ''), refusal(h))
+    h = save_post(l2, 'LP box l2 restart', lw, extra={'loop_on': '1', 'loop_restart': '1'})
     check('a level 2 user posting restarts is refused (L6) and nothing is saved', suite_row('LP box l2 restart') is None and 'account administrator' in (refusal(h) or ''), refusal(h))
     h = save_post(l2, 'LP box l2 plain', lz, extra={'loop_on': '1', 'loop_iterations': '4'})
     check('  but can save Baseline mode without restarts', saved(h) and loop_of('LP box l2 plain')['iterations'] == 4, refusal(h))
@@ -1230,6 +1242,15 @@ def loop_pages(l1, l2, viewer, lb):
     check('  with everything in, it says "All results are in" and that it is safe to install or restore', 'All results are in.' in one and 'Safe to install or restore.' in one)
     check('  each iteration is listed (Practice, 1 to 3) with its result, and the label is in no link', 'Practice' in one and 'Not counted' in one and one.count('Counts') == 3 and not any(LOOP_BAD in x or 'Everyday' in x for x in hrefs(one)), flat(one)[-1200:])
     check('  the setup is recorded beside it: the engine, the build, the power', '0.19.0' in one and '26200.1234' in one and 'Plugged in' in one)
+    # an iteration whose UploadID is set but whose result row is gone cannot be opened, so the loop is not "all in" (it agrees with the "Waiting for the result" the page shows for it)
+    execsql("DELETE FROM phoromatic_results WHERE AccountID = '%s' AND UploadID = %d" % (A, 900000 + 1 * 10 + 2))
+    gone = l1.get('/?loops/1')[2]
+    check('a result that cannot be opened is waited for: no "All results are in", and the row says so', 'All results are in' not in gone and 'Safe to install or restore' not in gone and 'Still waiting for 1 result.' in gone and gone.count('Waiting for the result') == 1, flat(gone)[-900:])
+    execsql("INSERT OR IGNORE INTO phoromatic_results (AccountID, UploadID, Title, UploadTime, SystemID, PPRID) VALUES ('%s', %d, 'seed', '2026-01-01 00:00:00', 'seedsys', 'LPR%s12')" % (A, 900000 + 1 * 10 + 2, A))
+    execsql("UPDATE phoromatic_loops SET Reason = 'cancelled' WHERE AccountID = '%s' AND LoopNo = 5" % A)
+    canceled = l1.get('/?loops/5')[2]
+    execsql("UPDATE phoromatic_loops SET Reason = 'two_failed' WHERE AccountID = '%s' AND LoopNo = 5" % A)
+    check('a canceled loop says so once, in US spelling', canceled.count('Canceled.') == 1 and 'Cancelled' not in canceled, flat(canceled)[-600:])
     four = l1.get('/?loops/4')[2]
     check('a loop that has ended but still waits for results does not say "All results are in"', 'All results are in' not in four and 'Still waiting for 3 results.' in four and 'Waiting for the result' in four, flat(four)[-900:])
     two = l1.get('/?loops/2')[2]

@@ -87,6 +87,7 @@ class phoromatic_admin_data implements pts_webui_interface
 								$stmt->bindValue(':account_id', $row['AccountID']);
 								$stmt->bindValue(':upload_id', $row['UploadID']);
 								$result = $stmt->execute();
+								phoromatic_local_results::forget_upload($row['AccountID'], $row['UploadID']);
 							}
 
 							$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_results WHERE PPRID = :pprid');

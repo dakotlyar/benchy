@@ -74,3 +74,15 @@ class AdminDataDeletes(unittest.TestCase):
             with self.subTest(kind):
                 self.root.post(path, {'token_submit': tok})
                 self.assertFalse(row_exists(table, where))
+
+    def test_deleting_a_result_here_marks_the_baseline_iteration_that_held_it(self):
+        key = 'qcloop%d' % self.tid
+        sql_exec("INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, UploadID, Status, Fresh) VALUES ('%s', 'x', '%s', 1, %d, 'counted', 1)" % (AID, key, self.tid))
+        try:
+            tok = re.search(r'name="token_submit" value="([0-9a-f]+)"', self.root.get(DATA)[2]).group(1)
+            self.root.post('/?admin_data/delete/result/' + self.ppr, {'token_submit': tok})
+            self.assertFalse(row_exists('phoromatic_results', "PPRID='%s'" % self.ppr))
+            rows = sql("SELECT Status, UploadID FROM phoromatic_loop_iterations WHERE LoopKey='%s'" % key)
+            self.assertEqual([(r['Status'], r['UploadID']) for r in rows], [('result_deleted', None)], 'the iteration no longer counts a result that is gone')
+        finally:
+            sql_exec("DELETE FROM phoromatic_loop_iterations WHERE LoopKey='%s'" % key)
