@@ -57,3 +57,8 @@ bundle($ring, 'wd5', 'public', 5, array(entry_of('public', 'benchy/wd', '1.0.0',
 bundle($ring, 'priv2', 'private', 2, array(
 	entry_of('private', 'benchy/adm', '1.1.0', 'Admin Bench', array(), array('elevated_run' => array('reason' => 'x'))),
 	entry_of('private', 'benchy/inst', '1.0.0', 'Installer Bench', array(), array('machine_install' => array('product' => 'Acme Suite')))), array(revoked_entry('benchy/adm', '1.0.0', 'private-only reason'), revoked_entry('benchy/pubonly', '1.0.0', 'private emergency reason')));
+// 0.22.0: engine holds for unpinned rows. eng6 (public 6) is wd5's contents and its withdrawals, and adds benchy/neweng 1.0.0 (needs engine 0.9.0, its only version) and benchy/mixed
+// 1.0.0 (any engine) and 2.0.0 (needs engine 0.9.0); the engine section of sched_e44.py imports it last
+bundle($ring, 'eng6', 'public', 6, array($pin[0], $pin[1], $pin[3], entry_of('public', 'benchy/wd', '1.0.0', 'Wd Bench'), entry_of('public', 'benchy/wd', '1.1.0', 'Wd Bench'), entry_of('public', 'benchy/wdx', '2.0.0', 'Wdx Bench'), entry_of('public', 'benchy/pubonly', '1.0.0', 'Pubonly Bench'),
+	entry_of('public', 'benchy/neweng', '1.0.0', 'Neweng Bench', array('min_engine' => '0.9.0')), entry_of('public', 'benchy/mixed', '1.0.0', 'Mixed Bench'), entry_of('public', 'benchy/mixed', '2.0.0', 'Mixed Bench', array('min_engine' => '0.9.0'))),
+	array(revoked_entry('benchy/pin', '1.2.0', $why3), revoked_entry('benchy/wd', '1.1.1', 'bad build'), revoked_entry('benchy/wd', '1.1.2', 'bad build'), revoked_entry('benchy/wdx', '1.0.0', 'old series is unsafe')));

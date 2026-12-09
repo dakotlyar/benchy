@@ -199,6 +199,7 @@ def pins(fleet, l1):
     if b['job']:
         end(new, b['job'])
     drop_schedule(s6)
+    hello(new)
 
     # the picker and the form
     cat = [pin_entry('1.1.0')]
@@ -1066,6 +1067,65 @@ def withdrawn_view(fleet, l1, l2, viewer):
     drop_schedule(sa1)
     execsql("DELETE FROM phoromatic_schedules WHERE AccountID='SCHDB4'; DELETE FROM phoromatic_schedules_native_tests WHERE AccountID='SCHDB4'")
 
+def engine_holds(fleet, l1):
+    """0.22.0: an unpinned catalog row is held when no served, non-withdrawn version runs on the system's engine; rule 3's wording"""
+    new = fleet['new']
+    out = tn.cli('server-catalog-import', '/bundles/eng6.zip')
+    check('bundle eng6 imported', 'Imported the' in out, out)
+    time.sleep(1.2)
+    hello(new)
+    only = 'benchy/neweng needs engine 0.9.0 or later, and this system runs 0.7.0. Update it to engine 0.9.0 or later.'
+    s1 = new_schedule('eng only new', [new], [('benchy/neweng', None)])
+    b = poll(new)
+    check('unpinned, its only version needs 0.9.0: held on 0.7.0 with the update text, no job row', b['job'] is None and b['hold'] == only and not jobs_of(s1, new), b)
+    drop_schedule(s1)
+    s2 = new_schedule('eng mixed', [new], [('benchy/mixed', None)])
+    b = poll(new)
+    check('unpinned, an older version runs on 0.7.0: not held', b['job'] is not None and 'version' not in b['job']['tests'][0], b)
+    if b['job']:
+        end(new, b['job'])
+    drop_schedule(s2)
+    s3 = new_schedule('eng unknown', [new], [('benchy/neweng', None)])
+    execsql("UPDATE phoromatic_systems SET ClientVersion=NULL WHERE AccountID='%s' AND SystemID='%s'" % (A, new['sid']))
+    b = poll(new)
+    check('unpinned, engine version unknown: not held', b['job'] is not None, b)
+    if b['job']:
+        end(new, b['job'])
+    hello(new)
+    drop_schedule(s3)
+    s4 = new_schedule('eng pinned with older', [new], [('benchy/mixed', '2.0.0')])
+    b = poll(new)
+    check('pinned, an older version exists: rule 3 offers an older version', b['job'] is None and b['hold'] == 'benchy/mixed 2.0.0 needs engine 0.9.0 or later, and this system runs 0.7.0. Update it, or pick an older version.', b)
+    drop_schedule(s4)
+    s5 = new_schedule('eng pinned alone', [new], [('benchy/neweng', '1.0.0')])
+    b = poll(new)
+    check('pinned, no older version: rule 3 says only to update', b['job'] is None and b['hold'] == 'benchy/neweng 1.0.0 needs engine 0.9.0 or later, and this system runs 0.7.0. Update it.', b)
+    drop_schedule(s5)
+    s8 = new_schedule('eng reported and held by the catalog', [new], [('benchy/neweng', None)])
+    hello(new, tests=[pin_entry(), cat_entry('benchy/neweng', '0.5.0', 'Neweng Bench')])
+    b = poll(new)
+    check('the catalog needs 0.9.0 but this system reports the test itself: not held', b['job'] is not None, b)
+    if b['job']:
+        end(new, b['job'])
+    drop_schedule(s8)
+    hello(new, tests=[pin_entry(), cat_entry('benchy/reported', '1.0.0', 'Reported Bench')])
+    s6 = new_schedule('eng reported only', [new], [('benchy/reported', None)])
+    b = poll(new)
+    check('a test only systems report (not in the catalog): not held', b['job'] is not None, b)
+    if b['job']:
+        end(new, b['job'])
+    drop_schedule(s6)
+    hello(new)
+    execsql("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) VALUES ('%s', 90, 'eng suite', NULL, 1, 'now', 'qc')" % A)
+    execsql("INSERT INTO phoromatic_native_suite_members (AccountID, SuiteID, Position, Ref, Version, OptionsJSON) VALUES ('%s', 90, 0, 'benchy/neweng', NULL, '{}')" % A)
+    s7 = new_schedule('eng via suite', [new], [])
+    execsql("INSERT INTO phoromatic_schedules_native_tests (AccountID, ScheduleID, Position, Ref, OptionsJSON, Description, AddedOn, AddedBy, Kind) VALUES ('%s', %d, 0, 'native:90', '{}', 'd', 'now', 'qc', 'suite')" % (A, s7))
+    b = poll(new)
+    check('a suite member that no served version lets this engine run: held, named with its suite', b['job'] is None and b['hold'] == 'benchy/neweng (in suite eng suite) needs engine 0.9.0 or later, and this system runs 0.7.0. Update it to engine 0.9.0 or later.', b)
+    drop_schedule(s7)
+    execsql("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=90; DELETE FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=90" % (A, A))
+
+
 def main():
     setup()
     l1 = tn.Browser().login('schedadmin')
@@ -1083,7 +1143,7 @@ def main():
     }
     # the systems page and the picker read these as native systems
     execsql("UPDATE phoromatic_systems SET EnginePolicy='native' WHERE AccountID='%s'" % A)
-    for name, fn in (('pins', lambda: pins(fleet, l1)), ('labels', lambda: labels(fleet, l1)), ('admin', lambda: admin_rules(fleet, l1)), ('level', lambda: level_rules(fleet, l1, l2, viewer)), ('review', lambda: review_fixes(fleet, l1, l2)), ('escape', lambda: title_escaping(fleet, l1, l2)), ('page', lambda: page_checks(l1, l2, viewer)), ('withdrawn', lambda: withdrawn_view(fleet, l1, l2, viewer))):
+    for name, fn in (('pins', lambda: pins(fleet, l1)), ('labels', lambda: labels(fleet, l1)), ('admin', lambda: admin_rules(fleet, l1)), ('level', lambda: level_rules(fleet, l1, l2, viewer)), ('review', lambda: review_fixes(fleet, l1, l2)), ('escape', lambda: title_escaping(fleet, l1, l2)), ('page', lambda: page_checks(l1, l2, viewer)), ('withdrawn', lambda: withdrawn_view(fleet, l1, l2, viewer)), ('engine', lambda: engine_holds(fleet, l1))):
         if len(sys.argv) < 2 or sys.argv[1] in ('all', name):
             print('-- ' + name)
             fn()

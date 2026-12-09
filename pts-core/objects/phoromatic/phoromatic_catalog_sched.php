@@ -133,6 +133,25 @@ class phoromatic_catalog_sched
 		$why = phoromatic_catalog::revoked_reason($ref . '@' . $version, $account_id, $tiers);
 		return $why === null ? null : self::clean($why);
 	}
+	// What the served catalogs say about running a test on an engine: array('runnable' => whether a served, non-withdrawn version has a MinEngine this engine meets, 'lowest' => the lowest such MinEngine among
+	// the served, non-withdrawn versions, or null when there is none (the catalog doesn't hold the test, or every version is withdrawn)). An engine skips versions that need a newer engine, so an unpinned test runs at the newest it can
+	public static function engine_fit($account_id, $ref, $engine)
+	{
+		$out = array('runnable' => false, 'lowest' => null);
+		foreach(phoromatic_catalog::entries_of_id(phoromatic_catalog::tiers_for_account($account_id), $ref) as $r)
+		{
+			if(!self::valid_version($r['Version']) || self::withdrawn($account_id, $ref, $r['Version']) !== null || ($c = self::compare($r['MinEngine'], $engine)) === null)
+			{
+				continue;
+			}
+			$out['runnable'] = $out['runnable'] || $c <= 0;
+			if($out['lowest'] === null || self::compare($r['MinEngine'], $out['lowest']) < 0)
+			{
+				$out['lowest'] = $r['MinEngine'];
+			}
+		}
+		return $out;
+	}
 	// The version the "Switch to" button offers for a pinned id@version that was withdrawn: the newest version the account's catalogs still hold that isn't withdrawn, only when it is in the
 	// same major series as the pin (a jump across majors is the person's to make); null otherwise. $newest is that newest version, or null when there is none (the text still names it).
 	public static function switch_target($account_id, $ref, $version, &$newest = null)
@@ -434,7 +453,28 @@ class phoromatic_catalog_sched
 			$engine = self::engine_version($sys);
 			if($e !== null && $engine !== null && self::compare($e['MinEngine'], $engine) > 0)
 			{
-				return self::held(3, $who . ' needs engine ' . self::clean($e['MinEngine'], 40) . ' or later, and this system runs ' . $engine . '. Update it, or pick an older version.');
+				$older = self::engine_fit($account_id, $r['Ref'], $engine)['runnable'];
+				return self::held(3, $who . ' needs engine ' . self::clean($e['MinEngine'], 40) . ' or later, and this system runs ' . $engine . '. ' . ($older ? 'Update it, or pick an older version.' : 'Update it.'));
+			}
+		}
+		// 3b. an unpinned catalog test the engine runs at its newest version it can: held only when no served version is one this system's engine can run (the engine would fail the job not_found, and the server would issue it again).
+		// A test the catalog doesn't hold (only systems report it) is not held, nor is a system whose engine version is unknown
+		if(($engine = self::engine_version($sys)) !== null)
+		{
+			// a test the system itself reports is one its engine can load, whatever the catalog's versions need
+			$has = self::reported($account_id, $sys['SystemID'], array_column($rows, 'Ref'));
+			foreach($rows as $r)
+			{
+				if($r['Version'] !== null || isset($has[$r['Ref']]))
+				{
+					continue;
+				}
+				$fit = self::engine_fit($account_id, $r['Ref'], $engine);
+				if($fit['lowest'] !== null && !$fit['runnable'])
+				{
+					$who = self::clean($r['Ref']) . ($r['Suite'] !== null ? ' (in suite ' . self::clean($r['Suite']['title'], 60) . ')' : '');
+					return self::held('3b', $who . ' needs engine ' . self::clean($fit['lowest'], 40) . ' or later, and this system runs ' . $engine . '. Update it to engine ' . self::clean($fit['lowest'], 40) . ' or later.');
+				}
 			}
 		}
 		// 5. a member whose platforms leave out this system's OS (an unknown OS passes): a pinned catalog test by the platforms of that version, an unpinned one by its newest version's, a built-in by its reporters'
