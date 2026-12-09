@@ -2142,3 +2142,13 @@ p.bx-bad { font-weight: 600; }
 .bx-card textarea { max-width: 100%; box-sizing: border-box; }
 /* Selects outside a bx-field (inline in a sentence, as on the bench swap form) never run past their card on a phone */
 .bx-page select { max-width: 100%; }
+
+/* Baseline mode: the builder's box, the loop list and the loop page */
+.lp-box{margin:0 0 14px;padding:12px 14px;border:1px solid var(--ph-border);border-radius:var(--ph-radius);background:var(--ph-sunk)}
+#bs .lp-box .bx-check{font-weight:600;font-size:14px}
+#bs .lp-box .bx-msg{margin:12px 0 0;padding:10px 12px;font-size:13px}.lp-in{margin:10px 0 0 22px}.lp-in[hidden],.lp-box [hidden]{display:none}.lp-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0}
+.lp-row label{flex:1 1 90px;font-size:13px;font-weight:600}.lp-row input{width:70px!important;text-align:right}.lp-row span{width:56px;font-size:13px;color:var(--ph-text-muted)}
+.lp-restart{margin-top:12px}
+.lp-dots{display:inline-flex;gap:3px;vertical-align:middle}.lp-dots i{width:10px;height:10px;border-radius:3px;background:var(--ph-sunk);border:1px solid var(--ph-btn-edge)}.lp-dots .g{background:var(--ph-good);border-color:var(--ph-good)}.lp-dots .b{background:var(--ph-bad);border-color:var(--ph-bad)}
+.lp-nowrap{white-space:nowrap}
+@media (max-width:47.5em){.lp-cards,.lp-cards tbody,.lp-cards tr,.lp-cards td{display:block}.lp-cards thead{display:none}.lp-cards tr{padding:10px 16px;border-top:1px solid var(--ph-rule)}.lp-cards td{padding:3px 0;border:0}.lp-cards td:empty{display:none}.lp-cards td[data-l]::before{content:attr(data-l) ": ";color:var(--ph-text-muted);font-size:13px}.lp-cards{min-width:0}}

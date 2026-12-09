@@ -11,6 +11,7 @@ pub3 (zstd 1.0.0 no longer listed), pub4 (redis 1.0.0 withdrawn).
   box        the schedule's own box offering the catalog before any agent has reported (CS4, E31)
   tenancy    account B can't load, edit, delete or schedule account A's suite (E21)
   baseline   B10: the suite's Baseline mode settings: the limits, restart only as a true (N1), the level-1 rule and the audit (L6), a settings-only change and the confirmation, GET /api/v2/suites' `loop`
+  looppages  B10: the builder's Baseline mode box (shown, prefilled, saved, refused, kept by Update, restarts for level 1 only) and the loop list and loop page (two accounts, escaping, no label in an address)
   desk       GET /api/v2/suites: the token's account only, the fields, the cap, each member's `confirmed` and ids that are never reused (account suites)
 
 Nothing here touches the machine's own Benchy: the server is a throw-away container.
@@ -56,7 +57,7 @@ def items(data, src=None):
     return {t['ref']: t for t in data['native'] if src is None or t['src'] == src}
 
 
-def save_post(br, title, members, desc='', suite_id=None, page='/?build_suite', token=True, confirm=None):
+def save_post(br, title, members, desc='', suite_id=None, page='/?build_suite', token=True, confirm=None, extra=None):
     """members: [(ref, version or None, {option: value})]; returns the page that answers"""
     data = {'native_suite_save': '1', 'ns_title': title, 'ns_description': desc}
     if token:
@@ -65,6 +66,7 @@ def save_post(br, title, members, desc='', suite_id=None, page='/?build_suite', 
         data['ns_id'] = str(suite_id)
     if confirm is not None:
         data['ns_confirm'] = str(confirm)
+    data.update(extra or {})   # the Baseline mode fields (loop_on, loop_iterations, ...)
     for i, (ref, ver, opts) in enumerate(members):
         data['m[%d][ref]' % i] = ref
         data['m[%d][version]' % i] = ver or ''
@@ -1123,6 +1125,136 @@ def baseline(l1, l2):
     check('(cleanup: the suites made here are gone)', len(suites()) == n0, (len(suites()), n0))
 
 
+# ---- the loop pages (B10 1.4, server pages half)
+
+LOOP_BAD = '<script>alert("lp1")</script>'
+
+
+def hrefs(html):
+    return re.findall(r'href="([^"]*)"', html)
+
+
+def seed_loop(account, no, system, suite_title, state='ended', reason=None, label=None, side=None, planned=3, counted=3, ago=7200, heard_ago=60, results=True, failed=0, kind='restart'):
+    """A loop row with its iterations written straight into the tables (the data layer's own reporting is checked in test_b10_loops.py)"""
+    now = int(__import__('time').time())
+    key = 'LP%s-%d' % (account, no)
+    q = lambda v: 'NULL' if v is None else "'%s'" % str(v).replace("'", "''")
+    execsql("INSERT INTO phoromatic_loops (AccountID, SystemID, LoopKey, LoopNo, SuiteID, SuiteTitle, TestsHash, Kind, Planned, State, Reason, Side, Label, Engine, StartedOn, LastHeardOn, DeadlineOn, EndedOn) VALUES "
+            "('%s', '%s', '%s', %d, 1, %s, '%s', '%s', %d, '%s', %s, %s, %s, '0.19.0', %d, %d, %d, %s)" % (account, system, key, no, q(suite_title), 'a' * 64, kind, planned, state, q(reason), q(side), q(label), now - ago, now - heard_ago, now + 80000,
+                                                                                                         now - heard_ago if state == 'ended' else 'NULL'))
+    for i in range(0, counted + 1):
+        status = 'practice' if i == 0 else 'counted'
+        execsql("INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, RunID, UploadID, Status, BootID, BootOn, Fresh, EnvJSON, StartedOn, EndedOn) VALUES ('%s', '%s', '%s', %d, 'r%d', %s, '%s', 'boot%d', %d, 1, '%s', %d, %d)" % (
+            account, system, key, i, i, str(900000 + no * 10 + i) if results else 'NULL', status, i, now - ago + 60 * i, json.dumps({'os_build': '26200.1234', 'power_source': 'ac', 'power_mode': 'balanced'}), now - ago + 60 * i, now - ago + 60 * i + 30))
+    for j in range(failed):
+        execsql("INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, Status, Reason, Fresh) VALUES ('%s', '%s', '%s', %d, 'failed', 'test_failed', 0)" % (account, system, key, counted + 1 + j))
+    return key
+
+
+def loop_pages(l1, l2, viewer, lb):
+    print('-- the builder\'s Baseline mode box, the loop list and the loop page (B10 1.4)')
+    lz = [('benchy/lz4', '1.0.0', {})]
+    n0 = len(suites())
+    # the box
+    html = l1.get('/?build_suite')[2]
+    check('the builder has the Baseline mode box, unticked, with its fields and the restarts tick for an account administrator', 'name="loop_on"' in html and 'name="loop_on" value="1" id="lp-on" checked' not in html and 'name="loop_iterations"' in html and 'name="loop_cooldown_min"' in html
+          and 'name="loop_restart"' in html and 'name="loop_settle_min"' in html and 'Restart before each iteration' in html)
+    check('  the box says what the limits are: two failed runs stop it, 24 hours, and that a schedule runs the suite once for now', 'Stops after two failed iterations in a row, or after 24 hours.' in html and 'a schedule runs this suite once' in html and '1 to 20' in html)
+    html2 = l2.get('/?build_suite')[2]
+    check('a level 2 user sees the box without the restarts tick', 'name="loop_on"' in html2 and 'name="loop_restart"' not in html2 and 'name="loop_settle_min"' not in html2)
+    check('a viewer gets no builder at all, so no box', 'name="loop_on"' not in viewer.get('/?build_suite')[2])
+    # saving
+    h = save_post(l1, 'LP box plain', lz, extra={'loop_on': '1', 'loop_iterations': '5', 'loop_cooldown_min': '2'})
+    r = suite_row('LP box plain')
+    check('saving with Baseline mode ticked stores the settings (5 runs, 2 minute cooldown, no restarts)', saved(h) and r is not None and json.loads(r['LoopJSON']) == {'v': 1, 'iterations': 5, 'restart': False, 'settle_min': 10, 'cooldown_min': 2}, (refusal(h), r))
+    sid = int(r['SuiteID'])
+    page = l1.get('/?build_suite/native/%d' % sid)[2]
+    check('  opened again, the box is ticked and shows what was saved', re.search(r'id="lp-on" checked="checked"', page) and re.search(r'name="loop_iterations" id="lp-iter" value="5"', page) and re.search(r'name="loop_cooldown_min" id="lp-cool" value="2"', page)
+          and 'name="loop_restart" value="1" id="lp-restart" checked' not in page, re.findall(r'<input[^>]*lp-[^>]*>', page))
+    h = save_post(l1, 'LP box off', lz)
+    check('saving with the box unticked stores nothing, and the suite works as before', saved(h) and suite_row('LP box off')['LoopJSON'] is None)
+    h = save_post(l1, 'LP box refused', lz, extra={'loop_on': '1', 'loop_iterations': '99'})
+    page = h
+    check('a number out of range is refused with the sentence, nothing is saved and the builder keeps the draft and what was typed', suite_row('LP box refused') is None and 'Nothing was saved' in (refusal(h) or '') and '1 to 20' in (refusal(h) or '')
+          and re.search(r'name="loop_iterations" id="lp-iter" value="99"', h) and re.search(r'id="lp-on" checked="checked"', h), refusal(h))
+    h = save_post(l1, 'LP box text', lz, extra={'loop_on': '1', 'loop_iterations': 'many'})
+    check('  text instead of a number is refused too', suite_row('LP box text') is None and 'Nothing was saved' in (refusal(h) or ''), refusal(h))
+    h = save_post(l1, 'LP box restart', lz, extra={'loop_on': '1', 'loop_restart': '1', 'loop_settle_min': '15'})
+    check('an account administrator saves restarts: 8 runs by default, the 15 minute wait kept', saved(h) and loop_of('LP box restart') == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 15, 'cooldown_min': 1}, (refusal(h), loop_of('LP box restart')))
+    page = l1.get('/?build_suite/native/%d' % int(suite_row('LP box restart')['SuiteID']))[2]
+    check('  its box is ticked with restarts, the settle wait and 8 runs', 'id="lp-restart" checked="checked"' in page and 'name="loop_settle_min" id="lp-settle" value="15"' in page and 'name="loop_iterations" id="lp-iter" value="8"' in page)
+    h = save_post(l2, 'LP box l2 restart', lz, extra={'loop_on': '1', 'loop_restart': '1'})
+    check('a level 2 user posting restarts is refused (L6) and nothing is saved', suite_row('LP box l2 restart') is None and 'account administrator' in (refusal(h) or ''), refusal(h))
+    h = save_post(l2, 'LP box l2 plain', lz, extra={'loop_on': '1', 'loop_iterations': '4'})
+    check('  but can save Baseline mode without restarts', saved(h) and loop_of('LP box l2 plain')['iterations'] == 4, refusal(h))
+    page = l2.get('/?build_suite/native/%d' % int(suite_row('LP box restart')['SuiteID']))[2]
+    check('  and on a suite that restarts, sees the tick checked but locked, with the reason', 'id="lp-restart" checked="checked" disabled="disabled"' in page and 'Only an account administrator can change this.' in page)
+    # Update keeps the settings
+    before = suite_row('LP box plain')
+    h = post_form(l1, '/?build_suite/native/%d' % sid, {'native_suite_update': '1', 'ns_id': str(sid)})
+    after = suite_row('LP box plain')
+    check('Update on a suite keeps its Baseline mode settings (it posts none)', before['LoopJSON'] == after['LoopJSON'] and after['LoopJSON'] is not None, (before['LoopJSON'], after['LoopJSON']))
+    # the final check carries the box through
+    h = save_post(l1, 'LP box admin', [('benchy/passm', '1.0.0', {})], extra={'loop_on': '1', 'loop_iterations': '6'})
+    m = re.search(r'name="ns_confirm" value="(\d+)"', h)
+    check('an administrator suite goes to the final check, which posts the Baseline mode fields again', final_page(h) and m and 'name="loop_on" value="1"' in h and 'name="loop_iterations" value="6"' in h, flat(h)[:200])
+    if m:
+        h = save_post(l1, 'LP box admin', [('benchy/passm', '1.0.0', {})], confirm=m.group(1), extra={'loop_on': '1', 'loop_iterations': '6'})
+        check('  and confirmed it saves with the settings', saved(h) and loop_of('LP box admin')['iterations'] == 6, refusal(h))
+    # the pages
+    sysa = sql("SELECT SystemID FROM phoromatic_systems WHERE AccountID='%s' ORDER BY SystemID LIMIT 1" % A)[0]['SystemID']
+    sysb = (sql("SELECT SystemID FROM phoromatic_systems WHERE AccountID='%s' ORDER BY SystemID LIMIT 1" % B) or [{'SystemID': 'NOSYSB'}])[0]['SystemID']
+    old_title = sql("SELECT Title FROM phoromatic_systems WHERE AccountID='%s' AND SystemID='%s'" % (A, sysa))[0]['Title']
+    execsql("UPDATE phoromatic_systems SET Title='<i>sys</i> lp1' WHERE AccountID='%s' AND SystemID='%s'" % (A, sysa))
+    check('with no loops the list says so, and says how to make one', 'No loops yet.' in l1.get('/?loops')[2] and 'Baseline mode' in l1.get('/?loops')[2])
+    seed_loop(A, 1, sysa, '<b>Everyday</b> apps', label=LOOP_BAD, side='with')
+    seed_loop(A, 2, sysa, 'Quick apps', state='running', counted=1, planned=3, results=False, label=None, side=None, ago=1000)
+    seed_loop(A, 3, sysa, 'Quiet apps', state='running', counted=1, planned=3, results=True, ago=20000, heard_ago=7200)
+    seed_loop(A, 4, sysa, 'Pending apps', state='ended', counted=2, planned=3, results=False, ago=5000, heard_ago=100)
+    seed_loop(A, 5, sysa, 'Failing apps', state='ended', reason='two_failed', counted=1, failed=2, planned=3, side='without')
+    seed_loop(B, 1, sysb, 'BLOOPSUITE', label='BLOOPLABEL', side='with')
+    seed_loop(B, 77, sysb, 'BLOOPSEVEN', label='BLOOPLABEL7')
+    page = l1.get('/?loops')[2]
+    for needle in ('Fatal error', 'Warning</b>', 'Notice</b>', 'Deprecated</b>', 'Uncaught', 'Array to string'):
+        assert needle not in page, needle
+    check('the list shows the account\'s loops, newest first', all(('Loop %d' % n) in page for n in (1, 2, 3, 4, 5)) and page.index('Loop 5') < page.index('Loop 4') < page.index('Loop 1'), flat(page)[-600:])
+    check('  and no loop of the other account (none of its titles, labels or numbers)', 'BLOOP' not in page and 'Loop 77' not in page)
+    check('  the other account sees its own and none of this account\'s', 'BLOOPSUITE' in lb.get('/?loops')[2] and 'Everyday' not in lb.get('/?loops')[2] and 'Loop 77' in lb.get('/?loops')[2])
+    check('  Label, suite title and system title are escaped on the list', LOOP_BAD not in page and '&lt;script&gt;alert(&quot;lp1&quot;)&lt;/script&gt;' in page and '<b>Everyday</b>' not in page and '&lt;b&gt;Everyday&lt;/b&gt; apps' in page and '<i>sys</i>' not in page and '&lt;i&gt;sys&lt;/i&gt; lp1' in page)
+    check('  the label is in no address: the links are the loop numbers only', all(re.match(r'^(\?loops/\d+|\?loops/page/\d+|\?loops)$', x) for x in hrefs(page) if 'loops' in x) and not any('script' in x or 'Everyday' in x or 'lp1' in x for x in hrefs(page)), [x for x in hrefs(page) if 'loops' in x])
+    check('  the states read as words: Running, No word, Waiting for results, Stopped: 2 failures, Done; and the software as With / Without / Not set', all(w in page for w in ('Running', 'No word', 'Waiting for results', 'Stopped: 2 failures', 'Done', '<strong>With</strong>', '<strong>Without</strong>', 'Not set')), flat(page)[-1500:])
+    check('  "1 of 3" counts only what counted', '1 of 3' in page and '3 of 3' in page and '2 of 3' in page)
+    check('Loops is a tab of Results, and is current on the page', re.search(r'<a[^>]*href="\?loops"[^>]*>\s*Loops', page) is not None)
+    one = l1.get('/?loops/1')[2]
+    check('a loop\'s page names the suite and the system, escaped, and the software with its label escaped', 'Loop 1' in one and '&lt;b&gt;Everyday&lt;/b&gt; apps' in one and '&lt;i&gt;sys&lt;/i&gt; lp1' in one and '&lt;script&gt;alert(&quot;lp1&quot;)&lt;/script&gt;' in one and LOOP_BAD not in one and '<b>Everyday</b>' not in one and '<i>sys</i>' not in one)
+    check('  with everything in, it says "All results are in" and that it is safe to install or restore', 'All results are in.' in one and 'Safe to install or restore.' in one)
+    check('  each iteration is listed (Practice, 1 to 3) with its result, and the label is in no link', 'Practice' in one and 'Not counted' in one and one.count('Counts') == 3 and not any(LOOP_BAD in x or 'Everyday' in x for x in hrefs(one)), flat(one)[-1200:])
+    check('  the setup is recorded beside it: the engine, the build, the power', '0.19.0' in one and '26200.1234' in one and 'Plugged in' in one)
+    four = l1.get('/?loops/4')[2]
+    check('a loop that has ended but still waits for results does not say "All results are in"', 'All results are in' not in four and 'Still waiting for 3 results' in four and 'Waiting for the result' in four, flat(four)[-900:])
+    two = l1.get('/?loops/2')[2]
+    check('a running loop shows the planned iterations that have not started', 'Not started' in two and 'Running' in two and 'All results are in' not in two)
+    three = l1.get('/?loops/3')[2]
+    check('a loop with no word for 30 minutes says "No word since" with the last iteration received', 'No word since' in three and 'last result received was iteration 1' in three and 'All results are in' not in three, flat(three)[:1500])
+    five = l1.get('/?loops/5')[2]
+    check('a stopped loop says why, and its failed runs are listed', 'Stopped: 2 failures' in five and 'Failed' in five and 'A test failed.' in five and 'Two runs in a row failed' in five)
+    for no in ('77', '0', '9999', 'x', '1%27', '1/../2', '../1'):
+        check('?loops/%s on this account: no such loop (77 is the other account\'s)' % no, 'No such loop' in l1.get('/?loops/%s' % no)[2] and 'BLOOP' not in l1.get('/?loops/%s' % no)[2])
+    check('the other account\'s loop number 1 is its own, not this account\'s', 'BLOOPSUITE' in lb.get('/?loops/1')[2] and 'Everyday' not in lb.get('/?loops/1')[2] and 'BLOOPSEVEN' in lb.get('/?loops/77')[2])
+    check('a viewer can read the pages', 'Loop 1' in viewer.get('/?loops')[2] and 'Loop 1' in viewer.get('/?loops/1')[2])
+    check('logged out, the list shows nothing of the account', 'Loop 1' not in tn.Browser().get('/?loops')[2] and 'Everyday' not in tn.Browser().get('/?loops/1')[2])
+    check('the results feed, the activity page and the result list carry no loop label', all(LOOP_BAD not in l1.get(p)[2] and 'lp1' not in l1.get(p)[2] for p in ('/?results', '/?account_activity', '/?tracker')))
+    # cleanup
+    for acct in (A, B):
+        execsql("DELETE FROM phoromatic_loop_iterations WHERE AccountID='%s'" % acct)
+        execsql("DELETE FROM phoromatic_loops WHERE AccountID='%s'" % acct)
+    execsql("UPDATE phoromatic_systems SET Title='%s' WHERE AccountID='%s' AND SystemID='%s'" % (old_title.replace("'", "''"), A, sysa))
+    for t in [r['Title'] for r in suites() if r['Title'].startswith('LP box')]:
+        execsql("DELETE FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=%d" % (A, int(suite_row(t)['SuiteID'])))
+        execsql("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='%s'" % (A, t))
+    check('(cleanup: the suites and loops made here are gone)', len(suites()) == n0, (len(suites()), n0))
+
+
 def main():
     setup()
     schema()
@@ -1148,6 +1280,7 @@ def main():
     es_s2(l1, l2)
     desk(l1, lb)
     baseline(l1, l2)
+    loop_pages(l1, l2, viewer, lb)
     print('FAILURES %d' % fails)
 
 

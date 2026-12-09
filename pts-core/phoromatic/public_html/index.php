@@ -64,7 +64,7 @@ if(!isset($_SESSION['UserName']) || !isset($_SESSION['AccountID']) || trim($_SES
 	// NOT LOGGED IN
 	$PAGE_REQUEST = 'welcome';
 }
-else if(is_file('../pages/phoromatic_' . $PAGE_REQUEST . '.php'))
+else if(is_file('../pages/phoromatic_' . ($PAGE_REQUEST === 'loops' ? 'loops_page' : $PAGE_REQUEST) . '.php'))
 {
 	$PAGE_REQUEST = $PAGE_REQUEST;
 }
@@ -92,7 +92,8 @@ if(isset($_SESSION['AccountID']) && $_SESSION['AccountID'])
 }
 
 define('PAGE_REQUEST', $PAGE_REQUEST);
-$page_class = 'phoromatic_' . PAGE_REQUEST;
+// the page "loops" is the class phoromatic_loops_page: phoromatic_loops is the data class of the same name
+$page_class = 'phoromatic_' . (PAGE_REQUEST === 'loops' ? 'loops_page' : PAGE_REQUEST);
 
 pts_webui::websocket_setup_defines();
 $page_class = pts_webui::load_web_interface($page_class, $PATH, '../pages/');

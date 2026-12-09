@@ -140,6 +140,55 @@ class phoromatic_build_suite implements pts_webui_interface
 		}
 		return $items;
 	}
+	// The Baseline mode fields as they were posted (strings, for the final check to post again and for the builder to show again after a refusal)
+	protected static function loop_post()
+	{
+		$out = array();
+		foreach(array('loop_on', 'loop_iterations', 'loop_restart', 'loop_settle_min', 'loop_cooldown_min') as $k)
+		{
+			if(isset($_POST[$k]) && is_string($_POST[$k]) && strlen($_POST[$k]) <= 8)
+			{
+				$out[$k] = $_POST[$k];
+			}
+		}
+		return $out;
+	}
+	// What the Baseline mode box shows: array(on, iterations, restart, settle, cooldown) as text, from the posted form after a refusal or Back, else from the suite being edited, else the defaults
+	protected static function loop_form($posted, $suite)
+	{
+		if($posted !== null)
+		{
+			return array('on' => isset($posted['loop_on']) && $posted['loop_on'] === '1', 'iterations' => isset($posted['loop_iterations']) ? $posted['loop_iterations'] : '', 'restart' => isset($posted['loop_restart']) && $posted['loop_restart'] === '1',
+				'settle' => isset($posted['loop_settle_min']) ? $posted['loop_settle_min'] : '10', 'cooldown' => isset($posted['loop_cooldown_min']) ? $posted['loop_cooldown_min'] : '1');
+		}
+		$l = $suite === null ? null : phoromatic_native_suites::loop_of($suite);
+		return $l === null ? array('on' => false, 'iterations' => '', 'restart' => false, 'settle' => '10', 'cooldown' => '1') :
+			array('on' => true, 'iterations' => (string)$l['iterations'], 'restart' => (bool)$l['restart'], 'settle' => (string)$l['settle_min'], 'cooldown' => (string)$l['cooldown_min']);
+	}
+	// The Baseline mode box (design section 2): off by default, so a suite left alone works as before. Offered only where the server has the tables. The restarts tick is for account administrators (level 1) only.
+	protected static function loop_box($f)
+	{
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$admin = phoromatic_catalog_sched::level_one();
+		$restart = $f['restart'];
+		$iterations = $f['iterations'] !== '' ? $f['iterations'] : ($restart ? '8' : '3');
+		$o = '<div class="lp-box" id="lp-box"><label class="bx-check"><input type="checkbox" name="loop_on" value="1" id="lp-on"' . ($f['on'] ? ' checked="checked"' : '') . ' /> Baseline mode</label>' .
+			'<p class="bx-help">Run the suite several times in a row to get numbers you can compare.</p><div class="lp-in" id="lp-in"' . ($f['on'] ? '' : ' hidden="hidden"') . '>' .
+			'<div class="lp-row"><label for="lp-iter">Iterations</label><input type="text" inputmode="numeric" name="loop_iterations" id="lp-iter" value="' . $h($iterations) . '" size="3" maxlength="3" data-auto="' . ($f['iterations'] === '' ? '1' : '0') . '" /><span>1 to 20</span></div>' .
+			'<div class="lp-row"><label for="lp-cool">Cooldown between tests</label><input type="text" inputmode="numeric" name="loop_cooldown_min" id="lp-cool" value="' . $h($f['cooldown']) . '" size="3" maxlength="3" /><span>minutes</span></div>';
+		if($admin || $restart)
+		{
+			$o .= '<div class="lp-restart"><label class="bx-check"><input type="checkbox" name="loop_restart" value="1" id="lp-restart"' . ($restart ? ' checked="checked"' : '') . ($admin ? '' : ' disabled="disabled"') . ' /> Restart before each iteration</label>' .
+				($admin ? '' : '<p class="bx-help">Only an account administrator can change this.</p>') . '</div>' .
+				'<div class="lp-in" id="lp-restarts"' . ($restart ? '' : ' hidden="hidden"') . '><div class="lp-row"><label for="lp-settle">Wait after a restart</label><input type="text" inputmode="numeric" name="loop_settle_min" id="lp-settle" value="' . $h($f['settle']) . '" size="3" maxlength="3" /><span>minutes</span></div>' .
+				'<p class="bx-help">Windows is busy right after it starts, so the tests wait. 5 to 30 minutes. The wait starts again after an update of Benchy or a wake from sleep.</p>' .
+				phoromatic_ui::message('warn', '<strong>This suite restarts PCs.</strong> It needs Windows, and someone has to start the loop at the PC or allow restarts there. If a PC asks for a password, the loop waits until someone signs in.', '', null, false) . '</div>';
+		}
+		$o .= '<p class="bx-help" id="lp-by-hand"' . ($restart ? ' hidden="hidden"' : '') . '>Without restarts the runs go one after another. To compare, restart the PC by hand before each loop and run it the same way each time.</p>' .
+			'<p class="bx-help">Stops after two failed iterations in a row, or after 24 hours.</p>' .
+			'<p class="bx-help">Until loops can be started from a schedule, a schedule runs this suite once, like any other suite.</p></div></div>';
+		return $o;
+	}
 	protected static function native_save($account_id)
 	{
 		// array(message html or null, error text or null, draft or null, final check or null)
@@ -161,15 +210,21 @@ class phoromatic_build_suite implements pts_webui_interface
 		{
 			return array(null, null, $draft, null);
 		}
+		// the Baseline mode box: a refusal (a number out of range) keeps the draft and says why; null is "off"
+		list($loop_error, $loop) = phoromatic_loops::settings_from_form($_POST);
+		if($loop_error !== null)
+		{
+			return array(null, $loop_error . ' Nothing was saved.', $draft, null);
+		}
 		$new_id = null;
 		// the revision the person confirmed on the final check; the model refuses an administrator suite without it, and says so when that is all that was missing
 		$confirm = isset($_POST['ns_confirm']) && is_string($_POST['ns_confirm']) && ctype_digit($_POST['ns_confirm']) && strlen($_POST['ns_confirm']) <= 9 ? (int)$_POST['ns_confirm'] : null;
 		$needs = false;
-		$e = phoromatic_native_suites::save($account_id, $suite_id, $title, $description, $members, phoromatic_native_admin::actor_of(), $new_id, $confirm, $needs);
+		$e = phoromatic_native_suites::save($account_id, $suite_id, $title, $description, $members, phoromatic_native_admin::actor_of(), $new_id, $confirm, $needs, $loop);
 		if($e !== null)
 		{
 			$final = $needs ? phoromatic_native_suites::final_check($account_id, $suite_id, $title, $description, $members) : null;
-			return array(null, $final === null ? $e : null, $draft, $final === null ? null : array('kind' => 'save', 'check' => $final, 'members' => $members, 'id' => $suite_id, 'description' => $description));
+			return array(null, $final === null ? $e : null, $draft, $final === null ? null : array('kind' => 'save', 'check' => $final, 'members' => $members, 'id' => $suite_id, 'description' => $description, 'loop_post' => self::loop_post()));
 		}
 		return array('Saved &ldquo;' . htmlspecialchars(trim($title), ENT_QUOTES) . '&rdquo; with ' . count($members) . ' test' . (count($members) == 1 ? '' : 's') . '. Add it to a schedule from the schedule\'s Native Tests box.', null, null, null);
 	}
@@ -412,7 +467,9 @@ class phoromatic_build_suite implements pts_webui_interface
 		{
 			$main .= phoromatic_ui::message('ok', $native_message, '', null, true);
 		}
-		$main .= self::markup($suite, $native_ready);
+		// the Baseline mode box: what was posted when the builder comes back with a draft, else the suite being edited; none where the server has no loop tables
+		$loop_box = $native_ready && phoromatic_loops::ready() ? self::loop_box(self::loop_form($draft !== null && isset($_POST['native_suite_save']) ? self::loop_post() : null, $native_suite)) : '';
+		$main .= self::markup($suite, $native_ready, $loop_box);
 		$main .= '<script type="application/json" id="bs-data">' . self::json($data) . '</script>';
 		$main .= '<script type="text/javascript">' . self::script() . '</script>';
 		echo phoromatic_webui_bare($main);
@@ -476,6 +533,10 @@ class phoromatic_build_suite implements pts_webui_interface
 		{
 			$html .= '<input type="hidden" name="native_suite_save" value="1" />' . ($final['id'] !== null ? '<input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' : '') .
 				'<input type="hidden" name="ns_title" value="' . $h($check['title']) . '" /><input type="hidden" name="ns_description" value="' . $h($final['description']) . '" />';
+			foreach(isset($final['loop_post']) && is_array($final['loop_post']) ? $final['loop_post'] : array() as $k => $v)
+			{
+				$html .= '<input type="hidden" name="' . $h($k) . '" value="' . $h($v) . '" />';
+			}
 			foreach(array_values($final['members']) as $i => $m)
 			{
 				$html .= '<input type="hidden" name="m[' . $i . '][ref]" value="' . $h($m['ref']) . '" /><input type="hidden" name="m[' . $i . '][version]" value="' . $h($m['version'] === null ? '' : $m['version']) . '" />';
@@ -494,7 +555,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		$html .= '</form><script type="text/javascript">(function(){var c=document.getElementById("fc-confirm"),b=document.getElementById("fc-save");if(!c||!b){return;}function s(){b.disabled=!c.checked;}c.addEventListener("change",s);s();})();</script></section>';
 		return $html;
 	}
-	protected static function markup($suite, $native_ready)
+	protected static function markup($suite, $native_ready, $loop_box = '')
 	{
 		$h = function($t) { return htmlspecialchars((string)$t, ENT_QUOTES); };
 		$pts_script = '';
@@ -514,7 +575,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		// the native half: a form of its own, filled by the script when it is sent
 		$html .= '<div id="bs-pane-native"><form action="' . $h($_SERVER['REQUEST_URI']) . '" method="post" id="bs-native-form">' . write_token_in_form() . '<input type="hidden" name="native_suite_save" value="1" /><div id="bs-native-fields"></div>' .
 			'<fieldset class="bx-fieldset bs-fieldset"><legend>Suite details</legend><div class="bx-field"><label class="bx-label" for="bs-title">Title</label><input type="text" id="bs-title" maxlength="100" /></div><div class="bx-field"><label class="bx-label" for="bs-desc">Description <span class="bx-req">(optional)</span></label><textarea id="bs-desc" rows="2" maxlength="500"></textarea></div></fieldset>' .
-			'<fieldset class="bx-fieldset bs-tests"><legend>Tests in this suite</legend><p class="bs-runs-on" id="bs-runs-on"></p><div id="bs-callouts"></div><div class="bs-members" id="bs-members"></div><div class="bs-suite-empty" id="bs-suite-empty" hidden="hidden">No tests yet. Use <strong>Add</strong> beside a test to put it here.</div></fieldset>' .
+			'<fieldset class="bx-fieldset bs-tests"><legend>Tests in this suite</legend><p class="bs-runs-on" id="bs-runs-on"></p><div id="bs-callouts"></div><div class="bs-members" id="bs-members"></div><div class="bs-suite-empty" id="bs-suite-empty" hidden="hidden">No tests yet. Use <strong>Add</strong> beside a test to put it here.</div></fieldset>' . $loop_box .
 			'<div id="bs-save-msg"></div><div class="bs-save-row"><span class="bs-why" id="bs-why"></span><input type="submit" class="bs-btn bs-big" id="bs-save" value="Save suite" /></div></form><div id="bs-updates"></div></div>';
 		// the Phoronix half: today's form and fields, unchanged
 		$html .= '<div id="bs-pane-pts"><form action="' . $h($_SERVER['REQUEST_URI']) . '" name="build_suite" id="build_suite" method="post">' . write_token_in_form() . '
@@ -955,6 +1016,21 @@ class phoromatic_build_suite implements pts_webui_interface
       Object.keys(m.opts).forEach(function (k) { hid("m[" + i + "][opt][" + k + "]", m.opts[k]); });
     });
   });
+  var lpOn = $("lp-on");
+  if (lpOn) {
+    var lpRestart = $("lp-restart"), lpIter = $("lp-iter");
+    // ticking a box changes the number of iterations only if the person has not typed one
+    lpIter.addEventListener("input", function () { lpIter.dataset.auto = "0"; });
+    function lpShow() {
+      $("lp-in").hidden = !lpOn.checked;
+      var r = !!lpRestart && lpRestart.checked;
+      if ($("lp-restarts")) $("lp-restarts").hidden = !r;
+      $("lp-by-hand").hidden = r;
+      if (lpIter.dataset.auto === "1") lpIter.value = r ? "8" : "3";
+    }
+    lpOn.addEventListener("change", lpShow);
+    if (lpRestart) lpRestart.addEventListener("change", lpShow);
+  }
   var pd = $("test_details");
   if (window.MutationObserver) new MutationObserver(function () { renderKind(); renderChips(); renderResults(); renderPts(); }).observe(pd, { childList: true, subtree: true });
   $("bs-pane-pts").addEventListener("submit", function (e) {
