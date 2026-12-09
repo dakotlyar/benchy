@@ -114,6 +114,8 @@ class TestPin(unittest.TestCase):
         self.assertEqual(sorted(request['required']), ['kind', 'phase', 'planned', 'suite', 'v'])
         self.assertEqual(request['properties']['kind']['enum'], ['restart', 'session'])
         self.assertEqual(request['properties']['phase']['enum'], ['checking', 'settling', 'running', 'cooling', 'sending', 'countdown', 'restarting', 'paused', 'ended'])
+        self.assertIn('outcome_reason', request['properties'])
+        self.assertIn('outcome_reason', pin())
         self.assertEqual(defs['loop_report_response']['required'], ['cancel'])
         suite = defs['suites_response']['properties']['suites']['items']
         self.assertNotIn('loop', suite['required'])

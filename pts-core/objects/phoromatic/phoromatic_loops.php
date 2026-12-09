@@ -432,6 +432,8 @@ class phoromatic_loops
 		}
 		$phase = $b['phase'];
 		$reason = isset($b['reason']) && $b['reason'] !== null ? self::reason_code($b['reason']) : null;
+		// an iteration's own reason: only from outcome_reason, never from the phase reason; absent leaves what is stored
+		$outcome_reason = isset($b['outcome_reason']) && $b['outcome_reason'] !== null ? self::reason_code($b['outcome_reason']) : null;
 		$suite = isset($b['suite']) && is_array($b['suite']) ? $b['suite'] : null;
 		$label = isset($b['label']) ? self::clean_label($b['label']) : null;
 		$db = phoromatic_server::$db;
@@ -467,7 +469,7 @@ class phoromatic_loops
 			$ok = $ok && self::heard($account_id, $system_id, $key, $now);
 			if($ok && isset($b['iteration']) && $b['iteration'] !== null)
 			{
-				$ok = self::note_iteration($account_id, $system_id, $key, (int)$b['iteration'], isset($b['outcome']) ? $b['outcome'] : null, $reason, isset($b['run']) ? $b['run'] : null, (int)$loop['Planned'], $now);
+				$ok = self::note_iteration($account_id, $system_id, $key, (int)$b['iteration'], isset($b['outcome']) ? $b['outcome'] : null, $outcome_reason, isset($b['run']) ? $b['run'] : null, (int)$loop['Planned'], $now);
 			}
 			$cancel = $loop['CancelOn'] !== null;
 		}
@@ -488,7 +490,7 @@ class phoromatic_loops
 		$have = self::rows('SELECT UploadID FROM phoromatic_loop_iterations WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k AND Iteration = :i', array(':a' => $account_id, ':y' => $system_id, ':k' => $key, ':i' => $iteration));
 		if(!empty($have))
 		{
-			return $have[0]['UploadID'] !== null || self::run('UPDATE phoromatic_loop_iterations SET Status = :s, Reason = :r WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k AND Iteration = :i AND UploadID IS NULL',
+			return $have[0]['UploadID'] !== null || self::run('UPDATE phoromatic_loop_iterations SET Status = :s, Reason = COALESCE(:r, Reason) WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k AND Iteration = :i AND UploadID IS NULL',
 				array(':s' => $outcome, ':r' => $reason, ':a' => $account_id, ':y' => $system_id, ':k' => $key, ':i' => $iteration));
 		}
 		return self::run('INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, RunID, Status, Reason, Fresh) VALUES (:a, :y, :k, :i, :run, :s, :r, 0)',

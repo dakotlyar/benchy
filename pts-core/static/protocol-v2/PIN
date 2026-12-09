@@ -23,7 +23,7 @@ local-prop (named catalogs, NC3): v2.schema.json $defs.hello_response.properties
 local-prop: v2.schema.json $defs.hello_response.properties.catalog.properties.tiers.items.properties.title
 local-def (account suites, the server release after 0.19.1; not from the engine repository, which will carry it with engine 0.17.0): v2.schema.json $defs.suites_response, examples/suites_response.json, the GET /api/v2/suites row of README.md, and the capability word account_suites_v1 named in the description of $defs.engine.properties.capabilities. tests/protocol-v2/test_pin.py checks them.
 local-def: v2.schema.json $defs.suites_response
-local-def (Baseline mode, B10; not from the engine repository, which will carry it with engine 0.19.0): v2.schema.json $defs.loop_report_request and $defs.loop_report_response, examples/loop_report_request.json and examples/loop_report_response.json and the POST /api/v2/loops/{id} row of README.md. tests/protocol-v2/test_pin.py checks them.
+local-def (Baseline mode, B10; not from the engine repository, which will carry it with engine 0.19.0): v2.schema.json $defs.loop_report_request and $defs.loop_report_response, examples/loop_report_request.json (with `outcome_reason`, an iteration's own reason beside `outcome`; `reason` is the loop's phase reason only) and examples/loop_report_response.json and the POST /api/v2/loops/{id} row of README.md. tests/protocol-v2/test_pin.py checks them.
 local-def: v2.schema.json $defs.loop_report_request
 local-def: v2.schema.json $defs.loop_report_response
 local-prop (Baseline mode, B10): v2.schema.json $defs.suites_response.properties.suites.items.properties.loop, the suite's Baseline mode settings. tests/protocol-v2/test_pin.py checks it.

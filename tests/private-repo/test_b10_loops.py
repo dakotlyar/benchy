@@ -287,6 +287,28 @@ class TestPhaseReport(Base):
         row = [l for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key][0]
         self.assertEqual((row['Kind'], row['SuiteID']), ('session', 7))
 
+    def test_an_iterations_reason_comes_from_outcome_reason_and_never_from_the_phase_reason(self):
+        key = loop_id()
+        left = lambda: [(r['Status'], r['Reason']) for r in its_of(AID, self.a1_id, key) if r['Iteration'] == 1]
+        self.assertEqual(report(self.a1, key, phase='cooling', reason='cooldown', iteration=1, outcome='left_out', outcome_reason='wake_during_test')[0], 200)
+        self.assertEqual(left(), [('left_out', 'wake_during_test')])
+        # later phase reports repeat the iteration with the phase's own reason: the iteration's stays
+        for phase, reason in (('cooling', 'cooldown'), ('settling', 'settle_wake'), ('running', None)):
+            self.assertEqual(report(self.a1, key, phase=phase, reason=reason, iteration=1, outcome='left_out', outcome_reason='wake_during_test')[0], 200)
+            self.assertEqual(left(), [('left_out', 'wake_during_test')], phase)
+        # an engine that sends no outcome_reason does not blank it, and the phase reason is not taken in its place
+        self.assertEqual(report(self.a1, key, phase='settling', reason='settle_wake', iteration=1, outcome='left_out')[0], 200)
+        self.assertEqual(left(), [('left_out', 'wake_during_test')])
+        self.assertEqual(report(self.a1, key, phase='settling', reason='settle_wake', iteration=1, outcome='left_out', outcome_reason=None)[0], 200)
+        self.assertEqual(left(), [('left_out', 'wake_during_test')])
+        self.assertEqual([l['Reason'] for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key], ['settle_wake'], 'the phase reason is the loop row\'s')
+        # a first report with no outcome_reason stores no reason; a word the server does not know is kept as other
+        self.assertEqual(report(self.a1, key, iteration=2, outcome='counted', reason='cooldown')[0], 200)
+        self.assertEqual([(r['Status'], r['Reason']) for r in its_of(AID, self.a1_id, key) if r['Iteration'] == 2], [('counted', None)])
+        self.assertEqual(report(self.a1, key, iteration=3, outcome='failed', outcome_reason='a_word_from_a_newer_engine')[0], 200)
+        self.assertEqual([(r['Status'], r['Reason']) for r in its_of(AID, self.a1_id, key) if r['Iteration'] == 3], [('failed', 'other')])
+        self.assertEqual(report(self.a1, key, iteration=3, outcome='failed', outcome_reason='two failed')[0], 400, 'a bad code is refused by the schema')
+
     def test_a_deleted_result_that_did_not_count_keeps_its_status(self):
         key = loop_id()
         report(self.a1, key, iteration=1, outcome='failed', reason='test_failed')

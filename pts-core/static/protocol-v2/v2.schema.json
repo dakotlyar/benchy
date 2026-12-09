@@ -1566,6 +1566,18 @@
           ],
           "description": "With `iteration`: how that iteration ended."
         },
+        "outcome_reason": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z_]{1,40}$"
+            }
+          ],
+          "description": "With `iteration` and `outcome`: why that iteration ended as it did (a code from the same fixed list as `reason`, for example `wake_during_test` for a run left out). Absent or null leaves the reason the server already holds for the iteration unchanged. `reason` is the loop's phase reason and is never an iteration's."
+        },
         "run": {
           "oneOf": [
             {
