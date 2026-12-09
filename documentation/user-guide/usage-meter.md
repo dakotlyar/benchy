@@ -37,7 +37,7 @@ You can stop a run at any time with `benchy-engine --json cancel RUNID`, using t
 
 ### The PC stays awake
 
-While `benchy/quiet-window` waits, and while the PhotoCraft and Office tests run, the PC does not go to sleep, turn the screen off or start the screen saver. This is how engine 0.18.0 and later run them. The hold ends with the test, however the test ends: when it finishes, when you cancel it, even if the engine is killed or the PC restarts.
+While `benchy/quiet-window` waits, and while the PhotoCraft and Office tests run, the PC does not go to sleep or turn the screen off by itself. This is how engine 0.18.0 and later run them. The hold ends with the test, however the test ends: when it finishes, when you cancel it, even if the engine is killed or the PC restarts.
 
 ## Measure during a test
 
