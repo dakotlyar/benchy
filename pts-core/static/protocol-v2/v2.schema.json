@@ -1287,6 +1287,50 @@
                     }
                   }
                 }
+              },
+              "loop": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "v",
+                      "iterations",
+                      "restart",
+                      "settle_min",
+                      "cooldown_min"
+                    ],
+                    "properties": {
+                      "v": {
+                        "enum": [
+                          1
+                        ]
+                      },
+                      "iterations": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "1 to 20."
+                      },
+                      "restart": {
+                        "type": "boolean",
+                        "description": "Only a JSON true restarts the PC (a reader counts anything else as false)."
+                      },
+                      "settle_min": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "description": "5 to 30 minutes; always 10 when `restart` is false."
+                      },
+                      "cooldown_min": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "0 to 10 minutes."
+                      }
+                    }
+                  }
+                ],
+                "description": "Local change (Baseline mode, B10): the suite's Baseline mode settings, or null when it has none. Always sent by a server that knows Baseline mode; a reader ignores it when it doesn't. The engine checks the ranges again and drops the whole object when one is out of range."
               }
             }
           }
@@ -1442,6 +1486,197 @@
           "description": "A choice key (what --defaults picks), or null"
         }
       }
+    },
+    "loop_report_request": {
+      "type": "object",
+      "required": [
+        "v",
+        "kind",
+        "planned",
+        "phase",
+        "suite"
+      ],
+      "properties": {
+        "v": {
+          "enum": [
+            1
+          ]
+        },
+        "kind": {
+          "enum": [
+            "restart",
+            "session"
+          ]
+        },
+        "planned": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The counted iterations the loop plans, 1 to 20."
+        },
+        "phase": {
+          "enum": [
+            "checking",
+            "settling",
+            "running",
+            "cooling",
+            "sending",
+            "countdown",
+            "restarting",
+            "paused",
+            "ended"
+          ],
+          "description": "The loop's phase now."
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z_]{1,40}$"
+            }
+          ],
+          "description": "A code from the fixed list (the engine's loop reasons); a word this server doesn't know is kept as `other`. The server writes the sentence."
+        },
+        "iteration": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        "outcome": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "counted",
+                "practice",
+                "failed",
+                "left_out"
+              ]
+            }
+          ],
+          "description": "With `iteration`: how that iteration ended."
+        },
+        "run": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$"
+            }
+          ],
+          "description": "With `iteration`: the run id of the saved result."
+        },
+        "started": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "maxLength": 40
+            }
+          ]
+        },
+        "deadline": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "maxLength": 40
+            }
+          ],
+          "description": "RFC 3339. The server keeps it no later than 25 hours after the loop started."
+        },
+        "side": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "without",
+                "with"
+              ]
+            }
+          ]
+        },
+        "label": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "maxLength": 200
+            }
+          ]
+        },
+        "engine": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "maxLength": 40
+            }
+          ]
+        },
+        "suite": {
+          "type": "object",
+          "required": [
+            "id",
+            "revision",
+            "tests_sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tests_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      },
+      "description": "Local change (Baseline mode, B10). POST /api/v2/loops/{loop id}: the PC tells the server the loop's phase at each change and every 5 minutes. The loop id is the engine's (the same as `loop.id` in each result); the account and the system are the token's. It makes the loop's row when there is none, so a loop shows up within seconds of Start. The label is the person's own text and nowhere else in a report; reason codes come from a fixed list and the server owns the sentences."
+    },
+    "loop_report_response": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/reply"
+        }
+      ],
+      "required": [
+        "cancel"
+      ],
+      "properties": {
+        "cancel": {
+          "type": "boolean",
+          "description": "True when the loop has to stop. Nothing asks for that yet, so false."
+        }
+      },
+      "description": "Local change (Baseline mode, B10). The reply of POST /api/v2/loops/{id}."
     }
   }
 }

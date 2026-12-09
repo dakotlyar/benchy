@@ -68,6 +68,12 @@
  "phoromatic_groups": {
   "scope": "tenant"
  },
+ "phoromatic_loop_iterations": {
+  "scope": "tenant"
+ },
+ "phoromatic_loops": {
+  "scope": "tenant"
+ },
  "phoromatic_memberships": {
   "scope": "tenant"
  },

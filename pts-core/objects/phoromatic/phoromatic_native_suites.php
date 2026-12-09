@@ -43,6 +43,12 @@ class phoromatic_native_suites
 		return phoromatic_server::$db != null && phoromatic_server::read_database_version() >= self::SCHEMA_STEP;
 	}
 
+	// The Baseline mode settings of a suite row (from get() or all()): array(v, iterations, restart, settle_min, cooldown_min), or null when Baseline mode is off for it (or the stored value is not in range)
+	public static function loop_of($suite)
+	{
+		return is_array($suite) && isset($suite['LoopJSON']) ? phoromatic_loops::settings_of($suite['LoopJSON']) : null;
+	}
+
 	// ---- small helpers ----
 
 	protected static function rows($sql, $binds = array())
@@ -298,7 +304,7 @@ class phoromatic_native_suites
 		}
 		return self::rows('SELECT s.*, (SELECT COUNT(*) FROM phoromatic_native_suite_members m WHERE m.AccountID = s.AccountID AND m.SuiteID = s.SuiteID) AS MemberCount FROM phoromatic_native_suites s WHERE s.AccountID = :a ORDER BY s.Title COLLATE NOCASE', array(':a' => $account_id));
 	}
-	// What GET /api/v2/suites sends for the account: its suites by id, at most MAX_DESK of them, with the fields a desk needs and no names, dates or audit ids. Each member carries `confirmed`: true only when
+	// What GET /api/v2/suites sends for the account: its suites by id, at most MAX_DESK of them, with the fields a desk needs (`loop` is the Baseline mode settings, or null for a suite that has none) and no names, dates or audit ids. Each member carries `confirmed`: true only when
 	// the suite's confirmation is for its current revision and the confirmed snapshot holds an administrator entry with the member's own check_key() (ref, version, options). It is worked out from the stored
 	// suite, member and snapshot rows alone, never from the catalog, the offer or the systems' reports. The suites and members are read in one transaction, so a revision comes with its own members.
 	const MAX_DESK = 200;
@@ -339,7 +345,7 @@ class phoromatic_native_suites
 					$version = $m['Version'] === null || $m['Version'] === '' ? null : $m['Version'];
 					$members[] = array('ref' => $m['Ref'], 'version' => $version, 'options' => (object)$options, 'confirmed' => isset($held[self::check_key($m['Ref'], $m['Version'], $m['OptionsJSON'])]));
 				}
-				$out[] = array('id' => (int)$s['SuiteID'], 'revision' => (int)$s['Revision'], 'title' => (string)$s['Title'], 'description' => (string)$s['Description'], 'members' => $members);
+				$out[] = array('id' => (int)$s['SuiteID'], 'revision' => (int)$s['Revision'], 'title' => (string)$s['Title'], 'description' => (string)$s['Description'], 'members' => $members, 'loop' => self::loop_of($s));
 			}
 		}
 		finally
@@ -594,12 +600,31 @@ class phoromatic_native_suites
 	// $confirm is the revision of the suite the person confirmed on the final check (0 for a new suite), or null. A suite with a test that needs administrator rights is saved only at level 1, and
 	// with $confirm when an administrator test was added or moved to another version or the suite isn't confirmed at its current revision (6.6, section 4), whoever calls (the page, Update,
 	// Update all), so no path around the check. $needs is set when only the confirmation was missing (or out of date), so the caller can show the final check.
-	public static function save($account_id, $suite_id, $title, $description, $members, $actor, &$new_id = null, $confirm = null, &$needs = null)
+	public static function save($account_id, $suite_id, $title, $description, $members, $actor, &$new_id = null, $confirm = null, &$needs = null, $loop = false)
 	{
 		$needs = false;
 		if(!self::ready())
 		{
 			return 'This server has not been upgraded for native suites yet (start it once on this version); nothing was saved.';
+		}
+		// $loop is the Baseline mode settings (phoromatic_loops::settings_from_form gives them), null for Baseline mode off, or false (the default) for "not given: leave what the suite has"
+		// (Update and Update all never touch them)
+		$set_loop = $loop !== false;
+		if($set_loop && $loop !== null)
+		{
+			list($why, $loop) = phoromatic_loops::settings_check($loop);
+			if($why !== null)
+			{
+				return $why . ' Nothing was saved.';
+			}
+		}
+		if($set_loop && !phoromatic_loops::ready())
+		{
+			if($loop !== null)
+			{
+				return 'This server has not been upgraded for Baseline mode yet (start it once on this version); nothing was saved.';
+			}
+			$set_loop = false;
 		}
 		$offer = self::offer($account_id);
 		list($why, $rows, $platforms) = self::check($account_id, $suite_id, $title, $members, $offer);
@@ -626,11 +651,19 @@ class phoromatic_native_suites
 			}
 		}
 		// An unchanged resave changes nothing, so it is told so before the administrator gate asks anything of the person, unless the suite still needs its final check: then it goes to the gate
-		$unchanged = $before !== null && self::unchanged($before, $title, $description, $rows);
+		$loop_before = self::loop_of($before);
+		$loop_after = $set_loop ? $loop : $loop_before;
+		$unchanged = $before !== null && self::unchanged($before, $title, $description, $rows) && (!$set_loop || json_encode($loop_before) === json_encode($loop_after));
 		if($unchanged && !self::confirm_needed($account_id, $before, $rows))
 		{
 			@$db->exec('ROLLBACK');
 			return 'Nothing changed; the suite was not saved again.';
+		}
+		// A suite that restarts the PC is switched on, and changed afterwards, by an account administrator only (L6)
+		if((($loop_after !== null && $loop_after['restart']) || ($loop_before !== null && $loop_before['restart'])) && !phoromatic_catalog_sched::level_one())
+		{
+			@$db->exec('ROLLBACK');
+			return 'An account administrator has to save this suite, because it restarts the PC between runs. Nothing was saved.';
 		}
 		$state = 'none';
 		if(($why = self::admin_gate($account_id, $rows, $before, $confirm, $state)) !== null)
@@ -695,6 +728,14 @@ class phoromatic_native_suites
 			}
 			$ok = $ok && @$ins->execute() !== false;
 		}
+		if($ok && $set_loop)
+		{
+			$lj = $db->prepare('UPDATE phoromatic_native_suites SET LoopJSON = :j WHERE AccountID = :a AND SuiteID = :s');
+			$lj->bindValue(':j', phoromatic_loops::settings_json($loop));
+			$lj->bindValue(':a', $account_id);
+			$lj->bindValue(':s', (int)$suite_id);
+			$ok = @$lj->execute() !== false;
+		}
 		$after = array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $rows);
 		$audit = $before === null ?
 			array('native_suite_created', array('suite' => (int)$suite_id, 'title' => $title, 'revision' => 1, 'members' => $after)) :
@@ -709,7 +750,7 @@ class phoromatic_native_suites
 			$tests = array_values(array_unique(array_merge($from, $to)));
 			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
 		}
-		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array())));
+		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array()) + ($loop_before !== $loop_after || $loop_after !== null ? array('loop_before' => $loop_before, 'loop_after' => $loop_after) : array())));
 		if($ok && $state === 'confirm')
 		{
 			$ok = self::store_confirmation($account_id, (int)$suite_id, $revision, $title, $actor, $now, $offer, $rows);

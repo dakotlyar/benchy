@@ -22,7 +22,14 @@
           "options": {},
           "confirmed": false
         }
-      ]
+      ],
+      "loop": {
+        "v": 1,
+        "iterations": 8,
+        "restart": true,
+        "settle_min": 10,
+        "cooldown_min": 1
+      }
     }
   ]
 }

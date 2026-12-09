@@ -120,6 +120,7 @@ class phoromatic_local_results
 	// A result is deleted: the run keys that point at it go too (a run the server no longer holds can be uploaded again, and its upload id may be given to another result)
 	public static function forget_upload($account_id, $upload_id)
 	{
+		phoromatic_loops::result_deleted($account_id, $upload_id);   // (a Baseline mode iteration that held it says "result deleted")
 		if(self::ready())
 		{
 			$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_v2_local_results WHERE AccountID = :a AND UploadID = :u');

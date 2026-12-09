@@ -94,6 +94,7 @@ class phoromatic_api_v2
 		// cannot reach the agent ahead of the reply and turn a 500 into a 200 with junk in front of the JSON; reply() logs them and drops them.
 		$route = null;
 		$job_id = null;
+		$loop_key = null;
 		// /enroll is the path; /enrol is the spelling Benchy 0.9.4 shipped, kept so those agents keep working. Both reach the same code.
 		// A bad or used code is a 401, never a 404: an engine falls back to /enrol only on a 404.
 		if($path === '/api/v2/enroll' || $path === '/api/v2/enrol')
@@ -114,13 +115,20 @@ class phoromatic_api_v2
 			$route = 'job_' . $m[2];
 			$job_id = (int)$m[1];
 		}
+		// A Baseline mode loop's phase report (B10): the loop id is the engine's own, and it names a loop of the caller's own system only
+		$catalog_arg = null;
+		if($route === null && preg_match('#^/api/v2/loops/([0-9A-Za-z][0-9A-Za-z._-]{5,63})\z#', $path, $m) === 1)
+		{
+			$route = 'loop_report';
+			$job_id = null;
+			$loop_key = $m[1];
+		}
 		// "Who are you" (server discovery D1, design 3.3): GET, no token, answered before anything opens the database
 		if($route === null && $path === '/api/v2/server')
 		{
 			$route = 'server';
 		}
 		// The signed catalog (E4.4 C3, server design 4.2): the only other GET routes. The tier and the hash are checked after the caller is.
-		$catalog_arg = null;
 		if($route === null && preg_match('#^/api/v2/catalog/([^/]{1,64})/index\.signed\z#', $path, $m) === 1)
 		{
 			$route = 'catalog_index';
@@ -254,6 +262,8 @@ class phoromatic_api_v2
 				self::components_file($ctx, $catalog_arg, 'phoromatic_component_store_linux');
 			case 'local_result':
 				self::local_result($ctx);
+			case 'loop_report':
+				self::loop_report($ctx, $loop_key);
 		}
 		$job = self::job_for($ctx, $job_id);
 		self::$checking = true;
@@ -1480,6 +1490,11 @@ class phoromatic_api_v2
 				}
 			}
 		}
+		if($ok)
+		{
+			// a run with a Baseline mode loop object is filed under its loop in this same transaction (a repeat of this job's result answered above and never gets here)
+			$ok = phoromatic_loops::record_result($job['AccountID'], $job['SystemID'], $data['runs'][0], (int)$stored['upload_id'], $job['ScheduleID']);
+		}
 		if(!$ok || @$db->exec('COMMIT') === false)
 		{
 			if($stored['ok'])
@@ -1519,6 +1534,21 @@ class phoromatic_api_v2
 		self::reply(200, self::envelope(self::result_reply($job['AccountID'], (int)$stored['upload_id'])), array(), function() use ($job, $stored, $title) {
 			phoromatic_result_ingest::notify($job['AccountID'], $job['SystemID'], $stored['upload_id'], $title, false);
 		});
+	}
+	// ----- Baseline mode (B10)
+
+	// POST /api/v2/loops/<id>: the PC's phase report for one of its own loops (the loop id is the engine's; the account and system are the token's). Anything an approved system's token may do: it makes the loop's row and tells its
+	// phase, an iteration's outcome and a reason code from the fixed list; the server writes the sentences. The reply is {"cancel": false}.
+	protected static function loop_report($ctx, $key)
+	{
+		$body = self::json_body(phoromatic_loops::MAX_REPORT);
+		self::check_body($body, 'loop_report_request');
+		list($status, $reply) = phoromatic_loops::report($ctx['account'], $ctx['system']['SystemID'], $key, $body);
+		if($status !== 200)
+		{
+			self::fail($status, $reply['error']['code'], $reply['error']['message']);
+		}
+		self::reply(200, self::envelope($reply));
 	}
 	// ----- a result with no job (local result upload, LU-S1)
 
@@ -1647,6 +1677,11 @@ class phoromatic_api_v2
 			$key->bindValue(':u', (int)$stored['upload_id']);
 			$key->bindValue(':now', time());
 			$ok = @$key->execute() !== false;
+		}
+		if($ok)
+		{
+			// a run with a Baseline mode loop object is filed under its loop in this same transaction; the run key above makes a repeat change nothing
+			$ok = phoromatic_loops::record_result($account, $system, $run, (int)$stored['upload_id']);
 		}
 		if(!$ok || @$db->exec('COMMIT') === false)
 		{

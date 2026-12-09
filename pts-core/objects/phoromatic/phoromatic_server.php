@@ -1369,6 +1369,34 @@ class phoromatic_server
 			return $ok;
 		});
 	}
+	protected static function migrate_loops_schema($fresh_database)
+	{
+		// Schema 69 to 70 (B10, Baseline mode; phoromatic_loops::SCHEMA_STEP is the same number): the two tables of loops and their iterations, the suite's LoopJSON settings and the job's LoopKey and
+		// LoopIteration. Additive and repeatable: IF NOT EXISTS, and a column is added only when it is missing. A release that does not know it never reads them: a suite has no loop settings there and
+		// a result's loop object is dropped as an unknown field.
+		self::migrate_step(phoromatic_loops::SCHEMA_STEP, $fresh_database, function($backup) use ($fresh_database)
+		{
+			$ok = true;
+			foreach(phoromatic_loops::schema_sql() as $sql)
+			{
+				$ok = $ok && self::$db->exec($sql);
+			}
+			foreach(phoromatic_loops::added_columns() as $table => $columns)
+			{
+				$have = self::table_columns($table);
+				foreach($columns as $column => $definition)
+				{
+					if(!in_array($column, $have))
+					{
+						$ok = $ok && self::$db->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $column . ' ' . $definition);
+					}
+				}
+			}
+			$ok = $ok && ($fresh_database || phoromatic_server_audit::record(null, 'migration', 'migration', 'migration', array('subject_type' => 'schema', 'subject_id' => (string)phoromatic_loops::SCHEMA_STEP,
+				'detail' => array('from' => phoromatic_loops::SCHEMA_STEP - 1, 'to' => phoromatic_loops::SCHEMA_STEP, 'note' => 'Baseline mode: the loops and iterations tables, loop settings on a suite, loop key on a job', 'backup' => $backup))));
+			return $ok;
+		});
+	}
 	protected static function resweep_passwords()
 	{
 		// On a writable open at or past the drop: a legacy value that is still there (the users of the step's own sweep that raced a sign-in, root's settings after the
@@ -1935,6 +1963,13 @@ class phoromatic_server
 				{
 					self::$tenancy_ready = true;
 					self::migrate_sso_schema($start_version === 0);
+				}
+			case 69:
+				// Baseline mode loops (B10): see migrate_loops_schema(). Needs the server audit (schema 59), the native suites (65) and the steps before it.
+				if(self::read_database_version() >= 69)
+				{
+					self::$tenancy_ready = true;
+					self::migrate_loops_schema($start_version === 0);
 				}
 		}
 		if(!$read_only && self::read_database_version() >= 58 && !self::$db->querySingle('SELECT 1 FROM sqlite_master WHERE type = \'table\' AND name = \'phoromatic_v2_failures\''))

@@ -564,6 +564,10 @@
    "note": "Bearer token; account and system come from the token row (plan A4)",
    "who": "agent token"
   },
+  "/api/v2/loops/{id}": {
+   "note": "POST only. Bearer token of an approved system in an active account (no scope: the upload-only token may call it); the loop is looked up by the token's own account and system and made there if it isn't, so no other system's or account's loop can be named or changed (Baseline mode, B10)",
+   "who": "agent token"
+  },
   "/api/v2/results": {
    "note": "POST only. Bearer token of an approved system in an active account; one run a person ran at the machine, filed under that system and no other (local result upload, LU-S1). The account's own switch and an hourly cap apply",
    "who": "agent token"

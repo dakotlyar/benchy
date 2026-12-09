@@ -13,12 +13,14 @@
 #   tests/private-repo/run.sh json       only the JSON mode (benchy --json) checks in tests/json-events/
 #   tests/private-repo/run.sh lu3        only the LU-S3 checks (0.10.0): phoromatic.upload-result succeeds only with an upload id, goes only to the paired server (a decoy in the client's list is read from a request log), fails fast when the server is down, sends no system logs unless --system-logs, and the server answers the same ad-hoc upload with the first upload id (stand-in server containers plus the shared server; also part of all)
 #   tests/private-repo/run.sh lu1        only the LU-S1/LU-S2 checks (0.10.0) of test_lu1_local_results.py: POST /api/v2/results (the run id as the key, tenancy and system isolation, the checks in order, local_results_off, the hourly cap, size and shape, what a result page says about a local run and its tests) on the shared scratch server with a second account (also part of http/all)
+#   tests/private-repo/run.sh b10        only the Baseline mode server checks (B10, test_b10_loops.py): the suite's loop settings and their limits and audit, GET /api/v2/suites' loop, a result's loop object filed once in one group (also when posted twice, offline and late), the phase report route and its reason codes, and what two accounts can and cannot see of each other's loops on the shared scratch server (also part of http/all)
 #   tests/private-repo/run.sh install    only the install-sh and install_macos checks (the installed launcher runs from an unrelated directory; no server or network needed; also part of all)
 #   tests/private-repo/run.sh catalog    only the signed-catalog verifier checks in tests/catalog/ (E4.4 C1: the PHP verifier against the engine's committed fixtures and the catalog spec 13 rules; C2: the server's import through its command line, in a copy of the tree whose key table holds throw-away keys; C3: serving, hello and poll, the auth matrix, and an end to end with a real catalogtest engine built from QC_ENGINE_SRC (default ~/src/benchy-engine-ce; skipped, said so, when absent) against a scratch server of its own; no real key; also part of all)
 #   tests/private-repo/run.sh catalog-sched only the E4.4 C4 schedule tests of tests/catalog/: version pins and the picker, the issue rules, tests that need administrator rights (rules 0, A to D, deferred_kind), and the level-1 rules (S3), against a scratch server of its own with throw-away keys (also part of catalog)
 #   tests/private-repo/run.sh catsuites  only the catalog suites tests (0.10.0, CS0-CS4) of tests/catalog/catsuites.py: schema 65 and its tables, the Build Suite page's offer and the native save with its checks (forged mixed-engine, administrator and cross-account saves), a suite held by a schedule and expanded at issue, rules 2b and 5 beside the old ones, Update and Update all, the schedule box offering the catalog before any agent has reported, against a scratch server of its own with throw-away keys (also part of all)
 #   tests/private-repo/run.sh sso        the SSO web login tests (B6, tests/sso/): the unit part, phoromatic_oidc against fake providers made fresh with throw-away keys and certificates (ID token and signing key checks, key rotation, discovery and its cache, the two provider slots, slow and broken providers, the pasted CA and what it is trusted for, no secret in a message or log), on the QC image and on Ubuntu 24.04 and 26.04 with the packages' dependencies only; and the web part (S2b): sso.php against a fake provider and a Benchy server in one container (state, the email rule and M3, sessions and the 12-hour end, the Host header, the fixed messages, root and passwords with a broken provider or SSO class, a hanging provider, the limit on failures, no secret in a file); no real provider, no network but loopback; SSO_PART=unit or web runs one part (also part of all)
 #   tests/private-repo/run.sh rollback-sso only the single sign-on schema check of the tenancy set (B6, schema 69: the release before it (OLD=<ref>, default v0.20.0) makes accounts and users, this checkout migrates to 69 and keeps every table, an SSO link and the sso setting are written, the old release opens the schema 69 database and signs people in with passwords, this checkout again still has the link; also part of tenancy)
+#   tests/private-repo/run.sh rollback-loops only the Baseline mode schema check of the tenancy set (B10, schema 70: the release before it (OLD=<ref>, default v0.22.0) makes accounts, users and a suite each, this checkout migrates to 70 and keeps every table, files a loop result twice as one iteration, the old release opens the schema 70 database and signs people in, this checkout again still has the loop; also part of tenancy)
 #   tests/private-repo/run.sh catalog-release the E4.4 C6 rehearsal of the first signed catalog release on a scratch docker server (tests/catalog/first_release.sh): the packaged import at the first start, check and import of both tiers, a real engine (catalogtest build, throw-away keys) enrolling, taking the release, installing from a pack and running a pinned job. With FIRST_RELEASE_DIR=<folder of the real bundles> and FIRST_RELEASE_ENGINE=<a released engine binary> it reruns against the real first release and the production key table (also part of all)
 #   tests/private-repo/run.sh installer only the Windows installer checks that Linux can do (pins, release.sh's verification of the pinned assets, benchy.nsi / install.ps1 structure; no server, no network; also part of all)
 #   tests/private-repo/run.sh migration  only the schema 59 migration checks of the tenancy set (fixtures built by the code of MIG_OLD, default v0.9.10; also part of tenancy)
@@ -167,6 +169,10 @@ if [ "$WHICH" = rollback-sso ]; then
 	# Only the single sign-on schema check (B6, schema 69; OLD=<ref>, default v0.20.0)
 	RUN=$RUN bash "$HERE/../tenancy/rollback_sso.sh"; exit $?
 fi
+if [ "$WHICH" = rollback-loops ]; then
+	# Only the Baseline mode schema check (B10, schema 70; OLD=<ref>, default v0.22.0)
+	RUN=$RUN bash "$HERE/../tenancy/rollback_loops.sh"; exit $?
+fi
 if [ "$WHICH" = rollback-e44 ]; then
 	# Only the E4.4 C2 rollback check (the signed catalog imported, the release before it on that data, this checkout again; OLD=<ref>, default both v0.9.14 and v0.9.13)
 	RUN=$RUN bash "$HERE/../tenancy/rollback_e44.sh"; exit $?
@@ -216,6 +222,9 @@ if [ "$WHICH" = all ] || want http || want v2; then
 fi
 if want lu1; then
 	(cd "$HERE" && python3 -m unittest discover -s "$HERE" -p "test_lu1_*.py" -v) || rc=1
+fi
+if want b10; then
+	(cd "$HERE" && python3 -m unittest discover -s "$HERE" -p "test_b10_*.py" -v) || rc=1
 fi
 if want upload; then
 	(cd "$HERE" && python3 -m unittest discover -s "$HERE" -p "test_private_repo_upload_web.py" -v) || rc=1

@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "kind": "restart",
+  "planned": 8,
+  "phase": "settling",
+  "reason": "settle_boot",
+  "iteration": 3,
+  "outcome": "counted",
+  "run": "20261208T181000Z-4f1c9a",
+  "started": "2026-12-08T18:10:00Z",
+  "deadline": "2026-12-09T18:10:00Z",
+  "side": "with",
+  "label": "Acme Agent 4.2",
+  "engine": "0.19.0",
+  "suite": {
+    "id": 12,
+    "revision": 3,
+    "tests_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+  }
+}

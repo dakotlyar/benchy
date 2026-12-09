@@ -49,7 +49,7 @@ class TestPin(unittest.TestCase):
             self.assertTrue(walk(doc, path).get('description', '').startswith('Local change'), path)
 
     def test_the_local_definition_for_server_discovery_is_in_the_schema(self):
-        self.assertEqual(re.findall(r'^local-def: (\S+) (\S+)$', pin(), re.M), [('v2.schema.json', '$defs.server_info'), ('v2.schema.json', '$defs.local_result_response'), ('v2.schema.json', '$defs.catalog_list_response'), ('v2.schema.json', '$defs.suites_response')])
+        self.assertEqual(re.findall(r'^local-def: (\S+) (\S+)$', pin(), re.M), [('v2.schema.json', '$defs.server_info'), ('v2.schema.json', '$defs.local_result_response'), ('v2.schema.json', '$defs.catalog_list_response'), ('v2.schema.json', '$defs.suites_response'), ('v2.schema.json', '$defs.loop_report_request'), ('v2.schema.json', '$defs.loop_report_response')])
         node = walk(schema(), '$defs.server_info')
         self.assertTrue(node['description'].startswith('Local change'))
         self.assertEqual(sorted(node['required']), ['join_codes', 'name', 'product', 'protocol', 'tls', 'version'])
@@ -72,7 +72,8 @@ class TestPin(unittest.TestCase):
 
     def test_the_local_property_for_join_codes_is_in_the_schema(self):
         self.assertEqual(re.findall(r'^local-prop: (\S+) (\S+)$', pin(), re.M), [('v2.schema.json', '$defs.enroll_request.properties.join_code'), ('v2.schema.json', '$defs.hello_response.properties.engine'),
-                          ('v2.schema.json', '$defs.hello_response.properties.catalog.properties.tiers.items.properties.title')])
+                          ('v2.schema.json', '$defs.hello_response.properties.catalog.properties.tiers.items.properties.title'),
+                          ('v2.schema.json', '$defs.suites_response.properties.suites.items.properties.loop')])
         node = walk(schema(), '$defs.enroll_request')
         self.assertTrue(node['properties']['join_code']['description'].startswith('Local change'))
         self.assertEqual(node['properties']['join_code']['pattern'], '^[0-9A-HJKMNP-TV-Z]{10}$')
@@ -105,6 +106,18 @@ class TestPin(unittest.TestCase):
         self.assertEqual(suite['properties']['members']['maxItems'], 50)
         self.assertEqual(sorted(suite['properties']['members']['items']['required']), ['confirmed', 'options', 'ref', 'version'])
         self.assertNotIn('elevated', suite['properties'])
+
+    def test_the_baseline_mode_definitions_are_in_the_schema(self):
+        defs = schema()['$defs']
+        request = defs['loop_report_request']
+        self.assertTrue(request['description'].startswith('Local change'))
+        self.assertEqual(sorted(request['required']), ['kind', 'phase', 'planned', 'suite', 'v'])
+        self.assertEqual(request['properties']['kind']['enum'], ['restart', 'session'])
+        self.assertEqual(request['properties']['phase']['enum'], ['checking', 'settling', 'running', 'cooling', 'sending', 'countdown', 'restarting', 'paused', 'ended'])
+        self.assertEqual(defs['loop_report_response']['required'], ['cancel'])
+        suite = defs['suites_response']['properties']['suites']['items']
+        self.assertNotIn('loop', suite['required'])
+        self.assertTrue(suite['properties']['loop']['description'].startswith('Local change'))
 
     def test_the_local_fields_are_the_amendment_rows_and_no_others(self):
         local = {tuple(re.sub(r'^\$defs\.|\.properties', '', p).rsplit('.', 1)) for _, p in re.findall(r'^local-field: (\S+) (\S+)$', pin(), re.M)}

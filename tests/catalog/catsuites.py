@@ -10,6 +10,7 @@ pub3 (zstd 1.0.0 no longer listed), pub4 (redis 1.0.0 withdrawn).
   update     superseded / withdrawn / dropped, Update and Update all with the option check (CS3, E16)
   box        the schedule's own box offering the catalog before any agent has reported (CS4, E31)
   tenancy    account B can't load, edit, delete or schedule account A's suite (E21)
+  baseline   B10: the suite's Baseline mode settings: the limits, restart only as a true (N1), the level-1 rule and the audit (L6), a settings-only change and the confirmation, GET /api/v2/suites' `loop`
   desk       GET /api/v2/suites: the token's account only, the fields, the cap, each member's `confirmed` and ids that are never reused (account suites)
 
 Nothing here touches the machine's own Benchy: the server is a throw-away container.
@@ -183,7 +184,7 @@ def setup():
 
 def schema():
     print('-- schema')
-    check('a fresh database is at schema 69 (the suites are step 65, local results 66, the hash drop 67, named catalogs 68, single sign-on links 69)', int(sql('PRAGMA user_version')[0]['user_version']) == 69)
+    check('a fresh database is at schema 70 (the suites are step 65, local results 66, the hash drop 67, named catalogs 68, single sign-on links 69, Baseline mode loops 70)', int(sql('PRAGMA user_version')[0]['user_version']) == 70)
     check('  with both tables, the Kind column on the schedule rows (default test) and the C7b columns', {'phoromatic_native_suites', 'phoromatic_native_suite_members'} <= {r['name'] for r in sql("SELECT name FROM sqlite_master WHERE type='table'")}
           and 'Kind' in {r['name'] for r in sql('PRAGMA table_info(phoromatic_schedules_native_tests)')}
           and {'ConfirmedRevision', 'ConfirmedOn', 'ConfirmedBy', 'ConfirmAuditID', 'ConfirmedJSON'} <= {r['name'] for r in sql('PRAGMA table_info(phoromatic_native_suites)')})
@@ -195,7 +196,7 @@ def schema():
     execsql("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) VALUES ('%s', 99, 'keep me', NULL, 1, 'now', 'qc')" % A)
     execsql('PRAGMA user_version = 64')
     l1.get('/?systems')
-    check('the step runs again over a database at 64: back at 69 (66, the drop, named catalogs and the sign-in links run after it), the suite row is still there, one Kind column', int(sql('PRAGMA user_version')[0]['user_version']) == 69 and len(sql("SELECT 1 FROM phoromatic_native_suites WHERE SuiteID=99")) == 1
+    check('the step runs again over a database at 64: back at 70 (66, the drop, named catalogs, the sign-in links and the loops run after it), the suite row is still there, one Kind column', int(sql('PRAGMA user_version')[0]['user_version']) == 70 and len(sql("SELECT 1 FROM phoromatic_native_suites WHERE SuiteID=99")) == 1
           and [r['name'] for r in sql('PRAGMA table_info(phoromatic_schedules_native_tests)')].count('Kind') == 1)
     check('  and it wrote one audit row, from 64 to 65, with the backup named', len([r for r in sql("SELECT Detail FROM phoromatic_server_audit WHERE Action='migration'") if '"from":64' in r['Detail'] and '"to":65' in r['Detail'] and 'backup' in r['Detail']]) == 1, sql("SELECT Detail FROM phoromatic_server_audit WHERE Action='migration'"))
     execsql("DELETE FROM phoromatic_native_suites WHERE SuiteID=99")
@@ -886,7 +887,7 @@ def desk(l1, lb):
     got = body['suites']
     check('  it holds exactly A\'s suites, by id, and none of B\'s', [x['id'] for x in got] == [int(r['SuiteID']) for r in a_rows] and b_title not in out.decode(), [x['id'] for x in got])
     mine = [x for x in got if x['title'] == a_title][0]
-    check('  a suite has the id, revision, title, description and members and nothing else (no confirmed key, no names, dates, audit ids, no administrator flag)', sorted(mine) == ['description', 'id', 'members', 'revision', 'title'] and mine['revision'] == 1 and mine['description'] == '', mine)
+    check('  a suite has the id, revision, title, description, members and loop (null with no Baseline mode) and nothing else (no confirmed key, no names, dates, audit ids, no administrator flag)', sorted(mine) == ['description', 'id', 'loop', 'members', 'revision', 'title'] and mine['loop'] is None and mine['revision'] == 1 and mine['description'] == '', mine)
     check('  the members keep the builder\'s order; version is null when not pinned; options are an object of strings, {} when there are none', mine['members'] == [{'ref': 'benchy/lz4', 'version': '1.0.0', 'options': {}, 'confirmed': False}, {'ref': 'benchy/stream', 'version': None, 'options': {'type': 'triad'}, 'confirmed': False}]
           and b'"options":{}' in out, mine['members'])
     check('  and no name or date of a person or of a change is anywhere in the body', 'csadmin' not in out.decode() and 'CreatedBy' not in out.decode() and 'csother' not in out.decode())
@@ -1024,6 +1025,104 @@ def desk(l1, lb):
     check('an account with no suite gets an empty list, not an error', json.loads(desk_get(b)[2]) == {'api': 2, 'server': json.loads(out)['server'], 'suites': []}, desk_get(b)[2][:200])
 
 
+BOOT = 'define("PTS_MODE","CLIENT");define("PTS_AUTO_LOAD_OBJECTS",true);define("PHOROMATIC_SERVER",true);$_SERVER["argv"]=array("x");include("/bench/pts-core/pts-core.php");pts_core::init();phoromatic_server::prepare_database();'
+
+
+def php_str(s):
+    return "'" + s.replace('\\', '\\\\').replace("'", "\\'") + "'"
+
+
+def save_loop(title, members, loop, user='csadmin', suite_id=None, confirm=None, account=A):
+    """phoromatic_native_suites::save() as the page calls it, with the Baseline mode settings: members [(ref, version, options)], loop a dict, None (off) or False (not given). [error, id, needs]"""
+    u = sql("SELECT UserID FROM phoromatic_users WHERE UserName='%s'" % user)[0]['UserID']
+    ms = [{'ref': r, 'version': v, 'options': o} for r, v, o in members]
+    lp = 'false' if loop is False else ('null' if loop is None else 'json_decode(%s, true)' % php_str(json.dumps(loop)))
+    code = (BOOT + '$_SESSION=array("AccountID"=>"%s","UserID"=>"%s","UserName"=>"%s");phoromatic_tenant_context::set("%s");$m=json_decode(%s, true);foreach($m as &$x){$x["options"]=(array)$x["options"];}unset($x);'
+            '$e=phoromatic_native_suites::save("%s", %s, %s, "", $m, array("%s", "UserID x"), $new, %s, $needs, %s);echo json_encode(array($e, $new, $needs));') % (
+        account, u, user, account, php_str(json.dumps(ms)), account, 'null' if suite_id is None else str(suite_id), php_str(title), user, 'null' if confirm is None else str(confirm), lp)
+    out = tn.srv_php(code)
+    return json.loads(out[out.index('['):]) if '[' in out else [out, None, None]
+
+
+def loop_of(title):
+    r = suite_row(title)
+    return None if r is None or r['LoopJSON'] is None else json.loads(r['LoopJSON'])
+
+
+def baseline(l1, l2):
+    print('-- Baseline mode: the suite\'s settings (B10, section 2)')
+    lz = [('benchy/lz4', '1.0.0', {})]
+    n0 = len(suites())
+    e = save_loop('Loop plain', lz, {'iterations': 5})
+    check('level 1 saves a suite with Baseline mode on (5 runs, no restarts): stored whole, with the defaults for the rest, revision 1', e[0] is None and loop_of('Loop plain') == {'v': 1, 'iterations': 5, 'restart': False, 'settle_min': 10, 'cooldown_min': 1}
+          and int(suite_row('Loop plain')['Revision']) == 1, e)
+    e = save_loop('Loop restart', lz, {'restart': True})
+    check('  with restarts the defaults are 8 runs, a 10 minute settle wait and a 1 minute cooldown', e[0] is None and loop_of('Loop restart') == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 10, 'cooldown_min': 1}, (e, loop_of('Loop restart')))
+    for what, loop in (('a string "true"', {'restart': 'true'}), ('the number 1', {'restart': 1}), ('the word yes', {'restart': 'yes'}), ('null', {'restart': None})):
+        e = save_loop('Loop n1 %s' % what, lz, loop)
+        check('N1: restart given as %s counts as false' % what, e[0] is None and loop_of('Loop n1 %s' % what)['restart'] is False and loop_of('Loop n1 %s' % what)['iterations'] == 3, (e, loop_of('Loop n1 %s' % what)))
+    e = save_loop('Loop by hand settle', lz, {'settle_min': 4, 'iterations': 3})
+    check('without restarts the settle wait is 10 whatever was given (a by-hand loop always uses 10)', e[0] is None and loop_of('Loop by hand settle')['settle_min'] == 10, e)
+    before = len(suites())
+    bad = ({'iterations': 0}, {'iterations': 21}, {'iterations': -1}, {'iterations': 'x'}, {'iterations': 2.5}, {'iterations': True}, {'cooldown_min': 11}, {'cooldown_min': -1}, {'restart': True, 'settle_min': 4}, {'restart': True, 'settle_min': 31}, 'text', 7)
+    refused = []
+    for i, loop in enumerate(bad):
+        e = save_loop('Loop bad %d' % i, lz, loop)
+        refused.append(e[0] is not None and 'Nothing was saved' in e[0])
+    check('every out-of-range or malformed setting refuses the whole save with a sentence, and no suite is made (%d tried)' % len(bad), all(refused) and len(suites()) == before, (refused, len(suites()), before))
+    e = save_loop('Loop edges', lz, {'iterations': 20, 'cooldown_min': 0})
+    e2 = save_loop('Loop edges two', lz, {'restart': True, 'iterations': 1, 'settle_min': 30, 'cooldown_min': 10})
+    check('the limits themselves are allowed (1 and 20 runs, cooldown 0 and 10, settle 30)', e[0] is None and e2[0] is None and loop_of('Loop edges')['iterations'] == 20 and loop_of('Loop edges two') == {'v': 1, 'iterations': 1, 'restart': True, 'settle_min': 30, 'cooldown_min': 10}, (e, e2))
+    # L6: restarts need level 1
+    e = save_loop('Loop l2 restart', lz, {'restart': True}, user='csl2')
+    check('L6: a level 2 user can not switch restarts on, and nothing is saved', e[0] is not None and 'account administrator' in e[0] and suite_row('Loop l2 restart') is None, e)
+    e = save_loop('Loop l2 plain', lz, {'iterations': 4}, user='csl2')
+    check('  but can save Baseline mode without restarts', e[0] is None and loop_of('Loop l2 plain')['iterations'] == 4, e)
+    sid = int(suite_row('Loop restart')['SuiteID'])
+    e = save_loop('Loop restart', lz, {'iterations': 9, 'restart': True}, user='csl2', suite_id=sid)
+    e2 = save_loop('Loop restart', lz, None, user='csl2', suite_id=sid)
+    e3 = save_loop('Loop restart renamed', lz, False, user='csl2', suite_id=sid)
+    check('  a level 2 user can not change a suite that has restarts either, nor switch them off', e[0] is not None and e2[0] is not None and e3[0] is not None and loop_of('Loop restart')['iterations'] == 8 and int(suite_row('Loop restart')['Revision']) == 1, (e, e2, e3))
+    # a settings-only change
+    pid = int(suite_row('Loop plain')['SuiteID'])
+    r0 = members_of(pid)
+    n_audit = len(audit('native_suite_changed'))
+    e = save_loop('Loop plain', lz, {'iterations': 5}, suite_id=pid)
+    check('the same settings again change nothing ("Nothing changed")', e[0] is not None and 'Nothing changed' in e[0] and int(suite_row('Loop plain')['Revision']) == 1, e)
+    e = save_loop('Loop plain', lz, {'iterations': 6, 'cooldown_min': 2}, suite_id=pid)
+    d = json.loads(audit('native_suite_changed')[-1]['Detail']) if len(audit('native_suite_changed')) > n_audit else {}
+    check('a settings-only change raises the revision, leaves the members alone and is audited with the settings before and after', e[0] is None and int(suite_row('Loop plain')['Revision']) == 2 and members_of(pid) == r0
+          and loop_of('Loop plain')['iterations'] == 6 and d.get('loop_before', {}).get('iterations') == 5 and d.get('loop_after', {}).get('iterations') == 6 and d.get('revision_to') == 2, (e, d))
+    e = save_loop('Loop plain kept', lz, False, suite_id=pid)
+    check('a save that gives no settings (Update and Update all do) keeps the stored ones', e[0] is None and loop_of('Loop plain kept')['iterations'] == 6 and int(suite_row('Loop plain kept')['Revision']) == 3, e)
+    e = save_loop('Loop plain kept', lz, None, suite_id=pid)
+    check('Baseline mode off stores nothing, and the suite behaves as it does today', e[0] is None and suite_row('Loop plain kept')['LoopJSON'] is None, e)
+    # administrator suites: the confirmation moves with a settings-only change
+    adm = [('benchy/passm', '1.0.0', {})]
+    e = save_loop('Loop admin', adm, {'iterations': 4}, confirm=0)
+    aid = int(suite_row('Loop admin')['SuiteID'])
+    check('setup: an administrator suite with settings is saved with its final check (confirmed at revision 1)', e[0] is None and int(suite_row('Loop admin')['ConfirmedRevision']) == 1, e)
+    e = save_loop('Loop admin', adm, {'iterations': 5}, suite_id=aid)
+    row = suite_row('Loop admin')
+    check('a settings-only change of it needs no second confirmation: the revision is 2 and the confirmation moved to 2 in the same save', e[0] is None and int(row['Revision']) == 2 and int(row['ConfirmedRevision']) == 2, (e, row))
+    e = save_loop('Loop admin', adm, {'iterations': 6}, user='csl2', suite_id=aid)
+    check('  a level 2 user still can not change an administrator suite', e[0] is not None and 'account administrator' in e[0] and loop_of('Loop admin')['iterations'] == 5, e)
+    # GET /api/v2/suites
+    desk_a = FLEET['lin06']
+    got = {x['title']: x for x in desk_suites(desk_a)}
+    check('GET /api/v2/suites sends each suite\'s settings whole, or null, and the body is valid for suites_response', got['Loop restart']['loop'] == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 10, 'cooldown_min': 1} and got['Loop plain kept']['loop'] is None
+          and got['Loop admin']['loop']['iterations'] == 5 and sv.validate('suites_response', json.loads(desk_get(desk_a)[2])) == [], got.get('Loop restart'))
+    execsql("UPDATE phoromatic_native_suites SET LoopJSON = '{\"v\":1,\"iterations\":99,\"restart\":true,\"settle_min\":10,\"cooldown_min\":1}' WHERE AccountID='%s' AND SuiteID=%d" % (A, sid))
+    execsql("UPDATE phoromatic_native_suites SET LoopJSON = '{\"v\":1,\"iterations\":5,\"restart\":\"true\",\"settle_min\":10,\"cooldown_min\":1}' WHERE AccountID='%s' AND SuiteID=%d" % (A, pid))
+    got = {x['title']: x for x in desk_suites(desk_a)}
+    check('a stored value that is out of range, or has restart as anything but a true, is sent as null: the whole object, never part of it', got['Loop restart']['loop'] is None and got['Loop plain kept']['loop'] is None, (got['Loop restart']['loop'], got['Loop plain kept']['loop']))
+    check('  and the other account\'s desk sees none of these suites', json.loads(tn.srv_php(BOOT + 'echo json_encode(phoromatic_native_suites::for_desk(%s));' % php_str(B))) == [] or all(not x['title'].startswith('Loop') for x in json.loads(tn.srv_php(BOOT + 'echo json_encode(phoromatic_native_suites::for_desk(%s));' % php_str(B)))))
+    for t in [r['Title'] for r in suites() if r['Title'].startswith('Loop')]:
+        execsql("DELETE FROM phoromatic_native_suite_members WHERE AccountID='%s' AND SuiteID=%d" % (A, int(suite_row(t)['SuiteID'])))
+        execsql("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='%s'" % (A, t))
+    check('(cleanup: the suites made here are gone)', len(suites()) == n0, (len(suites()), n0))
+
+
 def main():
     setup()
     schema()
@@ -1048,6 +1147,7 @@ def main():
     tenancy(l1, lb)
     es_s2(l1, l2)
     desk(l1, lb)
+    baseline(l1, l2)
     print('FAILURES %d' % fails)
 
 
