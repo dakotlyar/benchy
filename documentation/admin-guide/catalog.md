@@ -111,7 +111,8 @@ The schedule is held on a machine, and runs nothing there, in these cases:
 
 - The machine's engine is older than 0.6.0 and cannot run a chosen version. The schedule page and the machine's page say `Schedule "NAME" pins test versions, and this system's engine (0.5.0) can't run a chosen version. Update it to engine 0.6.0 or later.`
 - The pinned version was withdrawn: `benchy/pin 1.2.0 was withdrawn: REASON. Pick another version.`
-- The pinned version needs a newer engine than the machine's: `benchy/pin 1.3.0 needs engine 0.9.0 or later, and this system runs 0.7.0. Update it, or pick an older version.`
+- The pinned version needs a newer engine than the machine's: `benchy/pin 1.3.0 needs engine 0.9.0 or later, and this system runs 0.7.0. Update it, or pick an older version.` The message suggests an older version only when the catalog has one this machine can run. If only a newer one would run it says "pick another version", and if none would it just says "Update it."
+- The test is not pinned, and no version of it in the catalog runs on the machine's engine: `benchy/quiet-window needs engine 0.18.0 or later, and this system runs 0.17.0. Update it to engine 0.18.0 or later.` A test that needs administrator rights also needs engine 0.7.0, so the message names whichever of the two is newer.
 
 A held schedule behaves like a switched-off one: its newest trigger waits, older ones do not pile up, and it runs as soon as the reason is gone. Pinning and changing a pin are written to the account's audit (see below). A result records the version that ran.
 
