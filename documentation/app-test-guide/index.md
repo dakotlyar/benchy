@@ -4,7 +4,7 @@ This guide is for someone who wants to measure a desktop application with Benchy
 
 Every page uses one real example, the PhotoCraft Photo Editing test. PhotoCraft is a free layered photo editor. The test opens a large layered PSD file and does nine typical editing jobs on it: a luminosity mask, a content-aware fill, three Curves layers, a smart Gaussian blur, eight free transforms, layer styles on ten shapes, forty text layers and a save. It was built with Benchy's test authoring kit in Build mode, so the screenshots are of the real thing, wrong turns included.
 
-This guide covers Benchy 0.21.0, with engine 0.17.0 and desktop client 0.19.0, on Windows 11. The authoring tools did not change in engine 0.16.0 or 0.17.0, or in client 0.18.0 or 0.19.0, so the screens and commands are the ones the guide was written and checked against (Benchy 0.16.2 and 0.16.4). Some screenshots were taken with an earlier client; the one in the Add download step shows "Licence", which the client now spells "License". Linux is not covered; see the end of this page.
+This guide covers Benchy 0.22.0, with engine 0.18.0 and desktop client 0.19.0, on Windows 11. The authoring tools did not change in engine 0.16.0 or 0.17.0, and engine 0.18.0 only adds [usage readings](measuring-usage.md). They did not change in client 0.18.0 or 0.19.0 either, so the screens and commands are the ones the guide was written and checked against (Benchy 0.16.2 and 0.16.4). Some screenshots were taken with an earlier client; the one in the Add download step shows "Licence", which the client now spells "License". Linux is not covered; see the end of this page.
 
 ## The pages
 
@@ -19,6 +19,7 @@ This guide covers Benchy 0.21.0, with engine 0.17.0 and desktop client 0.19.0, o
 | [Corporate machines](corporate-machines.md) | Antivirus that blocks scripts, privilege-management tools and slow first launches |
 | [Scoring notes](scoring.md) | How Overall is computed, and what to do with noisy small tasks |
 | [Getting the test onto a server](getting-onto-a-server.md) | Declaring bundled data files, weighting tasks (engine 0.15.0), and how a test reaches a server |
+| [Recording usage in a test](measuring-usage.md) | The `[measure]` section, usage metrics and `min_engine` (engine 0.18.0), for tests that report what the whole PC was doing |
 | [Troubleshooting](troubleshooting.md) | Symptom, cause and fix for every wrong turn in the PhotoCraft build |
 
 This guide teaches one example from start to finish. It is not a reference for every field of the test files; `benchy-engine test validate` names a file and a setting for every problem it finds. If you have never written a Benchy test, read the short [test profile page](../test-profile-creation.md) for the classic format first; it explains what a test is in Benchy's older, Phoronix-derived form. The authoring kit used here is the current path, and its commands (`benchy-engine test validate`, `benchy-engine test run`) are the ones this guide uses.

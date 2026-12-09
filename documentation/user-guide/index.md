@@ -2,7 +2,7 @@
 
 Benchy is a benchmarking tool for your own computers. You tell it which test you want, it downloads and builds the test, runs it a few times, and gives you a result you can look at, compare with other runs, and send to a central server. This guide is for someone who sits at a Linux or Windows desktop or laptop and wants to do that, and who is comfortable in a terminal but has never used Benchy, or the Phoronix Test Suite it is built on. By the end you will have installed Benchy, run a benchmark, read and compared results, paired the machine with your server so it can send results and take scheduled work on its own, and, if you like, uploaded results from the command line.
 
-This guide covers **Benchy 0.21.0**. On Windows the current installer is still `Benchy-Setup-0.20.0.exe`, with **engine 0.17.0** and **desktop client 0.19.0**, because 0.21.0 changed only the server. It does not cover running the server itself, which is a job for an administrator (see the [administrator's guide](../admin-guide/index.md)), or writing your own tests (see the [application test guide](../app-test-guide/index.md)).
+This guide covers **Benchy 0.22.0**. It comes with **engine 0.18.0** and **desktop client 0.19.0**. It does not cover running the server itself, which is a job for an administrator (see the [administrator's guide](../admin-guide/index.md)), or writing your own tests (see the [application test guide](../app-test-guide/index.md)).
 
 ## What Benchy is
 
@@ -32,6 +32,7 @@ A few words you will meet:
 8. [Things worth knowing](good-to-know.md): what Benchy does and does not send out, the run lock, JSON mode, and test benches.
 9. [When something goes wrong](troubleshooting.md): messages people hit and what to do about them.
 10. [Sending results from the command line, and older servers](phoromatic-server.md): trusting the server's certificate, uploading with `benchy phoromatic.upload-result`, and looking at your results on the web. Pairing (chapter 5) replaces most of it.
+11. [Measuring what a Windows PC is doing](usage-meter.md): the usage meter (Benchy 0.22.0, engine 0.18.0): measuring a quiet PC with `benchy/quiet-window`, recording what a test uses with `--measure`, watching a program with `--watch`, reading the numbers, and what "void" means. PhotoCraft, Office and quiet-window keep the PC awake while they run from engine 0.18.0.
 
 ## Where to look next
 
@@ -39,7 +40,7 @@ This guide links to the reference pages in this folder rather than repeating the
 
 | Page | What it is for |
 |---|---|
-| [`benchy.md`](../benchy.md) | The full command and setting reference, inherited from the Phoronix Test Suite. It predates Benchy and is out of date in places (for example, the settings file and data paths when running as root); where it disagrees with this guide, this guide describes 0.21.0. |
+| [`benchy.md`](../benchy.md) | The full command and setting reference, inherited from the Phoronix Test Suite. It predates Benchy and is out of date in places (for example, the settings file and data paths when running as root); where it disagrees with this guide, this guide describes 0.22.0. |
 | [`https.md`](../https.md) | How the server's HTTPS works. The "Clients" section is the part that matters to you. |
 | [`json-events.md`](../json-events.md) | The machine-readable output mode that the desktop client and scripts use. |
 | [`test-profile-creation.md`](../test-profile-creation.md) | Writing your own tests. |
