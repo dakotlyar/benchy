@@ -179,13 +179,18 @@ class phoromatic_loops_page implements pts_webui_interface
 		$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Loop ' . (int)$l['No'] . '</h1><p class="bx-lede">' . self::h($l['SuiteTitle']) . ' on ' . self::h($l['SystemTitle']) . '</p></div></div>';
 		// what to say about the loop's results: only "all in" when it is true
 		$waiting = (int)$l['waiting_results'];
+		if($l['ended'] && $l['reason_text'] !== '')
+		{
+			// a loop that stopped says why, whether or not its results are all in
+			$main .= phoromatic_ui::message('warn', '<strong>' . self::h($words) . '.</strong> ' . self::h($l['reason_text']), '', null, false);
+		}
 		if($l['all_in'])
 		{
 			$main .= phoromatic_ui::message('ok', '<strong>All results are in.</strong> Safe to install or restore.', '', null, false);
 		}
 		else if($l['ended'])
 		{
-			$main .= phoromatic_ui::message('info', '<strong>' . self::h($words) . '.</strong> ' . ($l['reason_text'] !== '' ? self::h($l['reason_text']) . ' ' : '') . ($waiting > 0 ? 'Still waiting for ' . $waiting . ' result' . ($waiting == 1 ? '' : 's') . ' to arrive from the PC. It is not safe to install or restore yet.' : ''), '', null, false);
+			$main .= phoromatic_ui::message('info', ($waiting > 0 ? '<strong>Still waiting for ' . $waiting . ' result' . ($waiting == 1 ? '' : 's') . '.</strong> They arrive from the PC when it is online. It is not safe to install or restore yet.' : '<strong>' . self::h($words) . '.</strong>'), '', null, false);
 		}
 		else if($l['silent'])
 		{

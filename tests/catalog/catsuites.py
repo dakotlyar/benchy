@@ -1231,14 +1231,14 @@ def loop_pages(l1, l2, viewer, lb):
     check('  each iteration is listed (Practice, 1 to 3) with its result, and the label is in no link', 'Practice' in one and 'Not counted' in one and one.count('Counts') == 3 and not any(LOOP_BAD in x or 'Everyday' in x for x in hrefs(one)), flat(one)[-1200:])
     check('  the setup is recorded beside it: the engine, the build, the power', '0.19.0' in one and '26200.1234' in one and 'Plugged in' in one)
     four = l1.get('/?loops/4')[2]
-    check('a loop that has ended but still waits for results does not say "All results are in"', 'All results are in' not in four and 'Still waiting for 3 results' in four and 'Waiting for the result' in four, flat(four)[-900:])
+    check('a loop that has ended but still waits for results does not say "All results are in"', 'All results are in' not in four and 'Still waiting for 3 results.' in four and 'Waiting for the result' in four, flat(four)[-900:])
     two = l1.get('/?loops/2')[2]
     check('a running loop shows the planned iterations that have not started', 'Not started' in two and 'Running' in two and 'All results are in' not in two)
     three = l1.get('/?loops/3')[2]
     check('a loop with no word for 30 minutes says "No word since" with the last iteration received', 'No word since' in three and 'last result received was iteration 1' in three and 'All results are in' not in three, flat(three)[:1500])
     five = l1.get('/?loops/5')[2]
     check('a stopped loop says why, and its failed runs are listed', 'Stopped: 2 failures' in five and 'Failed' in five and 'A test failed.' in five and 'Two runs in a row failed' in five)
-    for no in ('77', '0', '9999', 'x', '1%27', '1/../2', '../1'):
+    for no in ('77', '0', '9999', 'x', '1%27', '1.5', '-1'):
         check('?loops/%s on this account: no such loop (77 is the other account\'s)' % no, 'No such loop' in l1.get('/?loops/%s' % no)[2] and 'BLOOP' not in l1.get('/?loops/%s' % no)[2])
     check('the other account\'s loop number 1 is its own, not this account\'s', 'BLOOPSUITE' in lb.get('/?loops/1')[2] and 'Everyday' not in lb.get('/?loops/1')[2] and 'BLOOPSEVEN' in lb.get('/?loops/77')[2])
     check('a viewer can read the pages', 'Loop 1' in viewer.get('/?loops')[2] and 'Loop 1' in viewer.get('/?loops/1')[2])
