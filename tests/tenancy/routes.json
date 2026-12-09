@@ -319,6 +319,14 @@
    "note": "Test profile browser",
    "who": "tenant"
   },
+  "loops_page": {
+   "crawl": [
+    "/?loops",
+    "/?loops/1"
+   ],
+   "note": "Baseline mode loops: the list (?loops) and one loop (?loops/<number>), the account's own, found by number only",
+   "who": "tenant"
+  },
   "tracker": {
    "crawl": [
     "/?tracker",
