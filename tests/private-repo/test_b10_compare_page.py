@@ -1,6 +1,6 @@
 """B10 checkpoint 2.2: the comparison page, ?compare/<LoopNo>. Loops are made the way a PC makes them (results posted with a `loop` object), then the page is read the way a browser reads it.
 
-  * a compared loop (slower, "Not confirmed yet"), no measurable difference, not enough restarts, a refusal (the power mode changed), and a left-out iteration with its reason
+  * a compared loop ("Slower by X% (a to b)"), a flat one (still a percentage), few restarts (the percentage without a range), what differs (the power plan changed, as a fact), and a left-out iteration with its reason
   * the headline strings are phoromatic_compare's, word for word; a loop's label is escaped
   * ?loops/<n> of a finished loop links to it
   * tenancy: another account's loop is "No such loop", and nothing of it (its label) reaches the page of this account
@@ -82,7 +82,8 @@ class TestComparePage(Base):
         self.assertIn('Without and with', body)
         m = re.search(r'Slower by (\d+(?:\.\d)?)% \((\d+(?:\.\d)?) to (\d+(?:\.\d)?)\)', body)
         self.assertTrue(m, 'a slower headline with its range')
-        self.assertIn('Not confirmed yet', body)
+        self.assertNotIn('Not confirmed', body)
+        self.assertNotIn('could be the night', body)
         self.assertIn('The PC went to sleep or woke up during this run, so it was left out.', body)
         self.assertIn('Left out of the numbers', body)
         self.assertIn('4 restarts without, 4 restarts with', body)
@@ -91,28 +92,30 @@ class TestComparePage(Base):
         self.assertIn('class="cp-chart cp-chart--wide"', body)
         self.assertIn('class="cp-chart cp-chart--narrow"', body)
 
-    def test_no_measurable_difference(self):
+    def test_a_flat_result_is_still_only_a_percentage(self):
         self.make('2', 'without', None, [1000, 1001, 999, 1000])
         _, n = self.make('2', 'with', 'Tool 1', [1000, 999, 1001, 1000])
         body = self.get(n)
-        self.assertRegex(body, r'No measurable difference \(')
-        self.assertRegex(body, r'We would have noticed about \d+% or more\.')
+        self.assertRegex(body, r'(Slower|Faster) by \d+(\.\d)?% \(')
+        for words in ('No measurable difference', 'We would have noticed', "Can't tell", 'varies too much', 'changed by itself'):
+            self.assertNotIn(words, body)
 
-    def test_not_enough_restarts(self):
+    def test_few_restarts_show_the_percentage_without_a_range(self):
         self.make('3', 'without', None, [1000, 1001, 999])
         _, n = self.make('3', 'with', 'Tool 1', [900])
         body = self.get(n)
-        self.assertIn('Not enough restarts: 3 of 3 without, 1 of 3 with', body)
-        self.assertIn('Restart the PC and run the loop again until each side has 3 restarts.', body)
-        self.assertNotIn('Slower by', body)
+        self.assertRegex(body, r'Slower by \d+(\.\d)?%</p>')
+        self.assertNotIn('Not enough restarts', body)
+        self.assertIn('3 restarts without, 1 restart with', body)
 
-    def test_a_refusal_says_what_to_do(self):
+    def test_a_difference_in_setup_is_a_fact_and_the_percentage_stays(self):
         self.make('4', 'without', None, [1000, 1001, 999, 1000])
         _, n = self.make('4', 'with', 'Tool 1', [1000, 999, 1001, 1000], power_mode='performance')
         body = self.get(n)
-        self.assertIn('Can&#039;t compare: the power mode changed', body)
-        self.assertIn('Run both sides again after the PC is set up the same way.', body)
-        self.assertNotIn('Slower by', body)
+        self.assertRegex(body, r'Power plan changed: \w[\w ]* to Performance')
+        self.assertRegex(body, r'(Slower|Faster) by \d')
+        self.assertNotIn("Can&#039;t compare", body)
+        self.assertNotIn('Run both sides again', body)
 
     def test_the_finished_loop_page_links_to_it(self):
         key = loop_id()

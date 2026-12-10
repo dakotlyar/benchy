@@ -189,20 +189,20 @@ class TestPicker(Picker):
 
 
 class TestFollowUps(Picker):
-    def test_a_refusal_uses_friendly_names_and_keeps_the_raw_value_in_a_title(self):
+    def test_a_difference_uses_friendly_names_as_plain_facts(self):
         self.make(self.a1, 'd', 'ow', 'without', None, [1000, 1001, 999, 1002], env={'power_mode': 'balanced', 'power_source': 'ac', 'locked': False})
         x = self.make(self.a1, 'd', 'x1', 'with', 'Tool 1', [1000, 999, 1001, 1000], env={'power_mode': 'best_performance', 'power_source': 'ac', 'locked': False})
         body = self.get(x)
-        self.assertIn('Can&#039;t compare: the power mode changed', body)
-        self.assertIn('Without: <span title="balanced">Balanced</span>. With: <span title="best_performance">Best performance</span>.', body)
-        self.assertNotIn('Without: balanced', body)
+        self.assertIn('Power plan changed: Balanced to Best performance', body)
+        self.assertNotIn('Can&#039;t compare', body)
+        self.assertNotIn('best_performance', body)
         # the same for the power source, the lock and Office
         self.make(self.a1, 'e', 'ow', 'without', None, [1000, 1001, 999, 1002], env={'power_source': 'ac', 'office': '16.0.1', 'locked': False})
         x = self.make(self.a1, 'e', 'x1', 'with', 'Tool 1', [1000, 999, 1001, 1000], env={'power_source': 'battery', 'office': '16.0.1', 'locked': False})
-        self.assertIn('Without: <span title="ac">Plugged in</span>. With: <span title="battery">On battery</span>.', self.get(x))
+        self.assertIn('AC adapter unplugged', self.get(x))
         self.make(self.a1, 'f', 'ow', 'without', None, [1000, 1001, 999, 1002], env={'office': None})
         x = self.make(self.a1, 'f', 'x1', 'with', 'Tool 1', [1000, 999, 1001, 1000], env={'office': '16.0.1'})
-        self.assertIn('Without: <span title="none">Not installed</span>. With: 16.0.1.', self.get(x))
+        self.assertIn('Office changed: Not installed to 16.0.1', self.get(x))
 
     def test_practice_runs_are_not_listed_as_left_out_but_the_other_reasons_are(self):
         self.make(self.a1, '1', 'ow', 'without', None, [1000, 1001, 999, 1002])

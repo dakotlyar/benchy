@@ -100,17 +100,13 @@ def oracle(spec, suite, better_of, refs=None):
                 its = [oc.session_value(trials_for(s['values'][ref], k)) for k in range(s['its'])]
                 lst.append((s['day'], oc.mean(its)))
         row = {'na': len(a), 'nb': len(b), 'without_value': math.exp(oc.mean([v for _d, v in a])), 'with_value': math.exp(oc.mean([v for _d, v in b]))}
-        # sessions that are 'later without' belong to a later group: the spec marks them by day order; the check is made by the caller
-        if len(a) >= 3 and len(b) >= 3:
+        if len(a) >= 2 and len(b) >= 2:
             av, bv = [v for _d, v in a], [v for _d, v in b]
-            m = oc.compare_measure(ref, av, bv, better)
+            m = oc.compare_measure(ref, av, bv, better, 2)
             w = oc.welch(av, bv)
-            row.update({'slower_pct': m['point'], 'low_pct': m['lo'], 'high_pct': m['hi'], 'noticed_raw': m['noticed'], 'se': w['se'], 'df': w['df'], 't975': w['t975'], 't80': w['t80']})
-            last_with = max(d for d, _v in b)
-            early = [v for d, v in a if d < last_with]
-            late = [v for d, v in a if d > last_with]
-            if len(early) >= 3 and len(late) >= 3:
-                row['confirm_pct'] = oc.slowdown_pct(oc.welch(early, late)['diff'], better)
+            row.update({'slower_pct': m['point'], 'low_pct': m['lo'], 'high_pct': m['hi'], 'se': w['se'], 'df': w['df']})
+        elif len(a) >= 1 and len(b) >= 1:
+            row['slower_pct'] = oc.slowdown_pct(oc.mean([v for _d, v in b]) - oc.mean([v for _d, v in a]), better)
         out[ref] = row
     return out
 
@@ -127,71 +123,55 @@ def pct(a, b, better):
     return oc.slowdown_pct(math.log(b / a), better)
 
 
-# ---- the wording table, one case per row (headline test = benchy/t1, lower is better) ----
+# ---- the wording: "Slower by X% (a to b)" or "Faster by ..." and nothing else (headline test = benchy/t1, lower is better) ----
+RANGE = '\\([0-9\u2212]+(\\.[0-9])? to [0-9\u2212]+(\\.[0-9])?\\)$'
 BASE = steady(100.0, NOISE, 5)
 
 s, sp = mk(BASE, steady(107.0, NOISE, 5))
-add('slower, not confirmed yet', s, sp, state='compared', ref='benchy/t1', case='slower_unconfirmed', second_line='Not confirmed yet',
-    headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', meter=['benchy/quiet-window'], headlines=['benchy/t1', 'benchy/t2', 'benchy/t3'], more=['benchy/t4'], sessions={'without': 5, 'with': 5})
-
-s, sp = mk(BASE, steady(107.0, NOISE, 5), late=steady(100.0, NOISE[::-1], 3))
-add('slower, confirmed by the later without sessions', s, sp, state='compared', ref='benchy/t1', case='slower_confirmed', second_line=None,
-    headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', sessions={'without': 8, 'with': 5})
-
-s, sp = mk(BASE, steady(111.0, NOISE, 5), late=steady(111.0, NOISE[::-1], 3))
-add('the confirming check fails: this PC changed by itself', s, sp, state='compared', ref='benchy/t1', case='changed_by_itself',
-    headline='Can\'t tell: this PC changed by itself', second_line_re=r'^The two "without" sides differ by 1[01]%, so the software isn\'t the only thing that changed\.$')
-
-s, sp = mk(BASE, steady(101.8, [0.0, 0.05, -0.05, 0.02, -0.02], 5))
-add('slower under 3%', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\), but it could be the night$',
-    second_line='Two nights can differ by this much with nothing installed.')
-
-s, sp = mk(BASE, steady(100.0, NOISE[::-1], 5))
-add('no measurable difference', s, sp, state='compared', ref='benchy/t1', case='no_difference', headline_re='^No measurable difference \\((\u2212[0-9]+|[0-9]+|\\+[0-9]+) to (\u2212[0-9]+|[0-9]+|\\+[0-9]+)\\)$',
-    second_line='We would have noticed about 3% or more.')
-
-s, sp = mk([100, 112, 91, 105, 96], [101, 110, 93, 104, 97])
-add('this PC varies too much', s, sp, state='compared', ref='benchy/t1', case='varies', headline='Can\'t tell: this PC varies too much', second_line_re=r'^Its speed changed by up to [0-9]+% from one restart to the next\.$')
+add('slower', s, sp, state='compared', ref='benchy/t1', case='slower', headline_re=r'^Slower by [0-9]+(\.[0-9])?% ' + RANGE, meter=['benchy/quiet-window'],
+    headlines=['benchy/t1', 'benchy/t2', 'benchy/t3'], more=['benchy/t4'], sessions={'without': 5, 'with': 5})
 
 s, sp = mk(BASE, steady(96.0, NOISE, 5))
-add('faster by 3% or more, not confirmed yet', s, sp, state='compared', ref='benchy/t1', case='faster_unconfirmed', headline_re=r'^Faster by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', second_line='Not confirmed yet')
+add('faster', s, sp, state='compared', ref='benchy/t1', case='faster', headline_re=r'^Faster by [0-9]+(\.[0-9])?% ' + RANGE)
 
-s, sp = mk(BASE, steady(96.0, NOISE, 5), late=steady(100.0, NOISE[::-1], 3))
-add('faster, confirmed', s, sp, state='compared', ref='benchy/t1', case='faster_confirmed', headline_re=r'^Faster by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', second_line='Check this: new software rarely speeds a PC up.')
+s, sp = mk(BASE, steady(100.0, NOISE[::-1], 5))
+add('no change reads as a percentage too', s, sp, state='compared', ref='benchy/t1', headline_re=r'^(Slower|Faster) by 0\.[0-9]% ' + RANGE)
 
-s, sp = mk(BASE, steady(90.0, NOISE, 5), late=steady(90.0, NOISE[::-1], 3))
-add('faster, the confirming check fails', s, sp, state='compared', ref='benchy/t1', case='changed_by_itself', headline='Can\'t tell: this PC changed by itself')
+s, sp = mk([100, 112, 91, 105, 96], [101, 110, 93, 104, 97])
+add('a noisy PC still shows only the percentage', s, sp, state='compared', ref='benchy/t1', headline_re=r'^(Slower|Faster) by [0-9]+(\.[0-9])?% ' + RANGE)
 
 s, sp = mk(steady(100.0, [0.0, 0.05, -0.05, 0.02, -0.02], 5), steady(100.4, [0.0, 0.02, -0.02, 0.01, -0.01], 5))
-add('a point that rounds to 0% shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by 0\.[0-9]% \(0\.[0-9] to 0\.[0-9]\), but it could be the night$')
+add('a point that rounds to 0% shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower', headline_re=r'^Slower by 0\.[0-9]% \(0\.[0-9] to 0\.[0-9]\)$')
 
 s, sp = mk(steady(100.0, [0.0, 0.01, -0.01, 0.005, -0.005], 5), steady(102.0, [0.0, 0.01, -0.01, 0.005, -0.005], 5))
-add('a range whose ends round to the same number shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by [0-9]\.[0-9]% \([0-9]\.[0-9] to [0-9]\.[0-9]\), but it could be the night$')
+add('a range whose ends round to the same number shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower', headline_re=r'^Slower by [0-9]\.[0-9]% \([0-9]\.[0-9] to [0-9]\.[0-9]\)$')
 
 s, sp = mk(steady(100.0, [0.0, 0.05, -0.05, 0.02, -0.02], 5), steady(98.5, [0.0, 0.05, -0.05, 0.02, -0.02], 5))
-add('faster under 3%', s, sp, state='compared', ref='benchy/t1', case='faster_small', headline_re=r'^Faster by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\), but it could be the night$',
-    second_line='Two nights can differ by this much with nothing installed.')
+add('faster under 3%', s, sp, state='compared', ref='benchy/t1', case='faster', headline_re=r'^Faster by [0-9]+(\.[0-9])?% ' + RANGE)
 
 # higher is better (benchy/t2 is a score): the same 7% on the timing is a 7% drop in the score, slower for both
 s, sp = mk(BASE, steady(107.0, NOISE, 5))
-add('a score that fell reads slower', s, sp, state='compared', ref='benchy/t2', case='slower_unconfirmed', headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$')
+add('a score that fell reads slower', s, sp, state='compared', ref='benchy/t2', case='slower', headline_re=r'^Slower by [0-9]+(\.[0-9])?% ' + RANGE)
 
-# fewer than 3 sessions on a side
+# a "More scores" test has the same wording
+add('more scores read the same way', s, sp, state='compared', more_ref='benchy/t4', more_re=r'^Slower by [0-9]+(\.[0-9])?% ' + RANGE)
+
+# fewer than 2 sessions on a side: the percentage, no range; no verdict about restarts
 s, sp = mk(BASE[:1], steady(107.0, NOISE, 3))
-add('one restart without, three with', s, sp, state='not_enough', headline='Not enough restarts: 1 of 3 without, 3 of 3 with', sessions={'without': 1, 'with': 3})
+add('one restart without, three with: no range', s, sp, state='compared', ref='benchy/t1', case='slower', headline_re=r'^Slower by [0-9]+(\.[0-9])?%$', sessions={'without': 1, 'with': 3})
 s, sp = mk(BASE[:2], steady(107.0, NOISE, 2))
-add('two on each side', s, sp, state='not_enough', headline='Not enough restarts: 2 of 3 on each side')
+add('two on each side: a range', s, sp, state='compared', ref='benchy/t1', case='slower', headline_re=r'^Slower by [0-9]+(\.[0-9])?% ' + RANGE)
 
-# the 11% case: three runs a side, one restart a side
+# the 11% case: three runs a side, one restart a side: one session each, so the percentage alone (it is the same restart, not three)
 photo_without = [{'iteration': 1 + k, 'status': 'counted', 'reason': None, 'boot_id': 'a', 'boot_on': T0, 'fresh': True, 'env': dict(ENV),
                   'tests': [{'ref': 'benchy/photocraft', 'title': 'PhotoCraft', 'better': 'HIB', 'meter': False, 'trials': [v]}]} for k, v in enumerate([2608.0, 2601.0, 2596.0])]
 photo_with = [{'iteration': 1 + k, 'status': 'counted', 'reason': None, 'boot_id': 'b', 'boot_on': T0 + 3600, 'fresh': True, 'env': dict(ENV),
                'tests': [{'ref': 'benchy/photocraft', 'title': 'PhotoCraft', 'better': 'HIB', 'meter': False, 'trials': [v]}]} for k, v in enumerate([2293.0, 2342.0, 2281.0])]
-CASES.append({'name': 'the 11% case: 3 runs a side, one restart a side', 'sides': {'without': [loop(1, photo_without)], 'with': [loop(2, photo_with)]}, 'oracle': {},
-              'expect': {'state': 'not_enough', 'headline': 'Not enough restarts: 1 of 3 on each side', 'sessions': {'without': 1, 'with': 1}, 'no_verdicts': True,
-                         'by_trials_wrong': 'Slower by 11% (8 to 14)'}})
+add('3 runs a side after one restart each: one session, no range', {'without': [loop(1, photo_without)], 'with': [loop(2, photo_with)]},
+    None,
+    suite=PHOTO, state='compared', ref='benchy/photocraft', sessions={'without': 1, 'with': 1}, headline_re=r'^Slower by 1[0-3]%$')
 
-# the same three against three, but each on its own restart: now it is a comparison, and 11% is what it says
+# the same three against three, but each on its own restart: now there is a range
 sides = {'without': [], 'with': []}
 spec = {'without': [], 'with': []}
 n = 0
@@ -202,7 +182,7 @@ for side, vals in (('without', [2608.0, 2601.0, 2596.0]), ('with', [2293.0, 2342
         its += session('%s-%d' % (side, n), n, {'benchy/photocraft': v}, suite=PHOTO, first_it=len(its) + 1)
         spec[side].append({'boot': '%s-%d' % (side, n), 'day': n, 'values': {'benchy/photocraft': v}, 'its': 2})
     sides[side].append(loop(len(sides['without']) + len(sides['with']) + 1, its))
-add('PhotoCraft 11% with a restart for each run', sides, spec, suite=PHOTO, state='compared', ref='benchy/photocraft', case='slower_unconfirmed', headline_re=r'^Slower by 1[0-3]% \(')
+add('PhotoCraft 11% with a restart for each run', sides, spec, suite=PHOTO, state='compared', ref='benchy/photocraft', case='slower', headline_re=r'^Slower by 1[0-3]% \(')
 
 # two loops after one restart are one session; the iterations of both are in its value
 s, sp = mk(BASE, steady(107.0, NOISE, 5))
@@ -231,32 +211,33 @@ for it in s['with'][0]['iterations'][-2:]:
     it['env']['power_source'] = 'battery'
 add('a different iteration is left out, not refused', s, None, state='compared', sessions={'without': 5, 'with': 4}, left_out={'setup_power_source': 2})
 
-# refused: the sides as a whole differ
-for fact, val, end in (('power_mode', 'performance', 'the power mode changed'), ('os_build', '26200.9999', 'the Windows build changed'), ('power_source', 'battery', 'the power source changed'),
-                       ('edge', '144.0.0', 'Edge changed'), ('locked', True, 'the PC was locked on one side only')):
+# the sides as a whole differ: said as a fact, the percentages are still there
+for fact, val, say in (('power_mode', 'best_performance', ['Power plan changed: Balanced to Best performance']), ('os_build', '26200.9999', ['Windows build changed: 26200.1234 to 26200.9999']),
+                       ('power_source', 'battery', ['AC adapter unplugged']), ('edge', '144.0.0', ['Edge changed: 143.0.1 to 144.0.0']), ('locked', True, ['Screen locked']),
+                       ('office', '16.0.1', ['Office changed: Not installed to 16.0.1'])):
     s, sp = mk(BASE, steady(107.0, NOISE, 5))
     for it in s['with'][0]['iterations']:
         it['env'][fact] = val
-    add('refused: ' + fact, s, None, state='refused', headline='Can\'t compare: ' + end, refusal=fact)
+    add('differs: ' + fact, s, None, state='compared', differences=say, ref='benchy/t1', headline_re=r'^Slower by ')
 
-# refused outright
-for field, val, end in (('machine_id', 'm2', 'these are different PCs'), ('tests_sha256', 'zzz', 'the test list changed'), ('kind', 'session', 'one side restarted the PC and the other did not'),
-                        ('engine', '0.20.0', 'Benchy was updated'), ('cpu', 'cpu-b', 'the processor changed'), ('gpu', 'gpu-b', 'the graphics changed'), ('memory_mb', 16384, 'the memory size changed')):
+# what differs outright
+for field, val, say in (('machine_id', 'm2', ['These are different PCs']), ('tests_sha256', 'zzz', ['The test list changed']), ('kind', 'session', ['One side restarted the PC and the other did not']),
+                        ('engine', '0.20.0', ['Engine changed: 0.19.0 to 0.20.0']), ('cpu', 'cpu-b', ['CPU changed']), ('gpu', 'gpu-b', ['Graphics changed']), ('memory_mb', 16384, ['Memory changed: 32 GB to 16 GB'])):
     s, sp = mk(BASE, steady(107.0, NOISE, 5))
     s['with'][0][field] = val
-    add('refused outright: ' + field, s, None, state='refused', headline='Can\'t compare: ' + end, refusal=field)
+    add('differs outright: ' + field, s, None, state='compared', differences=say)
 
-# a refused difference wins over too few restarts (more restarts would not help)
-s, sp = mk(BASE[:1], steady(107.0, NOISE, 3))
-for it in s['with'][0]['iterations']:
-    it['env']['power_mode'] = 'performance'
-add('refused before not enough', s, None, state='refused', headline='Can\'t compare: the power mode changed', refusal='power_mode')
+# an iteration on another setup is left out with a fact for its reason
+s, sp = mk(BASE, steady(107.0, NOISE, 5))
+for it in s['with'][0]['iterations'][-2:]:
+    it['env']['power_source'] = 'battery'
+add('left out: AC adapter unplugged during this run', s, None, state='compared', differences=[], left_reason='AC adapter unplugged during this run.')
 
 # a side with nothing usable
 s, sp = mk(BASE, steady(107.0, NOISE, 5))
 for it in s['with'][0]['iterations']:
     it['status'] = 'failed'
-add('a side with every run failed', s, None, state='not_enough', headline='Not enough restarts: 3 of 3 without, 0 of 3 with', sessions={'without': 5, 'with': 0})
+add('a side with every run failed: no percentage', s, None, state='compared', no_headline=True, differences=[], sessions={'without': 5, 'with': 0})
 
 TPPF = [[p, df, oc.t_ppf(p, df)] for p in (0.975, 0.80, 0.6, 0.9995) for df in (2.0, 3.7, 4.0, 7.3, 12.0, 29.5, 120.0)]
 json.dump({'tppf': TPPF, 'note': 'made by b10_compare_oracle.py from impact_calc.py; see that script', 'cases': CASES}, open(os.path.join(HERE, 'fixtures', 'b10_compare_cases.json'), 'w'), separators=(',', ':'), sort_keys=True)

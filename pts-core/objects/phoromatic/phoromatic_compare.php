@@ -20,8 +20,8 @@
 */
 
 // The formulas are the ones of the software-impact study's impact_calc.py, which is the test oracle (tests/private-repo/b10_compare_unit.php checks against numbers it made):
-// every trial set is averaged as logarithms, the iterations that share a boot ID are one session, the sides are compared on the session values with a 95% Welch range, and
-// "would have noticed" is (t0.975 + t0.80) x standard error.
+// every trial set is averaged as logarithms, the iterations that share a boot ID are one session, and the sides are compared on the session values with a 95% Welch range.
+// What is shown is the percentage and its range, nothing else: no reading of it (B10, Dave 12-10).
 //
 // compare($sides) takes
 //   array('without' => array($loop, ...), 'with' => array($loop, ...))
@@ -37,24 +37,26 @@
 
 class phoromatic_compare
 {
-	const MIN_SESSIONS = 3;       // sessions needed on each side for a verdict
-	const FLOOR_PCT = 3.0;        // "would have noticed" is never shown below this, and a difference under it is "could be the night"
-	const CANT_TELL_PCT = 10.0;   // would have noticed this much or more: "this PC varies too much"
-	const CHECK_PCT = 3.0;        // the confirming check: two "without" groups this far apart mean the PC changed by itself
+	const MIN_RANGE = 2;          // sessions needed on each side for the 95% range; with fewer the point is shown alone
 	const HEADLINES = 3;          // the suite's first three tests (meter tests not counted)
 
 	const MINUS = "\xE2\x88\x92";   // U+2212, as the design writes "(−1 to +1)"
 
-	// What is refused outright (the loop says it), as loop field => the end of the sentence "Can't compare: ..."
+	// What differs between the two sides is said as a fact, nothing is refused: the loop field => the sentence (%s: what the sides had)
 	const OUTRIGHT = array(
-		array('system_id', 'these are different PCs'), array('machine_id', 'these are different PCs'), array('tests_sha256', 'the test list changed'),
-		array('kind', 'one side restarted the PC and the other did not'), array('engine', 'Benchy was updated'), array('cpu', 'the processor changed'),
-		array('gpu', 'the graphics changed'), array('memory_mb', 'the memory size changed'));
-	// What is left out one by one and, if the two sides as a whole differ, refused: the iteration's env key => (the end of the sentence, the name used when leaving one out)
+		'system_id' => 'These are different PCs', 'machine_id' => 'These are different PCs', 'tests_sha256' => 'The test list changed',
+		'kind' => 'One side restarted the PC and the other did not', 'engine' => 'Engine changed: %s', 'cpu' => 'CPU changed', 'gpu' => 'Graphics changed', 'memory_mb' => 'Memory changed: %s');
+	// The iteration's env keys that are compared: the sentence when the sides differ (%s: the two values), and the name used when one iteration is left out
 	const SETUP = array(
-		'os_build' => array('the Windows build changed', 'Windows build'), 'power_source' => array('the power source changed', 'Power source'),
-		'power_mode' => array('the power mode changed', 'Power mode'), 'office' => array('Office changed', 'Office'), 'edge' => array('Edge changed', 'Edge'),
-		'locked' => array('the PC was locked on one side only', 'Locked or unlocked'));
+		'os_build' => array('Windows build changed: %s', 'Windows build'), 'power_source' => array('Power source changed: %s', 'Power source'),
+		'power_mode' => array('Power plan changed: %s', 'Power plan'), 'office' => array('Office changed: %s', 'Office'), 'edge' => array('Edge changed: %s', 'Edge'),
+		'locked' => array('Screen lock changed: %s', 'Screen lock'));
+	// What a PC reports for these facts, as a person reads it
+	const FRIENDLY = array(
+		'power_mode' => array('balanced' => 'Balanced', 'best_efficiency' => 'Best power efficiency', 'better_performance' => 'Better performance', 'best_performance' => 'Best performance',
+			'low-power' => 'Low power', 'performance' => 'Performance', 'unknown' => 'Not known'),
+		'power_source' => array('ac' => 'Plugged in', 'battery' => 'On battery', 'unknown' => 'Not known'),
+		'office' => array('' => 'Not installed'), 'edge' => array('' => 'Not installed'), 'os_build' => array('' => 'Not recorded'));
 
 	// Why an iteration is not in the numbers
 	const WHY = array('practice' => 'Practice run.', 'failed' => 'The run failed.', 'left_out' => 'Left out by the PC.', 'result_deleted' => 'Its result was deleted.',
@@ -201,27 +203,23 @@ class phoromatic_compare
 		$diff = self::mean($b) - self::mean($a);
 		if($se == 0)
 		{
-			return array('diff' => $diff, 'se' => 0.0, 'df' => INF, 't975' => 1.959964, 't80' => 0.841621);
+			return array('diff' => $diff, 'se' => 0.0, 'df' => INF, 't975' => 1.959964);
 		}
 		$df = $se2 * $se2 / (pow($va / $na, 2) / ($na - 1) + pow($vb / $nb, 2) / ($nb - 1));
-		return array('diff' => $diff, 'se' => $se, 'df' => $df, 't975' => self::t_ppf(0.975, $df), 't80' => self::t_ppf(0.80, $df));
+		return array('diff' => $diff, 'se' => $se, 'df' => $df, 't975' => self::t_ppf(0.975, $df));
 	}
 	// A log difference as the percent slower: for timings (lower is better) a rise is slower, for scores (higher is better "HIB") a fall is
 	public static function slower_pct($logdiff, $better)
 	{
 		return $better === 'HIB' ? (1.0 - exp($logdiff)) * 100.0 : (exp($logdiff) - 1.0) * 100.0;
 	}
-	// The numbers of one test for lists of session values (log): the point, the range (slower as positive) and "would have noticed", all in percent
+	// The numbers of one test for lists of session values (log): the point and the range (slower as positive), in percent
 	public static function numbers($a, $b, $better)
 	{
 		$w = self::welch($a, $b);
-		$lo = $w['diff'] - $w['t975'] * $w['se'];
-		$hi = $w['diff'] + $w['t975'] * $w['se'];
-		$mdd = ($w['t975'] + $w['t80']) * $w['se'];
-		$s_lo = self::slower_pct($lo, $better);
-		$s_hi = self::slower_pct($hi, $better);
-		return array('point' => self::slower_pct($w['diff'], $better), 'low' => min($s_lo, $s_hi), 'high' => max($s_lo, $s_hi), 'noticed' => (exp($mdd) - 1.0) * 100.0,
-			'se' => $w['se'], 'df' => $w['df'], 't975' => $w['t975'], 't80' => $w['t80']);
+		$s_lo = self::slower_pct($w['diff'] - $w['t975'] * $w['se'], $better);
+		$s_hi = self::slower_pct($w['diff'] + $w['t975'] * $w['se'], $better);
+		return array('point' => self::slower_pct($w['diff'], $better), 'low' => min($s_lo, $s_hi), 'high' => max($s_lo, $s_hi), 'se' => $w['se'], 'df' => $w['df']);
 	}
 
 	// ---- wording ----
@@ -230,44 +228,25 @@ class phoromatic_compare
 	{
 		return (int)round($v);
 	}
-	protected static function signed($v)
+	protected static function one_number($v, $d)
 	{
-		$n = self::whole($v);
-		return $n > 0 ? '+' . $n : ($n < 0 ? self::MINUS . abs($n) : '0');
+		return str_replace('-', self::MINUS, number_format($v, $d, '.', ''));
 	}
-	// The headline, the second line and the case code for numbers of one test (see numbers()), the confirming check (null: not run yet, else its difference in percent) and the spread
-	// of the PC's own sessions (the biggest gap between two session values on one side, percent)
-	protected static function verdict($n, $check, $spread)
+	// "Slower by 7% (5 to 9)" or "Faster by ..." from the point (slower as positive) and the range, which is null when it can not be computed. Point 0 reads slower. One decimal
+	// when the point rounds to 0 or the range's ends round to the same number (display only)
+	public static function verdict($point, $low, $high)
 	{
-		$noticed = max(self::FLOOR_PCT, ceil($n['noticed'] - 1e-9));
-		if($n['low'] > 0 || $n['high'] < 0)
+		$slower = $point >= 0;
+		$p = $slower ? $point : -$point;
+		$text = ($slower ? 'Slower by ' : 'Faster by ');
+		if($low === null)
 		{
-			$slower = $n['low'] > 0;
-			$p = $slower ? $n['point'] : -$n['point'];
-			$lo = $slower ? $n['low'] : -$n['high'];
-			$hi = $slower ? $n['high'] : -$n['low'];
-			$d = (self::whole($p) === 0 || self::whole($lo) === self::whole($hi)) ? 1 : 0;   // a point that rounds to 0%, or a range whose ends round to the same number, is shown with one decimal, point and range (display only)
-			$text = ($slower ? 'Slower by ' : 'Faster by ') . number_format($p, $d, '.', '') . '% (' . number_format($lo, $d, '.', '') . ' to ' . number_format($hi, $d, '.', '') . ')';
-			$name = $slower ? 'slower' : 'faster';
-			if($p >= self::FLOOR_PCT)
-			{
-				if($check !== null && abs($check) >= self::CHECK_PCT)
-				{
-					return array('changed_by_itself', 'Can\'t tell: this PC changed by itself', 'The two "without" sides differ by ' . self::whole(abs($check)) . '%, so the software isn\'t the only thing that changed.');
-				}
-				if($check === null)
-				{
-					return array($name . '_unconfirmed', $text, 'Not confirmed yet');
-				}
-				return array($name . '_confirmed', $text, $slower ? null : 'Check this: new software rarely speeds a PC up.');
-			}
-			return array($name . '_small', $text . ', but it could be the night', 'Two nights can differ by this much with nothing installed.');
+			return $text . number_format($p, self::whole($p) === 0 ? 1 : 0, '.', '') . '%';
 		}
-		if($noticed >= self::CANT_TELL_PCT)
-		{
-			return array('varies', 'Can\'t tell: this PC varies too much', 'Its speed changed by up to ' . self::whole($spread) . '% from one restart to the next.');
-		}
-		return array('no_difference', 'No measurable difference (' . self::signed($n['low']) . ' to ' . self::signed($n['high']) . ')', 'We would have noticed about ' . (int)$noticed . '% or more.');
+		$lo = $slower ? $low : -$high;
+		$hi = $slower ? $high : -$low;
+		$d = (self::whole($p) === 0 || self::whole($lo) === self::whole($hi)) ? 1 : 0;
+		return $text . number_format($p, $d, '.', '') . '% (' . self::one_number($lo, $d) . ' to ' . self::one_number($hi, $d) . ')';
 	}
 
 	// ---- reading the sides ----
@@ -293,7 +272,7 @@ class phoromatic_compare
 				$pick = $k;
 			}
 		}
-		return $pick;
+		return (string)$pick;   // an array key that is all digits comes back as an int
 	}
 	protected static function key($v)
 	{
@@ -303,10 +282,44 @@ class phoromatic_compare
 	{
 		return $k === '' ? 'none' : $k;
 	}
-	protected static function refusal($code, $end, $without, $with)
+	protected static function say($fact, $k)
 	{
-		return array('code' => $code, 'headline' => 'Can\'t compare: ' . $end, 'detail' => 'Without: ' . self::shown($without) . '. With: ' . self::shown($with) . '.',
-			'next' => 'Run both sides again after the PC is set up the same way.');
+		$k = (string)$k;
+		return isset(self::FRIENDLY[$fact][$k]) ? self::FRIENDLY[$fact][$k] : ($k === '' ? 'none' : $k);
+	}
+	// The sentence for a setup fact that differs between the sides (the dominant value of each)
+	protected static function setup_sentence($fact, $without, $with)
+	{
+		if($fact === 'locked' && ($with === 'locked' || $with === 'unlocked'))
+		{
+			return $with === 'locked' ? 'Screen locked' : 'Screen unlocked';
+		}
+		if($fact === 'power_source' && $without === 'ac' && $with === 'battery')
+		{
+			return 'AC adapter unplugged';
+		}
+		if($fact === 'power_source' && $without === 'battery' && $with === 'ac')
+		{
+			return 'AC adapter plugged in';
+		}
+		return sprintf(self::SETUP[$fact][0], self::say($fact, $without) . ' to ' . self::say($fact, $with));
+	}
+	// Why one iteration is left out for its setup, as a fact
+	protected static function left_sentence($fact, $val, $major)
+	{
+		if($fact === 'locked')
+		{
+			return $val === 'locked' ? 'The screen was locked during this run.' : 'The screen was unlocked during this run.';
+		}
+		if($fact === 'power_source' && $val === 'battery' && $major === 'ac')
+		{
+			return 'AC adapter unplugged during this run.';
+		}
+		if($fact === 'power_source' && $val === 'ac' && $major === 'battery')
+		{
+			return 'AC adapter plugged in during this run.';
+		}
+		return self::SETUP[$fact][1] . ' was ' . self::say($fact, $val) . ' during this run (' . self::say($fact, $major) . ' for most of this side).';
 	}
 	// The session value of one test in one iteration (mean of the logs of its trials), or null
 	protected static function iteration_value($trials)
@@ -328,20 +341,18 @@ class phoromatic_compare
 	}
 
 	// The comparison. Returns
-	//   state        'refused' | 'not_enough' | 'compared'
-	//   headline, second_line, refusal   for 'refused' and 'not_enough' (null when compared; then each headline test has its own below)
+	//   state        'compared' (always: nothing is refused)
+	//   differences  facts about how the two sides differ, as sentences ("Power plan changed: Balanced to Best performance", "AC adapter unplugged"), in a fixed order
 	//   sessions     array('without' => n, 'with' => n): sessions that are in the numbers
 	//   left_out     array(array('side', 'loop', 'iteration', 'code', 'reason'), ...): every iteration that is not in the numbers, and why
-	//   headlines    one entry per headline test (the first three tests that are not meters): ref, title, better, case, headline, second_line, numbers
-	//   more         the other tests, same numbers, no verdict
-	//   meter        tests whose main score is a meter reading (Quiet window): numbers, no verdict, for the usage section
+	//   headlines    the first three tests that are not meters: ref, title, better, case ('slower'|'faster'|null), headline ("Slower by 7% (5 to 9)", null when a side has no session), numbers
+	//   more         the other tests, the same
+	//   meter        tests whose main score is a meter reading (Quiet window): numbers, no headline, for the usage section
 	// 'numbers' is array(sessions_without, sessions_with, without_value, with_value (the geometric means, in the test's own unit), values (each side's session values, in the test's
-// own unit, for the page's dot chart: added in 2.2, nothing else changed), and when both sides have 3 sessions or more:
-	// slower_pct, low_pct, high_pct (the range, slower as positive), noticed_pct (shown, 3 or more), noticed_raw, se, df), and for a headline test with a verdict also confirm_pct (the
-	// "without" groups compared, or null when the check could not run) and spread_pct.
+	// own unit, for the page's dot chart), and when both sides have a session: slower_pct, and with 2 sessions or more on both sides low_pct, high_pct (the range, slower as positive), se, df).
 	public static function compare($sides)
 	{
-		$out = array('state' => 'compared', 'headline' => null, 'second_line' => null, 'refusal' => null, 'sessions' => array('without' => 0, 'with' => 0), 'left_out' => array(),
+		$out = array('state' => 'compared', 'differences' => array(), 'sessions' => array('without' => 0, 'with' => 0), 'left_out' => array(),
 			'headlines' => array(), 'more' => array(), 'meter' => array());
 		$loops = array();
 		foreach(array('without', 'with') as $side)
@@ -349,24 +360,26 @@ class phoromatic_compare
 			$loops[$side] = isset($sides[$side]) && is_array($sides[$side]) ? array_values($sides[$side]) : array();
 		}
 
-		// Refused outright: one value for each of these over every loop of both sides
-		foreach(self::OUTRIGHT as $o)
+		// What differs for the whole of both sides: one value for each of these over every loop of both sides
+		foreach(self::OUTRIGHT as $field => $sentence)
 		{
-			$seen = array();
+			$seen = array('without' => array(), 'with' => array());
 			foreach($loops as $side => $list)
 			{
 				foreach($list as $l)
 				{
-					$seen[$side][self::key(isset($l[$o[0]]) ? $l[$o[0]] : null)] = true;
+					$seen[$side][self::key(isset($l[$field]) ? $l[$field] : null)] = true;
 				}
 			}
-			$all = array_keys((isset($seen['without']) ? $seen['without'] : array()) + (isset($seen['with']) ? $seen['with'] : array()));
-			if(count($all) > 1)
+			if(count($seen['without'] + $seen['with']) > 1)
 			{
-				$a = isset($seen['without']) ? implode(', ', array_map(function($k) { return self::shown($k); }, array_keys($seen['without']))) : '';
-				$b = isset($seen['with']) ? implode(', ', array_map(function($k) { return self::shown($k); }, array_keys($seen['with']))) : '';
-				$out['refusal'] = self::refusal($o[0], $o[1], $a, $b);
-				return self::refused($out);
+				$a = implode(', ', array_map(function($k) use ($field) { return $field === 'memory_mb' && is_numeric($k) ? ($k / 1024) . ' GB' : self::shown($k); }, array_keys($seen['without'])));
+				$b = implode(', ', array_map(function($k) use ($field) { return $field === 'memory_mb' && is_numeric($k) ? ($k / 1024) . ' GB' : self::shown($k); }, array_keys($seen['with'])));
+				$text = sprintf($sentence, $a . ' to ' . $b);
+				if(!in_array($text, $out['differences'], true))
+				{
+					$out['differences'][] = $text;
+				}
 			}
 		}
 
@@ -443,7 +456,7 @@ class phoromatic_compare
 					if(self::key($vals[$i]) !== $major)
 					{
 						$out['left_out'][] = array('side' => $side, 'loop' => $r['loop'], 'iteration' => (int)$r['it']['iteration'], 'code' => 'setup_' . $fact,
-							'reason' => self::SETUP[$fact][1] . ' (' . self::shown(self::key($vals[$i])) . ') differs from most of this side (' . self::shown($major) . ').');
+							'reason' => self::left_sentence($fact, self::key($vals[$i]), $major));
 						unset($rows[$i]);
 					}
 				}
@@ -489,37 +502,16 @@ class phoromatic_compare
 				}
 				if($d['without'] !== $d['with'])
 				{
-					$out['refusal'] = self::refusal($fact, $words[0], $d['without'], $d['with']);
-					return self::refused($out);
+					$out['differences'][] = self::setup_sentence($fact, $d['without'], $d['with']);
 				}
 			}
 		}
 
-		// Fewer than 3 sessions on a side: numbers, no verdict
-		$short = $out['sessions']['without'] < self::MIN_SESSIONS || $out['sessions']['with'] < self::MIN_SESSIONS;
-		if($short)
-		{
-			$a = min(self::MIN_SESSIONS, $out['sessions']['without']);
-			$b = min(self::MIN_SESSIONS, $out['sessions']['with']);
-			$out['state'] = 'not_enough';
-			$out['headline'] = 'Not enough restarts: ' . ($a === $b ? $a . ' of ' . self::MIN_SESSIONS . ' on each side' : $a . ' of ' . self::MIN_SESSIONS . ' without, ' . $b . ' of ' . self::MIN_SESSIONS . ' with');
-			$out['second_line'] = 'Restart the PC and run the loop again until each side has ' . self::MIN_SESSIONS . ' restarts. Runs after the same restart count as one.';
-		}
-
 		// Per test
 		$heads = 0;
-		$last_with = null;
-		foreach($sess['with'] as $s)
-		{
-			if($s['on'] !== null && ($last_with === null || $s['on'] > $last_with))
-			{
-				$last_with = $s['on'];
-			}
-		}
 		foreach($order as $ref => $info)
 		{
 			$vals = array('without' => array(), 'with' => array());   // boot ID => log value
-			$when = array();
 			foreach($sess as $side => $list)
 			{
 				foreach($list as $id => $s)
@@ -538,21 +530,32 @@ class phoromatic_compare
 					if(!empty($iv))
 					{
 						$vals[$side][$id] = self::mean($iv);
-						$when[$side][$id] = $s['on'];
 					}
 				}
 			}
 			$better = $info['better'] === 'HIB' ? 'HIB' : 'LIB';
 			$na = count($vals['without']);
 			$nb = count($vals['with']);
-			$row = array('ref' => $ref, 'title' => $info['title'], 'better' => $better, 'case' => null, 'headline' => null, 'second_line' => null,
+			$row = array('ref' => $ref, 'title' => $info['title'], 'better' => $better, 'case' => null, 'headline' => null,
 				'numbers' => array('sessions_without' => $na, 'sessions_with' => $nb, 'without_value' => $na ? exp(self::mean($vals['without'])) : null, 'with_value' => $nb ? exp(self::mean($vals['with'])) : null,
 				'values' => array('without' => array_map('exp', array_values($vals['without'])), 'with' => array_map('exp', array_values($vals['with'])))));
-			if($na >= self::MIN_SESSIONS && $nb >= self::MIN_SESSIONS)
+			if($na >= 1 && $nb >= 1)
 			{
-				$n = self::numbers(array_values($vals['without']), array_values($vals['with']), $better);
-				$row['numbers'] += array('slower_pct' => $n['point'], 'low_pct' => $n['low'], 'high_pct' => $n['high'], 'noticed_raw' => $n['noticed'],
-					'noticed_pct' => max(self::FLOOR_PCT, ceil($n['noticed'] - 1e-9)), 'se' => $n['se'], 'df' => $n['df']);
+				$point = self::slower_pct(self::mean($vals['with']) - self::mean($vals['without']), $better);
+				$range = null;
+				if($na >= self::MIN_RANGE && $nb >= self::MIN_RANGE)
+				{
+					$n = self::numbers(array_values($vals['without']), array_values($vals['with']), $better);
+					$point = $n['point'];
+					$range = $n;
+					$row['numbers'] += array('low_pct' => $n['low'], 'high_pct' => $n['high'], 'se' => $n['se'], 'df' => $n['df']);
+				}
+				$row['numbers']['slower_pct'] = $point;
+				if(!$info['meter'])
+				{
+					$row['case'] = $point >= 0 ? 'slower' : 'faster';
+					$row['headline'] = self::verdict($point, $range === null ? null : $range['low'], $range === null ? null : $range['high']);
+				}
 			}
 			if($info['meter'])
 			{
@@ -562,71 +565,13 @@ class phoromatic_compare
 			if($heads < self::HEADLINES)
 			{
 				$heads++;
-				if(!$short && isset($n) && $na >= self::MIN_SESSIONS && $nb >= self::MIN_SESSIONS)
-				{
-					// The confirming check: three "without" sessions later than the last "with" one, against the earlier ones
-					$check = null;
-					if($last_with !== null)
-					{
-						$early = array();
-						$late = array();
-						foreach($vals['without'] as $id => $v)
-						{
-							$on = $when['without'][$id];
-							if($on === null)
-							{
-								$early = array();
-								$late = array();
-								break;
-							}
-							if($on > $last_with)
-							{
-								$late[] = $v;
-							}
-							else
-							{
-								$early[] = $v;
-							}
-						}
-						if(count($late) >= self::MIN_SESSIONS && count($early) >= self::MIN_SESSIONS)
-						{
-							$check = self::slower_pct(self::welch($early, $late)['diff'], $better);
-						}
-					}
-					$spread = 0.0;
-					foreach($vals as $list)
-					{
-						if(count($list) > 1)
-						{
-							$spread = max($spread, (exp(max($list) - min($list)) - 1.0) * 100.0);
-						}
-					}
-					list($case, $head, $second) = self::verdict($n, $check, $spread);
-					$row['case'] = $case;
-					$row['headline'] = $head;
-					$row['second_line'] = $second;
-					$row['numbers']['confirm_pct'] = $check;
-					$row['numbers']['spread_pct'] = $spread;
-				}
-				else
-				{
-					$row['case'] = 'not_enough';
-				}
 				$out['headlines'][] = $row;
 			}
 			else
 			{
 				$out['more'][] = $row;
 			}
-			unset($n);
 		}
-		return $out;
-	}
-	protected static function refused($out)
-	{
-		$out['state'] = 'refused';
-		$out['headline'] = $out['refusal']['headline'];
-		$out['second_line'] = $out['refusal']['detail'] . ' ' . $out['refusal']['next'];
 		return $out;
 	}
 }

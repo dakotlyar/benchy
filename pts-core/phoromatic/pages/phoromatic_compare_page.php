@@ -5,7 +5,7 @@
 	?compare/<LoopNo> (Baseline mode comparison, B10 checkpoint 2.2): one loop's "without" against "with", as phoromatic_compare says it.
 
 	The class is not called phoromatic_compare because that name is the math's (phoromatic_compare.php); index.php maps the page "compare" to this file.
-	Every sentence about the numbers (headlines, second lines, refusals, left-out reasons) comes back from phoromatic_compare and is printed as it is; the page adds only
+	Every sentence about the numbers (headlines, differences, left-out reasons) comes back from phoromatic_compare and is printed as it is; the page adds only
 	headings, labels and the "what is compared" lines. The page takes only a loop number from the address; the loops, the PC and the results come from the signed-in
 	account's own data (phoromatic_loops, phoromatic_compare_input). Loop labels, PC and suite titles, test titles and units are text people or PCs wrote and are escaped
 	wherever they are printed.
@@ -166,40 +166,6 @@ class phoromatic_compare_page implements pts_webui_interface
 		return '<div class="cp-chartbox">' . $out . '<p class="cp-legend bx-sub"><span class="cp-key cp-key--without" aria-hidden="true"></span> without <span class="cp-key cp-key--with" aria-hidden="true"></span> with <span class="cp-key cp-key--mean" aria-hidden="true"></span> average</p></div>';
 	}
 
-	// ---- friendly names for what a refusal compares ----
-
-	// The values a PC reports for these facts (internal/loopenv, internal/loopres), and what a person reads. The raw value stays in the title.
-	const SHOWN = array(
-		'power_mode' => array('balanced' => 'Balanced', 'best_efficiency' => 'Best power efficiency', 'better_performance' => 'Better performance', 'best_performance' => 'Best performance',
-			'low-power' => 'Low power', 'performance' => 'Performance', 'unknown' => 'Not known', 'none' => 'Not recorded'),
-		'power_source' => array('ac' => 'Plugged in', 'battery' => 'On battery', 'unknown' => 'Not known', 'none' => 'Not recorded'),
-		'locked' => array('locked' => 'Locked', 'unlocked' => 'Unlocked', 'none' => 'Not recorded'),
-		'office' => array('none' => 'Not installed'),
-		'edge' => array('none' => 'Not installed'),
-		'os_build' => array('none' => 'Not recorded'));
-
-	protected static function shown_value($code, $raw)
-	{
-		$raw = trim($raw);
-		if(isset(self::SHOWN[$code][$raw]))
-		{
-			return '<span title="' . self::h($raw) . '">' . self::h(self::SHOWN[$code][$raw]) . '</span>';
-		}
-		return self::h($raw);
-	}
-	// "Without: balanced. With: best_performance." as phoromatic_compare says it, with the names a person reads for the facts of the PC's setup. The text of phoromatic_compare is not
-	// changed: when it does not have this shape, or the fact is not one of those, it is printed as it is.
-	protected static function refusal_detail($refusal)
-	{
-		$code = isset($refusal['code']) ? $refusal['code'] : '';
-		if(!isset(self::SHOWN[$code]) || preg_match('/^Without: (.*)\. With: (.*)\.$/su', $refusal['detail'], $m) !== 1)
-		{
-			return self::h($refusal['detail']);
-		}
-		$say = function($list) use ($code) { return implode(', ', array_map(function($v) use ($code) { return self::shown_value($code, $v); }, explode(', ', $list))); };
-		return 'Without: ' . $say($m[1]) . '. With: ' . $say($m[2]) . '.';
-	}
-
 	// ---- the picker ----
 
 	protected static function started($t)
@@ -274,7 +240,7 @@ class phoromatic_compare_page implements pts_webui_interface
 			$lines .= '<dt>' . self::side_name($side) . '</dt><dd>' . (empty($links) ? '<span class="bx-muted">No loops</span>' : implode(', ', $links)) .
 				($side === 'with' && $pick['label'] !== null && $pick['label'] !== '' ? ' <span class="bx-sub">(' . self::h($pick['label']) . ')</span>' : '') . '</dd>';
 		}
-		$lines .= $r['state'] === 'refused' ? '' : '<dt>Restarts counted</dt><dd>' . self::restarts($r['sessions']['without']) . ' without, ' . self::restarts($r['sessions']['with']) . ' with</dd>';
+		$lines .= '<dt>Restarts counted</dt><dd>' . self::restarts($r['sessions']['without']) . ' without, ' . self::restarts($r['sessions']['with']) . ' with</dd>';
 		$notes = '';
 		if($posted === false)
 		{
@@ -307,19 +273,15 @@ class phoromatic_compare_page implements pts_webui_interface
 		$main .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">What is compared</h2><span class="bx-sub">Same PC, same tests, same way of restarting</span></div><dl class="bx-facts">' . $lines . '</dl>' . $notes . '<p class="bx-sub"><a href="#pick">Change the loops</a></p></section>';
 		$picker = self::picker($no, $candidates, $pick);
 
-		if($r['state'] === 'refused')
+		if(!empty($r['differences']))
 		{
-			$main .= '<section class="bx-card cp-verdict-card"><h2 class="bx-h2 cp-verdict">' . self::h($r['refusal']['headline']) . '</h2><p>' . self::refusal_detail($r['refusal']) . '</p><p class="bx-sub">' . self::h($r['refusal']['next']) . '</p></section>';
-			return $main . self::left_out($r) . $picker;
+			$main .= '<section class="bx-card"><h2 class="bx-h2">What differs</h2><ul>';
+			foreach($r['differences'] as $d)
+			{
+				$main .= '<li>' . self::h($d) . '</li>';
+			}
+			$main .= '</ul></section>';
 		}
-		if($r['state'] === 'not_enough')
-		{
-			$main .= '<section class="bx-card cp-verdict-card"><h2 class="bx-h2 cp-verdict">' . self::h($r['headline']) . '</h2><p class="bx-sub">' . self::h($r['second_line']) . '</p></section>';
-			$main .= self::score_table('Scores so far', 'No verdict yet: the numbers are what the restarts so far gave.', array_merge($r['headlines'], $r['more']), $units);
-			$main .= self::usage($r['meter'], $units);
-			return $main . self::left_out($r) . $picker;
-		}
-
 		foreach($r['headlines'] as $t)
 		{
 			$u = isset($units[$t['ref']]) ? $units[$t['ref']] : '';
@@ -327,11 +289,7 @@ class phoromatic_compare_page implements pts_webui_interface
 			$main .= '<section class="bx-card cp-head"><h2 class="bx-h2">' . self::h($t['title']) . '</h2>';
 			if($t['headline'] !== null)
 			{
-				$main .= '<p class="cp-verdict">' . self::h($t['headline']) . '</p>' . ($t['second_line'] !== null ? '<p class="bx-sub cp-second">' . self::h($t['second_line']) . '</p>' : '');
-			}
-			else
-			{
-				$main .= '<p class="cp-verdict">Not enough restarts with this test</p><p class="bx-sub cp-second">' . self::restarts($n['sessions_without']) . ' without, ' . self::restarts($n['sessions_with']) . ' with. Each side needs ' . phoromatic_compare::MIN_SESSIONS . '.</p>';
+				$main .= '<p class="cp-verdict">' . self::h($t['headline']) . '</p>';
 			}
 			$main .= '<p class="cp-nums">Without ' . self::with_unit($n['without_value'], $u) . ' (' . self::restarts($n['sessions_without']) . '). With ' . self::with_unit($n['with_value'], $u) . ' (' . self::restarts($n['sessions_with']) . ').</p>';
 			$main .= self::chart($n['values'], $u) . '</section>';
@@ -340,12 +298,12 @@ class phoromatic_compare_page implements pts_webui_interface
 		{
 			$main .= '<section class="bx-card"><p><strong>No scores to compare.</strong></p><p class="bx-sub">None of the counted runs has a score that is not a usage reading.</p></section>';
 		}
-		$main .= self::score_table('More scores', 'The other scores of the suite, without a verdict.', $r['more'], $units);
+		$main .= self::score_table('More scores', 'The other scores of the suite.', $r['more'], $units);
 		$main .= self::usage($r['meter'], $units);
 		return $main . self::left_out($r) . $picker;
 	}
 
-	// Without and with for each test, as the PC reported them: no difference, no verdict
+	// Without and with for each test, as the PC reported them, and the percentage
 	protected static function score_table($title, $note, $rows, $units)
 	{
 		if(empty($rows))
@@ -358,10 +316,10 @@ class phoromatic_compare_page implements pts_webui_interface
 			$u = isset($units[$t['ref']]) ? $units[$t['ref']] : '';
 			$n = $t['numbers'];
 			$body .= '<tr><td>' . self::h($t['title']) . '</td><td data-l="Without">' . ($n['sessions_without'] > 0 ? self::with_unit($n['without_value'], $u) . ' <span class="bx-sub">(' . self::restarts($n['sessions_without']) . ')</span>' : '<span class="bx-muted">Not recorded</span>') .
-				'</td><td data-l="With">' . ($n['sessions_with'] > 0 ? self::with_unit($n['with_value'], $u) . ' <span class="bx-sub">(' . self::restarts($n['sessions_with']) . ')</span>' : '<span class="bx-muted">Not recorded</span>') . '</td></tr>';
+				'</td><td data-l="With">' . ($n['sessions_with'] > 0 ? self::with_unit($n['with_value'], $u) . ' <span class="bx-sub">(' . self::restarts($n['sessions_with']) . ')</span>' : '<span class="bx-muted">Not recorded</span>') . '</td><td data-l="Change">' . ($t['headline'] !== null ? self::h($t['headline']) : '') . '</td></tr>';
 		}
 		return '<section class="bx-card bx-card--flush"><div class="bx-card__head"><h2 class="bx-h2">' . self::h($title) . '</h2><span class="bx-sub">' . self::h($note) . '</span></div>' .
-			'<div class="bx-table-wrap" role="region" aria-label="' . self::h($title) . '" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Test</th><th>Without</th><th>With</th></tr></thead><tbody>' . $body . '</tbody></table></div></section>';
+			'<div class="bx-table-wrap" role="region" aria-label="' . self::h($title) . '" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Test</th><th>Without</th><th>With</th><th>Change</th></tr></thead><tbody>' . $body . '</tbody></table></div></section>';
 	}
 	protected static function usage($meter, $units)
 	{
