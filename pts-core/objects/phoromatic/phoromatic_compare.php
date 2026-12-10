@@ -246,7 +246,7 @@ class phoromatic_compare
 			$p = $slower ? $n['point'] : -$n['point'];
 			$lo = $slower ? $n['low'] : -$n['high'];
 			$hi = $slower ? $n['high'] : -$n['low'];
-			$d = self::whole($p) === 0 ? 1 : 0;   // a point that rounds to 0% is shown with one decimal, with its range
+			$d = (self::whole($p) === 0 || self::whole($lo) === self::whole($hi)) ? 1 : 0;   // a point that rounds to 0%, or a range whose ends round to the same number, is shown with one decimal, point and range (display only)
 			$text = ($slower ? 'Slower by ' : 'Faster by ') . number_format($p, $d, '.', '') . '% (' . number_format($lo, $d, '.', '') . ' to ' . number_format($hi, $d, '.', '') . ')';
 			$name = $slower ? 'slower' : 'faster';
 			if($p >= self::FLOOR_PCT)

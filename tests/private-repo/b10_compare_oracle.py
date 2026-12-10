@@ -132,18 +132,18 @@ BASE = steady(100.0, NOISE, 5)
 
 s, sp = mk(BASE, steady(107.0, NOISE, 5))
 add('slower, not confirmed yet', s, sp, state='compared', ref='benchy/t1', case='slower_unconfirmed', second_line='Not confirmed yet',
-    headline_re=r'^Slower by [0-9]+% \([0-9]+ to [0-9]+\)$', meter=['benchy/quiet-window'], headlines=['benchy/t1', 'benchy/t2', 'benchy/t3'], more=['benchy/t4'], sessions={'without': 5, 'with': 5})
+    headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', meter=['benchy/quiet-window'], headlines=['benchy/t1', 'benchy/t2', 'benchy/t3'], more=['benchy/t4'], sessions={'without': 5, 'with': 5})
 
 s, sp = mk(BASE, steady(107.0, NOISE, 5), late=steady(100.0, NOISE[::-1], 3))
 add('slower, confirmed by the later without sessions', s, sp, state='compared', ref='benchy/t1', case='slower_confirmed', second_line=None,
-    headline_re=r'^Slower by [0-9]+% \([0-9]+ to [0-9]+\)$', sessions={'without': 8, 'with': 5})
+    headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', sessions={'without': 8, 'with': 5})
 
 s, sp = mk(BASE, steady(111.0, NOISE, 5), late=steady(111.0, NOISE[::-1], 3))
 add('the confirming check fails: this PC changed by itself', s, sp, state='compared', ref='benchy/t1', case='changed_by_itself',
     headline='Can\'t tell: this PC changed by itself', second_line_re=r'^The two "without" sides differ by 1[01]%, so the software isn\'t the only thing that changed\.$')
 
 s, sp = mk(BASE, steady(101.8, [0.0, 0.05, -0.05, 0.02, -0.02], 5))
-add('slower under 3%', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by [0-9]+% \([0-9]+ to [0-9]+\), but it could be the night$',
+add('slower under 3%', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\), but it could be the night$',
     second_line='Two nights can differ by this much with nothing installed.')
 
 s, sp = mk(BASE, steady(100.0, NOISE[::-1], 5))
@@ -154,10 +154,10 @@ s, sp = mk([100, 112, 91, 105, 96], [101, 110, 93, 104, 97])
 add('this PC varies too much', s, sp, state='compared', ref='benchy/t1', case='varies', headline='Can\'t tell: this PC varies too much', second_line_re=r'^Its speed changed by up to [0-9]+% from one restart to the next\.$')
 
 s, sp = mk(BASE, steady(96.0, NOISE, 5))
-add('faster by 3% or more, not confirmed yet', s, sp, state='compared', ref='benchy/t1', case='faster_unconfirmed', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\)$', second_line='Not confirmed yet')
+add('faster by 3% or more, not confirmed yet', s, sp, state='compared', ref='benchy/t1', case='faster_unconfirmed', headline_re=r'^Faster by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', second_line='Not confirmed yet')
 
 s, sp = mk(BASE, steady(96.0, NOISE, 5), late=steady(100.0, NOISE[::-1], 3))
-add('faster, confirmed', s, sp, state='compared', ref='benchy/t1', case='faster_confirmed', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\)$', second_line='Check this: new software rarely speeds a PC up.')
+add('faster, confirmed', s, sp, state='compared', ref='benchy/t1', case='faster_confirmed', headline_re=r'^Faster by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$', second_line='Check this: new software rarely speeds a PC up.')
 
 s, sp = mk(BASE, steady(90.0, NOISE, 5), late=steady(90.0, NOISE[::-1], 3))
 add('faster, the confirming check fails', s, sp, state='compared', ref='benchy/t1', case='changed_by_itself', headline='Can\'t tell: this PC changed by itself')
@@ -165,13 +165,16 @@ add('faster, the confirming check fails', s, sp, state='compared', ref='benchy/t
 s, sp = mk(steady(100.0, [0.0, 0.05, -0.05, 0.02, -0.02], 5), steady(100.4, [0.0, 0.02, -0.02, 0.01, -0.01], 5))
 add('a point that rounds to 0% shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by 0\.[0-9]% \(0\.[0-9] to 0\.[0-9]\), but it could be the night$')
 
+s, sp = mk(steady(100.0, [0.0, 0.01, -0.01, 0.005, -0.005], 5), steady(102.0, [0.0, 0.01, -0.01, 0.005, -0.005], 5))
+add('a range whose ends round to the same number shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by [0-9]\.[0-9]% \([0-9]\.[0-9] to [0-9]\.[0-9]\), but it could be the night$')
+
 s, sp = mk(steady(100.0, [0.0, 0.05, -0.05, 0.02, -0.02], 5), steady(98.5, [0.0, 0.05, -0.05, 0.02, -0.02], 5))
-add('faster under 3%', s, sp, state='compared', ref='benchy/t1', case='faster_small', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\), but it could be the night$',
+add('faster under 3%', s, sp, state='compared', ref='benchy/t1', case='faster_small', headline_re=r'^Faster by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\), but it could be the night$',
     second_line='Two nights can differ by this much with nothing installed.')
 
 # higher is better (benchy/t2 is a score): the same 7% on the timing is a 7% drop in the score, slower for both
 s, sp = mk(BASE, steady(107.0, NOISE, 5))
-add('a score that fell reads slower', s, sp, state='compared', ref='benchy/t2', case='slower_unconfirmed', headline_re=r'^Slower by [0-9]+% \([0-9]+ to [0-9]+\)$')
+add('a score that fell reads slower', s, sp, state='compared', ref='benchy/t2', case='slower_unconfirmed', headline_re=r'^Slower by [0-9]+(\.[0-9])?% \([0-9]+(\.[0-9])? to [0-9]+(\.[0-9])?\)$')
 
 # fewer than 3 sessions on a side
 s, sp = mk(BASE[:1], steady(107.0, NOISE, 3))

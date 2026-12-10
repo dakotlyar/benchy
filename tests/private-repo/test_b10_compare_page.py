@@ -80,7 +80,7 @@ class TestComparePage(Base):
         _, n = self.make('1', 'with', LABEL, [900, 901, 899, 902])
         body = self.get(n)
         self.assertIn('Without and with', body)
-        m = re.search(r'Slower by (\d+)% \((\d+) to (\d+)\)', body)
+        m = re.search(r'Slower by (\d+(?:\.\d)?)% \((\d+(?:\.\d)?) to (\d+(?:\.\d)?)\)', body)
         self.assertTrue(m, 'a slower headline with its range')
         self.assertIn('Not confirmed yet', body)
         self.assertIn('The PC went to sleep or woke up during this run, so it was left out.', body)

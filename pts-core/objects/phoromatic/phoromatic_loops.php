@@ -70,6 +70,8 @@ class phoromatic_loops
 		'agent_too_old' => 'The Unattended agent on this PC is too old for restart loops. Update it.',
 		'pc_lock_admin' => 'Benchy is running as administrator; restart loops need it without.',
 		'pc_lock_failed' => 'The PC-wide loop file couldn\'t be made, so the restart didn\'t happen.',
+		'watch_not_running' => 'None of the watched software is running on the PC, and this loop needs it running.',
+		'watch_running' => 'Some of the watched software is running on the PC, and this loop needs it stopped.',
 		'other' => 'Something else happened; the PC gave no reason this server knows.');
 	const SETTLE_REASONS = array('settle_boot', 'settle_update', 'settle_wake');
 

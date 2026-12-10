@@ -259,7 +259,7 @@ class TestPhaseReport(Base):
         self.assertEqual(view['reason_text'], 'Something else happened; the PC gave no reason this server knows.')
         self.assertNotIn('newer_engine', json.dumps(view))
         for code in ('settle_boot', 'settle_update', 'settle_wake', 'cooldown', 'pause_requested', 'locked', 'wake_during_test', 'wake_unreadable', 'test_failed', 'two_failed', 'deadline', 'cancelled', 'install_failed',
-                     'engine_stopped', 'unlock_timeout', 'restart_stopped', 'restart_refused', 'other_signed_in', 'activity', 'restart_limit', 'restart_during_test', 'practice_failed', 'engine_changed', 'suite_changed', 'state_unwritable', 'agent_too_old', 'pc_lock_admin', 'pc_lock_failed'):
+                     'engine_stopped', 'unlock_timeout', 'restart_stopped', 'restart_refused', 'other_signed_in', 'activity', 'restart_limit', 'restart_during_test', 'practice_failed', 'engine_changed', 'suite_changed', 'state_unwritable', 'agent_too_old', 'pc_lock_admin', 'pc_lock_failed', 'watch_not_running', 'watch_running'):
             key = loop_id()
             report(self.a1, key, phase='paused', reason=code)
             row = [l for l in loops_in(AID, self.a1_id) if l['LoopKey'] == key][0]
