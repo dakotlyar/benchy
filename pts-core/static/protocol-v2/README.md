@@ -214,7 +214,7 @@ session as an ad-hoc upload.
 
 `runs[].ran_by` and each entry's `source` are what the machine reported. The server shows them as that, and checks a catalog claim against its own catalog without ever refusing a result for it.
 
-## Baseline mode loop reports (the release after 0.22.0, additive)
+## Baseline mode loop reports (Benchy 0.23.0, engine 0.19.0, additive)
 
 Baseline mode runs a suite several times on one PC so a person can compare the PC with and without some software. The engine on the PC runs the loop; the server keeps a record of it and holds scheduled jobs back while one is open. Two things cross this wire: a **phase report** the PC sends, and the `loop` object inside each result it uploads. The desktop client and the Unattended agent don't call the loop route; the engine does, with the token the PC already has.
 
