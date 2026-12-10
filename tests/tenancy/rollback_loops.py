@@ -62,6 +62,8 @@ def loop_run(run, iteration, label='Acme Agent'):
 
 
 def record(account, system, run, upload):
+    # the upload's stored result (all_in counts only an iteration whose UploadID opens a phoromatic_results row, since 2ad3c2294)
+    tn.sql_exec("INSERT OR IGNORE INTO phoromatic_results (AccountID, UploadID, ScheduleID, SystemID, UploadTime, Title, PPRID) VALUES ('%s', %d, 0, '%s', '2026-12-08 18:20:00', 'loop result', 'LOOPFIX%d')" % (account, upload, system, upload))
     return php('echo json_encode(phoromatic_loops::record_result(%s, %s, json_decode(%s, true), %d));' % (phpstr(account), phpstr(system), phpstr(json.dumps(run)), upload)).strip()
 
 
