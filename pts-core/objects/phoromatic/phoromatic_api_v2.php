@@ -230,6 +230,11 @@ class phoromatic_api_v2
 		}
 		$ctx = array('account' => $auth['token']['AccountID'], 'system' => $auth['system'], 'token' => $auth['token']);
 		phoromatic_tenant_context::set($ctx['account']);
+		// An upload-only token (Scope 'upload', the one an unattended machine's person keeps for their own engine) may post a result and report a loop, and nothing else
+		if(isset($ctx['token']['Scope']) && $ctx['token']['Scope'] === 'upload' && $route !== 'local_result' && $route !== 'loop_report')
+		{
+			self::fail(403, 'wrong_token_scope', 'This token can only upload results and report loops.');
+		}
 		if($route !== 'hello' && (int)$ctx['system']['State'] != 1)
 		{
 			self::fail(403, 'system_not_approved', 'This system is not approved. An administrator has to approve it on the Systems page.');
@@ -775,6 +780,11 @@ class phoromatic_api_v2
 		else if($hold === null && (int)$sys['MaintenanceMode'] == 1)
 		{
 			$hold = 'This system is in maintenance mode.';
+		}
+		else if($hold === null && phoromatic_loops::open_on_pc($ctx['account'], $sys['SystemID']) !== null)
+		{
+			// Baseline mode: a loop is open on this PC, so no job disturbs it; the loop's own deadline ends the hold at the latest
+			$hold = 'A Baseline mode loop is open on this PC, so no job is started until it ends.';
 		}
 		$props = json_decode((string)$sys['SystemProperties'], true);
 		$has_info = is_array($props) && isset($props['benchy_agent']) && is_array($props['benchy_agent']) && isset($props['benchy_agent']['hello_on']);

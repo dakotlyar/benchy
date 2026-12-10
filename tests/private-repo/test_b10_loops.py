@@ -7,6 +7,9 @@
     the deadline kept within 25 hours of the start, a loop that was started as something else refused
   * "All results are in" only when the loop has ended and every finished iteration has its result; "No word since" after 30 minutes; a deleted result marks its iteration
   * tenancy: the same loop id from another account, or another system of the same account, is another loop; one account never reads another's
+  * the job hold: no job while a loop is open on the system or on a system of the same PC (the same machine id on a live token), released when it ends or passes its deadline,
+    only a system's newest loop holds, another account's loop never does
+  * the upload-only token (Scope 'upload') posts results and reports loops and is refused (403 wrong_token_scope) on every other route
 
 Run through tests/private-repo/run.sh b10 (also part of http/all).
 """
@@ -19,7 +22,7 @@ from test_lu1_local_results import doc, enroll_in, row_in, up
 from test_native_jobs import Agent
 from test_private_repo_http import AID, srv_sh, sql
 from test_private_repo_tokens import sql_exec
-from v2_helpers import allow_http, call, fixture_result, get_job, hello_body, make_other_account, new_run_id, remove_account, server_log_problems, upload_result
+from v2_helpers import allow_http, call, drop_native_schedule, fixture_result, get_job, hello_body, make_other_account, native_schedule, new_run_id, poll_body, remove_account, server_log_problems, upload_result
 
 BOOT = ('define("PTS_MODE","CLIENT");define("PTS_AUTO_LOAD_OBJECTS",true);define("PHOROMATIC_SERVER",true);$_SERVER["argv"]=array("x");include("/bench/pts-core/pts-core.php");pts_core::init();'
         'phoromatic_server::prepare_database();')
@@ -380,6 +383,18 @@ class TestPhaseReport(Base):
         sql_exec("UPDATE phoromatic_loops SET LastHeardOn = %d WHERE AccountID='%s' AND SystemID='%s' AND LoopKey='%s'" % (time.time() - 99999, AID, self.a1_id, key))
         self.assertFalse(get_loop(AID, no)['silent'])
 
+    def test_an_iteration_that_changes_status_does_not_keep_the_old_reason(self):
+        key = loop_id()
+        reason = lambda: [(r['Status'], r['Reason']) for r in its_of(AID, self.a1_id, key) if r['Iteration'] == 1]
+        self.assertEqual(report(self.a1, key, iteration=1, outcome='left_out', outcome_reason='locked')[0], 200)
+        self.assertEqual(reason(), [('left_out', 'locked')])
+        self.assertEqual(report(self.a1, key, iteration=1, outcome='left_out')[0], 200)
+        self.assertEqual(reason(), [('left_out', 'locked')], 'the same status keeps its reason when this word has none')
+        self.assertEqual(report(self.a1, key, iteration=1, outcome='counted')[0], 200)
+        self.assertEqual(reason(), [('counted', None)], 'counted is not "locked"')
+        self.assertEqual(report(self.a1, key, iteration=1, outcome='failed', outcome_reason='test_failed')[0], 200)
+        self.assertEqual(reason(), [('failed', 'test_failed')], 'a new status takes its own reason')
+
     def test_the_upload_only_token_may_report(self):
         sql_exec("UPDATE phoromatic_system_tokens SET Scope='upload' WHERE SystemID='%s'" % self.a2_id)
         try:
@@ -430,6 +445,105 @@ class TestTenancy(Base):
             self.assertIsNone(loop['SuiteTitle'], 'the title comes from the token\'s own account only')
         finally:
             sql_exec("DELETE FROM phoromatic_native_suites WHERE AccountID='%s' AND SuiteID=7" % self.other)
+
+
+class Rig(Base):
+    """Systems with a due native schedule each, on machine ids of the test's choosing"""
+
+    def rig(self, seed, account=None):
+        account = account or AID
+        token, sid = enroll_in(account, seed, 'b10-hold-' + seed)
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_v2_jobs WHERE SystemID='%s'" % sid)
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_loops WHERE SystemID='%s'" % sid)
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_loop_iterations WHERE SystemID='%s'" % sid)
+        if account == AID:
+            sched = native_schedule(sid)
+            self.addCleanup(drop_native_schedule, sched)
+        self.assertEqual(call('/api/v2/agent/hello', hello_body(seed), token=token)[0], 200)
+        return token, sid
+
+    def poll(self, token, seed):
+        job, body = get_job(token, seed=seed)
+        return job, body['hold']
+
+
+class TestJobHold(Rig):
+    HOLD = 'A Baseline mode loop is open on this PC, so no job is started until it ends.'
+
+    def test_no_job_while_a_loop_is_open_and_the_next_poll_after_it_ends_gets_one(self):
+        token, sid = self.rig('c1')
+        key = loop_id()
+        self.assertEqual(report(token, key, phase='settling', reason='settle_boot')[0], 200)
+        job, hold = self.poll(token, 'c1')
+        self.assertEqual((job, hold), (None, self.HOLD))
+        self.assertEqual(report(token, key, phase='paused', reason='pause_requested')[0], 200)
+        self.assertIsNone(self.poll(token, 'c1')[0], 'a paused loop is still open')
+        self.assertEqual(report(token, key, phase='ended')[0], 200)
+        job, hold = self.poll(token, 'c1')
+        self.assertIsNotNone(job, hold)
+
+    def test_the_hold_ends_at_the_loops_deadline(self):
+        token, sid = self.rig('c2')
+        key = loop_id()
+        self.assertEqual(report(token, key)[0], 200)
+        row = [l for l in loops_in(AID, sid) if l['LoopKey'] == key][0]
+        self.assertTrue(row['DeadlineOn'] > time.time() + 80000, 'the deadline is a day and a bit away')
+        self.assertIsNone(self.poll(token, 'c2')[0])
+        sql_exec("UPDATE phoromatic_loops SET DeadlineOn = %d WHERE AccountID='%s' AND SystemID='%s' AND LoopKey='%s'" % (time.time() - 5, AID, sid, key))
+        job, hold = self.poll(token, 'c2')
+        self.assertIsNotNone(job, 'a loop that is past its deadline holds nothing, whatever state it was left in: %s' % hold)
+
+    def test_only_the_newest_loop_of_a_system_holds(self):
+        token, sid = self.rig('c3')
+        old, new = loop_id(), loop_id()
+        self.assertEqual(report(token, old)[0], 200)
+        self.assertEqual(report(token, new)[0], 200)
+        self.assertEqual(report(token, new, phase='ended')[0], 200)
+        self.assertEqual([l['State'] for l in loops_in(AID, sid) if l['LoopKey'] in (old, new)], ['running', 'ended'])
+        job, hold = self.poll(token, 'c3')
+        self.assertIsNotNone(job, 'the older loop was left open by a PC that moved on: %s' % hold)
+
+    def test_a_loop_on_another_system_of_the_same_pc_holds_and_one_on_another_pc_does_not(self):
+        desk, desk_id = self.rig('c4')
+        agent, agent_id = self.rig('c4')       # the Unattended agent's system: the same machine id on its own live token
+        other_pc, other_id = self.rig('c5')
+        self.assertEqual(report(desk, loop_id())[0], 200)
+        job, hold = self.poll(agent, 'c4')
+        self.assertEqual((job, hold), (None, self.HOLD))
+        job, hold = self.poll(other_pc, 'c5')
+        self.assertIsNotNone(job, hold)
+        # a revoked token no longer says who is on the PC
+        sql_exec("UPDATE phoromatic_system_tokens SET RevokedOn='2026-01-01 00:00:00' WHERE SystemID='%s'" % desk_id)
+        job, hold = self.poll(agent, 'c4')
+        self.assertIsNotNone(job, hold)
+
+    def test_another_accounts_loop_never_holds_even_on_the_same_machine_id(self):
+        mine, mine_id = self.rig('c6')
+        theirs, their_id = self.rig('c6', account=self.other)
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_loops WHERE SystemID='%s'" % their_id)
+        self.assertEqual(report(theirs, loop_id())[0], 200)
+        self.assertEqual(len(loops_in(self.other, their_id)), 1)
+        job, hold = self.poll(mine, 'c6')
+        self.assertIsNotNone(job, hold)
+
+
+class TestUploadOnlyToken(Rig):
+    def test_the_upload_only_token_posts_results_and_reports_loops_and_nothing_else(self):
+        token, sid = self.rig('e1')
+        sql_exec("UPDATE phoromatic_system_tokens SET Scope='upload' WHERE SystemID='%s'" % sid)
+        key = loop_id()
+        self.assertEqual(report(token, key)[0], 200)
+        self.assertEqual(up(token, loop_doc('e1', key, 1))[0], 201)
+        for path, body in (('/api/v2/agent/hello', hello_body('e1')), ('/api/v2/agent/poll', poll_body('e1')), ('/api/v2/jobs/1/events', {'events': []}),
+                           ('/api/v2/jobs/1/end', {'status': 'ok', 'reason': None, 'run': None})):
+            status, reply, _ = call(path, body, token=token)
+            self.assertEqual((status, reply['error']['code']), (403, 'wrong_token_scope'), path)
+        status, reply, _ = call('/api/v2/suites', token=token, method='GET')
+        self.assertEqual((status, reply['error']['code']), (403, 'wrong_token_scope'))
+        status, reply, _ = call('/api/v2/catalog', token=token, method='GET')
+        self.assertEqual((status, reply['error']['code']), (403, 'wrong_token_scope'))
+        sql_exec("UPDATE phoromatic_system_tokens SET Scope=NULL WHERE SystemID='%s'" % sid)
+        self.assertEqual(call('/api/v2/agent/poll', poll_body('e1'), token=token)[0], 200, 'the same token without the scope is an ordinary agent token')
 
 
 if __name__ == '__main__':

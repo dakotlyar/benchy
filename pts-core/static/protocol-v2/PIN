@@ -28,3 +28,4 @@ local-def: v2.schema.json $defs.loop_report_request
 local-def: v2.schema.json $defs.loop_report_response
 local-prop (Baseline mode, B10): v2.schema.json $defs.suites_response.properties.suites.items.properties.loop, the suite's Baseline mode settings. tests/protocol-v2/test_pin.py checks it.
 local-prop: v2.schema.json $defs.suites_response.properties.suites.items.properties.loop
+local-words (token scope, B10; not from the engine repository): v2.schema.json $defs.server_error_code gets `wrong_token_scope` and the 403 row of README.md names it. An upload-only token is refused on every route but POST /api/v2/results and POST /api/v2/loops/{id}.

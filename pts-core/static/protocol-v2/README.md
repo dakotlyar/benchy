@@ -180,7 +180,7 @@ isn't started again a minute later. `lost` is a status only the server sets.
 |---|---|
 | 400 | `bad_request` |
 | 401 | `unauthenticated`, `token_revoked`; on `enroll` only: `code_invalid` (unknown or revoked), `code_expired`, `code_used` |
-| 403 | `tenant_suspended`, `system_not_approved`, `local_results_off` |
+| 403 | `tenant_suspended`, `wrong_token_scope` (an upload-only token on any route but `POST /api/v2/results` and `POST /api/v2/loops/{id}`), `system_not_approved`, `local_results_off` |
 | 404 | `not_found` |
 | 409 | `job_not_yours` (a job of another system in the same account), `job_ended`, `run_conflict` |
 | 413 | `too_large` |

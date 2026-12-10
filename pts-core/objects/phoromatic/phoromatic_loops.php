@@ -490,11 +490,34 @@ class phoromatic_loops
 		$have = self::rows('SELECT UploadID FROM phoromatic_loop_iterations WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k AND Iteration = :i', array(':a' => $account_id, ':y' => $system_id, ':k' => $key, ':i' => $iteration));
 		if(!empty($have))
 		{
-			return $have[0]['UploadID'] !== null || self::run('UPDATE phoromatic_loop_iterations SET Status = :s, Reason = COALESCE(:r, Reason) WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k AND Iteration = :i AND UploadID IS NULL',
+			// a changed status takes its own reason (or none): the old reason belonged to the old status (locked left_out, then counted); the same status keeps what it has when this word has none
+			return $have[0]['UploadID'] !== null || self::run('UPDATE phoromatic_loop_iterations SET Reason = CASE WHEN :s = Status THEN COALESCE(:r, Reason) ELSE :r END, Status = :s WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k AND Iteration = :i AND UploadID IS NULL',
 				array(':s' => $outcome, ':r' => $reason, ':a' => $account_id, ':y' => $system_id, ':k' => $key, ':i' => $iteration));
 		}
 		return self::run('INSERT INTO phoromatic_loop_iterations (AccountID, SystemID, LoopKey, Iteration, RunID, Status, Reason, Fresh) VALUES (:a, :y, :k, :i, :run, :s, :r, 0)',
 			array(':a' => $account_id, ':y' => $system_id, ':k' => $key, ':i' => $iteration, ':run' => is_string($run) ? substr($run, 0, 64) : null, ':s' => $outcome, ':r' => $reason));
+	}
+
+	// ---- the job hold (design section 5): a PC with an open loop is given no job ----
+
+	// The newest loop of this system, or of any system of the account whose live token was enrolled by the same machine id (the id the engine derives from the PC's own id, the same for
+	// every Windows user on it, so the person's engine and the Unattended agent under another user agree), when that loop is open: not ended and not past its deadline. Only a system's
+	// newest loop holds, and only until its deadline, which the report route keeps within 25 hours of the start. A row or null. No machine id on the token means the system alone.
+	public static function open_on_pc($account_id, $system_id, $now = null)
+	{
+		if(!self::ready())
+		{
+			return null;
+		}
+		$now = $now === null ? time() : $now;
+		$r = self::rows('SELECT l.* FROM phoromatic_loops l WHERE l.AccountID = :a AND l.State != \'ended\' AND l.DeadlineOn > :now ' .
+			'AND l.LoopNo = (SELECT MAX(x.LoopNo) FROM phoromatic_loops x WHERE x.AccountID = l.AccountID AND x.SystemID = l.SystemID) ' .
+			'AND (l.SystemID = :y OR l.SystemID IN (SELECT t2.SystemID FROM phoromatic_system_tokens t1 ' .
+				'JOIN phoromatic_system_tokens t2 ON t2.AccountID = t1.AccountID AND t2.MachineID = t1.MachineID AND t2.RevokedOn IS NULL ' .
+				'JOIN phoromatic_systems s ON s.AccountID = t2.AccountID AND s.SystemID = t2.SystemID AND s.DeletedOn IS NULL ' .
+				'WHERE t1.AccountID = :a AND t1.SystemID = :y AND t1.RevokedOn IS NULL AND t1.MachineID IS NOT NULL AND t1.MachineID != \'\')) ' .
+			'ORDER BY l.LoopNo DESC LIMIT 1', array(':a' => $account_id, ':y' => $system_id, ':now' => (int)$now));
+		return empty($r) ? null : $r[0];
 	}
 
 	// ---- reading, for the loop list and the loop page ----

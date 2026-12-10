@@ -1429,7 +1429,8 @@
         "code_expired",
         "code_used",
         "local_results_off",
-        "run_conflict"
+        "run_conflict",
+        "wrong_token_scope"
       ],
       "description": "The codes this server sends. Only the server-reply tests check against this list; an agent accepts any code that matches error_reply's pattern and acts on the HTTP status for one it doesn't know."
     },
