@@ -67,6 +67,9 @@ class phoromatic_loops
 		'engine_changed' => 'Benchy was updated during the loop, so it stopped.',
 		'suite_changed' => 'The suite changed during the loop, so it stopped.',
 		'state_unwritable' => 'The PC could not save the loop\'s progress, so it did not restart.',
+		'agent_too_old' => 'The Unattended agent on this PC is too old for restart loops. Update it.',
+		'pc_lock_admin' => 'Benchy is running as administrator; restart loops need it without.',
+		'pc_lock_failed' => 'The PC-wide loop file couldn\'t be made, so the restart didn\'t happen.',
 		'other' => 'Something else happened; the PC gave no reason this server knows.');
 	const SETTLE_REASONS = array('settle_boot', 'settle_update', 'settle_wake');
 
