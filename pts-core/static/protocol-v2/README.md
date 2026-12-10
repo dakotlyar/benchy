@@ -214,6 +214,75 @@ session as an ad-hoc upload.
 
 `runs[].ran_by` and each entry's `source` are what the machine reported. The server shows them as that, and checks a catalog claim against its own catalog without ever refusing a result for it.
 
+## Baseline mode loop reports (the release after 0.22.0, additive)
+
+Baseline mode runs a suite several times on one PC so a person can compare the PC with and without some software. The engine on the PC runs the loop; the server keeps a record of it and holds scheduled jobs back while one is open. Two things cross this wire: a **phase report** the PC sends, and the `loop` object inside each result it uploads. The desktop client and the Unattended agent don't call the loop route; the engine does, with the token the PC already has.
+
+### `POST /api/v2/loops/{id}`
+
+`{id}` is the engine's loop id (it is also `loop.id` in every result of the loop), 6 to 64 characters from `A-Z a-z 0-9 . _ -`, starting with a letter or digit. A path that doesn't match isn't this route. The account and the system are the token's: a loop is found by them and never by anything in the body, so one PC can't touch another PC's loop.
+
+**Auth.** Bearer token, as every route after `enroll`. The system must be approved. An **upload-only** token (the one the person's own engine keeps on an Unattended PC) may call this route and `POST /api/v2/results`, and nothing else: on any other route it gets `403 wrong_token_scope`.
+
+**Request** (`loop_report_request`, at most 8192 bytes). Sent at each phase change and every 5 minutes while the loop is open:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `v` | 1 | required |
+| `kind` | `restart` or `session` | required. `restart` is a loop with automatic restarts |
+| `planned` | integer 1 to 20 | required. Counted iterations the loop plans |
+| `phase` | string | required. `checking`, `settling`, `running`, `cooling`, `sending`, `countdown`, `restarting`, `paused` or `ended` |
+| `suite` | `{id, revision, tests_sha256}` | required. The suite the loop froze: ids are integers, `tests_sha256` is 64 lowercase hex digits |
+| `reason` | code or null | why the loop is in this **phase** (`settle_boot`, `paused` for `pause_requested`, and so on). Never an iteration's reason |
+| `iteration`, `outcome`, `outcome_reason`, `run` | integer, string, code, run id (each may be null) | with `iteration`: how that iteration ended. `outcome` is `counted`, `practice`, `failed` or `left_out`. `outcome_reason` is **its own** reason, such as `wake_during_test`; absent or null leaves the reason the server already holds. `run` is the saved result's run id (`^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$`). An iteration above `planned`, or an outcome the server doesn't know, is ignored |
+| `started`, `deadline` | RFC 3339 or null | the loop's start and its own deadline. The server keeps the deadline no later than 25 hours after the start |
+| `side` | `without`, `with` or null | the person's choice |
+| `label` | string or null, at most 200 characters | the person's own text. The server removes control and invisible characters and line breaks. It is user text: escape it wherever you print it |
+| `engine` | string or null | the engine version |
+
+Reason codes come from the engine's fixed list (see the engine's `spec/contract-v1/README.md`, "Baseline mode: commands, events and codes"). A code the server doesn't know is kept as `other`. The server writes every sentence itself and shows no free text from a PC.
+
+**Reply.** `200 {"api": 2, "server": "<version>", "cancel": false}`. `cancel` is for a future server-side stop; nothing sets it yet, and the engine ignores it. The first report makes the loop's row, so a loop shows up within seconds of Start. A loop that is already `ended` stays ended: a late report can still change its iterations.
+
+**Errors.**
+
+| HTTP | `error.code` | When |
+|---|---|---|
+| 400 | `bad_request` | the body isn't one JSON object or doesn't match `loop_report_request`; `planned` above 20; the loop id was already started as another kind of loop or for another suite |
+| 401 | `unauthenticated`, `token_revoked` | no or bad token |
+| 403 | `system_not_approved`, `tenant_suspended` | as for every route. An upload-only token never gets `wrong_token_scope` here |
+| 404 | `not_found` | the id doesn't match the pattern above: "No such endpoint." |
+| 413 | `too_large` | body over 8192 bytes |
+| 426 | `https_required` | plain HTTP |
+| 503 | `server_error` | the server's database is still being upgraded (Baseline mode needs schema step 70), or is busy. Try again; the engine does at the next change or tick |
+| 500 | `server_error` | the report couldn't be saved |
+
+A failed report never stops a loop. The engine logs one line and sends the latest state next time.
+
+```
+curl -sS -X POST https://benchy.example/api/v2/loops/20261208T181000Z-4f1c9a \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d @examples/loop_report_request.json
+```
+
+The request body is `examples/loop_report_request.json` and the reply is `examples/loop_report_response.json`; the repository's protocol tests check both against `v2.schema.json`. These examples were not sent to a running server for this document.
+
+### The `loop` object in a result
+
+A result a PC uploads (`POST /api/v2/results`, or a job's result) may carry `runs[].loop`, beside `usage` (result-v1, engine 0.19.0). The server files the run under its loop in the same transaction as the upload: iteration 0 is the practice run, `left_out` names a run the engine threw away (a wake, a restart during the test). The same run again changes nothing, and a counted iteration keeps its first result. A `loop` object the server can't use (wrong shape, ids, sizes) is ignored: the result is stored, ungrouped. Deleting a result marks its iteration "result deleted".
+
+### Suites: `GET /api/v2/suites`
+
+Each suite carries `loop`, `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. It is the server's own reading of the suite's Baseline mode settings, stored as `LoopJSON`: iterations 1 to 20 (3 by default, 8 with restarts), `settle_min` 5 to 30 (10 by default; always 10 without restarts), `cooldown_min` 0 to 10 (1 by default), and `restart` only for a real JSON `true`. A value out of range is refused when the suite is saved; one stored out of range reads back as `null`. A suite that restarts the PC can only be saved by an account administrator.
+
+### The job hold
+
+While a loop is open on a PC, `POST /api/v2/agent/poll` answers that system's agent with no job and `hold` "A Baseline mode loop is open on this PC, so no job is started until it ends." A loop is open when it hasn't ended and its deadline hasn't passed (at most 25 hours after its start). Only a system's newest loop holds. The hold covers every system of the account whose live token was enrolled by the same machine id, so the Unattended agent's system is held by the person's loop on the same PC. The PC's own agent also takes no job while the PC-wide lock file is there (see the engine spec); the server then shows "Busy with a local run: a Baseline mode loop is open".
+
+### What the server shows
+
+"All results are in" appears only when the loop has ended and every finished iteration has a stored result. "No word since" appears after 30 minutes without a report or a result, with the last iteration received.
+
 ## Why it is shaped like this
 
 * **Bearer token, not request signing.** HTTPS is required, the server stores only
