@@ -127,6 +127,8 @@ Other forms: without `--logon-task` the command only records that scheduled admi
 
 Do not open `C:\ProgramData\Benchy\agent-home` in File Explorer and press **Continue** when Windows says "You don't currently have permission to access this folder". Continue gives your account permanent write access to the folder, and the unattended agent then stops running administrator tests, because it no longer trusts a folder that someone who is not an administrator can change. If you want to look at the agent's state, press **Copy details** on the Server agent page instead.
 
+If someone at the machine runs a Baseline mode loop that restarts it, the agent holds its jobs while the loop is open, and the restart signs the agent's account out. [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md#unattended-pcs) explains what to do.
+
 While a machine runs unattended, the tray does not start or stop the agent, **Pair** and the other pairing buttons are off, and the page says "The unattended agent holds this computer's pairing. Stop running unattended first." beside them. The facts at the top of the page then show the server, the system, **Set up by** (the account and the date), the engine and **Runs as**.
 
 The unattended agent starts when the chosen account logs on, not when the machine boots. If that account is logged on while you do the setup, Benchy starts the agent straight away and no restart is needed. After a restart, nothing runs until the account logs on again, so on a bench rig turn on Windows automatic log-on for that account.
