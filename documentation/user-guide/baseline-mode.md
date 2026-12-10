@@ -60,7 +60,7 @@ A loop without automatic restarts only means something if the PC has just been r
 
 If the PC restarted within the last hour and nothing from Benchy has run since, the dialog says "Restarted 4 minutes ago. This loop will count." Windows is busy for a few minutes after it starts, so Benchy waits until the PC has been on for 10 minutes before the first iteration: "Testing starts in 6 min, once the PC has been on for 10." You then see "This is loop 1 of 3 without the software". Do three of these for each side, restarting each time.
 
-If the PC has not been restarted lately, you get **Restart this PC first.** instead. Choose **Restart** in the Start menu. Do not choose **Shut down**: Windows often keeps part of the PC asleep across a shutdown and a power-on, and the next start-up is then not a fresh one. After you sign in, open Benchy and start again. You can also press **Start without a restart**. The loop then runs, and you see its numbers, but it does not count toward "slower" or "no measurable difference".
+If the PC has not been restarted lately, you get **Restart this PC first.** instead. Choose **Restart** in the Start menu. Do not choose **Shut down**: Windows often keeps part of the PC asleep across a shutdown and a power-on, and the next start-up is then not a fresh one. After you sign in, open Benchy and start again. You can also press **Start without a restart**. The loop then runs, and you see its numbers, but it does not count toward the comparison.
 
 When a by-hand loop finishes, the last panel lists what to do next, including "Sign in and open Benchy within an hour", and says that doing the next loop on another day is even better, because it shows how much the PC changes by itself.
 
@@ -210,11 +210,68 @@ The box on the right records what the loop ran on: the PC, the suite, the softwa
 
 The green box **All results are in. Safe to install or restore.** appears only when the loop has ended and every finished iteration has its result stored.
 
-The server groups the loops, keeps their numbers and shows each iteration's result. It does not draw a with-and-without comparison page in this release. To look at two iterations side by side today, open their results and compare them the ordinary way, described in [Reading and comparing results](results.md#compare-two-runs). Compare an iteration from the "without" side with one from the "with" side, never the practice run. One pair of results is the kind of single comparison this page is meant to avoid, so look at all the counted iterations of each side before you decide anything: if they sit close together on both sides and apart from each other, the software made a difference. If they overlap, it did not make one you can measure.
+## Compare without and with
+
+Once both sides have finished, the server can put them side by side. Open one of the finished loops (**Results**, **Loops**, then the loop) and press **Compare without and with**. The button shows on any loop that has ended.
+
+![A finished loop with the Compare without and with button](images/baseline/server-loop-page.png)
+
+The page opens as "Without and with". The server looks at the loops on the same PC, with the same tests and the same way of restarting. Every loop marked Without goes on the "without" side, and the loops marked With that carry the same label as the newest With loop go on the "with" side. If you want something different, use the picker at the bottom of the page, described below.
+
+![The comparison page](images/baseline/compare-page.png)
+
+### What the page shows
+
+**What is compared** lists the loops on each side, with the label of the "with" loops, and how many restarts count on each side. A loop that is still running is counted for the runs it has finished so far, and the page says so.
+
+**What differs** lists, as plain facts, anything that was not the same on the two sides: for example "Power plan changed: Balanced to Best performance", "AC adapter unplugged", "Windows build changed", or "Graphics changed". The page shows this list and does not draw a conclusion from it. The section is left out when nothing differs.
+
+**One block for each of the first three tests** of the suite, each with one line:
+
+> Slower by 22% (20 to 23)
+
+or "Faster by ...". Below it are the two averages, "Without 49,541 MIPS (3 restarts). With 38,885 MIPS (3 restarts).", and a chart with one dot for each restart on each side (circles for without, diamonds for with) and a short bar at each side's average.
+
+Here is what the numbers are:
+
+| On the page | What it is |
+|---|---|
+| One dot | One restart. The scores of the runs after that restart are averaged into a single number, so a restart counts once however many runs followed it. |
+| The average | The average of those numbers over all the counted restarts of that side. |
+| The percentage | How far the "with" average is from the "without" average. A higher score is better for some tests and a lower time is better for others, and "slower" and "faster" follow that. |
+| The two numbers in brackets | The 95% range of the percentage, worked out from how much the restarts differ from one another. It needs at least two restarts on each side. With fewer, the percentage shows alone. |
+
+The page gives the percentage and nothing else. It does not say whether a result is good, bad or large enough to matter. That is for you to decide, and the dots show how far apart or close together the restarts were.
+
+**More scores** lists the rest of the suite's tests in a table, with the average without, the average with and the same "Slower by" or "Faster by" line.
+
+**Usage** is shown when the loops recorded what the PC was doing (see [Record what the PC is doing](#record-what-the-pc-is-doing)). It lists the usage readings, such as CPU and memory, as the PC reported them, without and with, and no percentage. A reading recorded on only one side says "Recorded on one side only".
+
+**Watched programs** is shown when you gave a list of programs to watch. For each entry it lists CPU, Memory and Disk written, without and with: the average, then the lowest and highest over the restarts, and how many restarts that covers, for example "29.43 % (29.02 to 29.86, 3 restarts)". Entries are shown by number, "Watch entry 1", in the order you wrote them, because the list of names stays on the PC. Disk written is the amount the program wrote to disk during the runs. A reading with no data on one side says "Recorded on one side only", and one with none on either side says "Not recorded".
+
+**Left out of the numbers** lists each run that was not counted, with its loop, its iteration, the side and the reason, for example "The run failed.", "It did not start right after a restart." or "AC adapter unplugged during this run.". The practice run is never counted and is not listed.
+
+### Pick the loops yourself
+
+At the bottom, **Pick the loops** lists every loop on this PC with the same tests, with when it started and which side it was marked with. For each one choose **Without**, **With** or **Leave out**, then press **Compare these loops**. Use it when you ran a side twice and want to look at one run only, or when a loop was marked wrongly. **Start over** goes back to the page's own choice.
+
+Loops that ran on another PC, ran a different list of tests or restarted the PC the other way (by hand or automatically) are listed greyed out, with the reason, and can not be chosen. If your "with" loops carry different labels, the page notes that they may not be the same software.
+
+If a loop was started from a schedule, nobody said at the PC which side it was. An administrator marks it. See [Baseline mode: suites, the Loops pages and Unattended PCs](../admin-guide/baseline-mode.md#marking-a-loop-and-the-comparison-page).
+
+### Checking the watched programs
+
+If you gave a list of programs to watch, Benchy checks it before each iteration. A loop on the "with" side pauses if none of the watched programs is running, and a loop on the "without" side pauses if one is. The loop window names the entry by number and says what to do, for example:
+
+> This loop is for the PC with the watched software, but none of it is running (watch entry 1). Start it, or check the entry for a typo, and the loop carries on by itself. Or cancel the loop.
+
+> This loop is for the PC without the watched software, but some of it is running (watch entry 1). Stop it, and the loop carries on by itself. Or cancel the loop.
+
+The server's loop page shows the same reason as "None of the watched software is running on the PC, and this loop needs it running." or "Some of the watched software is running on the PC, and this loop needs it stopped."
 
 ## What this does not do
 
 - It runs on the PC in front of you. A loop cannot be started from the server in this release, and a schedule that holds a Baseline mode suite runs it once, as an ordinary run.
 - Automatic restarts are for Windows. On Linux, only loops without restarts are available, and the by-hand way is the only one.
 - It does not run over Remote Desktop.
-- It will not say "no impact" or "safe". A comparison tells you what was measured on this PC on those nights.
+- It does not interpret the numbers. The comparison page shows the percentage and the range, and what they mean is up to you.

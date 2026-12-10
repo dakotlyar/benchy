@@ -52,6 +52,12 @@ A loop is shown within seconds of being started, because the PC reports to the s
 
 The loop commands, events and report calls are in the reference: see [`json-events.md`](../json-events.md).
 
+## Marking a loop, and the comparison page
+
+A loop started at the PC records its side (Without or With) and its label, because the person typed them. A loop started by a schedule has neither, and it shows **Not marked**. Open the loop under **Results**, **Loops**. On a loop a schedule started, an account administrator sees a **Mark this loop** box with a **Side** (Not marked, Without the software, With the software) and a **Label** of up to 200 characters. Press **Save**. Each change is recorded in the server audit as "Loop marked Without or With". A loop that is not marked is not in the comparison unless someone picks it by hand.
+
+A finished loop has a **Compare without and with** button that opens the comparison page. The user guide's [Compare without and with](../user-guide/baseline-mode.md#compare-without-and-with) explains the page: the percentage and its range for each test, what differs between the sides, the watched programs' own use, and the runs left out. Anyone who can see the loop can open it, and opening it changes nothing. The page uses the account's own loops only.
+
 ## Unattended PCs
 
 The Unattended agent runs tests for the server, as an account of its own, without anyone at the PC (see [Running without asking: unattended](../user-guide/pair-this-machine.md#running-without-asking-unattended)). A loop that restarts the PC is run by a person, in a different account, on the same PC. Two things follow, and the second is the one to tell people about.
