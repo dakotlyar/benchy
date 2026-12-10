@@ -120,7 +120,27 @@ class phoromatic_loops_page implements pts_webui_interface
 		else if(isset($PATH[0]) && $PATH[0] !== '' && $PATH[0] !== 'page')
 		{
 			$loop = ctype_digit($PATH[0]) && strlen($PATH[0]) <= 9 ? phoromatic_loops::get($account, (int)$PATH[0]) : null;
-			$main = $loop === null ? self::missing() : self::one($loop, $now);
+			$notice = '';
+			if($loop !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['loop_mark']))
+			{
+				// An account administrator marks the side and label of a loop a schedule started: a POST with the CSRF token from the same origin, the level read from the database now
+				if(!phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
+				{
+					$notice = phoromatic_ui::message('error', 'Nothing was changed: the form could not be verified (it may have been open too long). Open the loop again and retry.', '', null, false);
+				}
+				else if(!phoromatic_system_admin::admin_allowed())
+				{
+					$notice = phoromatic_ui::message('error', 'Only an account administrator can mark a loop.', '', null, false);
+				}
+				else
+				{
+					$side = isset($_POST['loop_side']) && is_string($_POST['loop_side']) ? $_POST['loop_side'] : '';
+					$said = phoromatic_loops::mark($account, (int)$loop['No'], $side, isset($_POST['loop_label']) ? $_POST['loop_label'] : '', isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?'));
+					$notice = $said === null ? phoromatic_ui::message('ok', 'The loop is marked.', '', null, false) : phoromatic_ui::message('error', self::h($said), '', null, false);
+					$loop = phoromatic_loops::get($account, (int)$PATH[0]);
+				}
+			}
+			$main = $loop === null ? self::missing() : self::one($loop, $now, $notice);
 		}
 		else
 		{
@@ -171,12 +191,23 @@ class phoromatic_loops_page implements pts_webui_interface
 		}
 		return $main;
 	}
-	protected static function one($l, $now)
+	// An administrator's way to say Without or With, and the label, for a loop a schedule started (nobody typed them at the PC)
+	protected static function mark_form($l)
+	{
+		$opt = function($v, $name) use ($l) { return '<option value="' . $v . '"' . (($l['Side'] === null ? '' : $l['Side']) === $v ? ' selected="selected"' : '') . '>' . $name . '</option>'; };
+		return '<section class="bx-card"><h2 class="bx-h2">Mark this loop</h2><p class="bx-sub">A schedule started this loop, so nobody said at the PC whether it was Without or With the software.</p>' .
+			'<form action="?loops/' . (int)$l['No'] . '" method="post">' . write_token_in_form() . '<input type="hidden" name="loop_mark" value="1" />' .
+			'<p><label for="loop-side">Side</label><br /><select name="loop_side" id="loop-side">' . $opt('', 'Not marked') . $opt('without', 'Without the software') . $opt('with', 'With the software') . '</select></p>' .
+			'<p><label for="loop-label">Label</label><br /><input type="text" name="loop_label" id="loop-label" maxlength="' . phoromatic_loops::MAX_LABEL . '" value="' . self::h((string)$l['Label']) . '" /></p>' .
+			'<p><input type="submit" class="bx-btn bx-btn--primary" value="Save" /></p></form></section>';
+	}
+	protected static function one($l, $now, $notice = '')
 	{
 		list($tone, $words) = self::state($l);
 		$by_hand = $l['Kind'] === 'session';
 		$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?results">Results</a><a href="?loops">Loops</a><span aria-current="page">Loop ' . (int)$l['No'] . '</span></nav>';
 		$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">Loop ' . (int)$l['No'] . '</h1><p class="bx-lede">' . self::h($l['SuiteTitle']) . ' on ' . self::h($l['SystemTitle']) . '</p></div></div>';
+		$main .= $notice;
 		// what to say about the loop's results: only "all in" when it is true
 		$waiting = (int)$l['waiting_results'];
 		if($l['ended'] && $l['reason_text'] !== '')
@@ -268,7 +299,8 @@ class phoromatic_loops_page implements pts_webui_interface
 		{
 			$facts .= '<dt>Benchy engine</dt><dd>' . self::h($l['Engine']) . '</dd>';
 		}
-		$main .= '<div class="bx-cols2__side"><section class="bx-card"><h2 class="bx-h2">About this loop</h2><dl class="bx-facts">' . $facts . '</dl></section></div></div>';
+		$main .= '<div class="bx-cols2__side"><section class="bx-card"><h2 class="bx-h2">About this loop</h2><dl class="bx-facts">' . $facts . '</dl></section>' .
+			($l['ScheduleID'] !== null && phoromatic_system_admin::admin_allowed() ? self::mark_form($l) : '') . '</div></div>';
 		return $main;
 	}
 }

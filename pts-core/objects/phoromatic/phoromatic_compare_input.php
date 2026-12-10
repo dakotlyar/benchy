@@ -56,6 +56,34 @@ class phoromatic_compare_input
 		return $pick;
 	}
 
+	// The pick a person made in the picker: $posted is the posted side[] field (LoopNo => 'without' | 'with' | anything else for leave out). Only loops that are candidates of this
+	// loop (this account's, same PC, test list and kind) can be in it: any other number, and any other word, is leave out. Same shape as pick(), plus 'manual' => true and
+	// 'mixed' => true when the With loops carry different labels (then 'label' is null).
+	public static function pick_from($candidates, $posted)
+	{
+		$pick = array('without' => array(), 'with' => array(), 'label' => null, 'manual' => true, 'mixed' => false);
+		$labels = array();
+		foreach(array_reverse($candidates['same']) as $c)   // oldest first
+		{
+			$say = is_array($posted) && isset($posted[$c['No']]) && is_string($posted[$c['No']]) ? $posted[$c['No']] : '';
+			if($say === 'without' || $say === 'with')
+			{
+				$pick[$say][] = $c['No'];
+				if($say === 'with')
+				{
+					$labels[(string)$c['Label']] = true;
+				}
+			}
+		}
+		if(count($labels) === 1)
+		{
+			$l = (string)key($labels);
+			$pick['label'] = $l === '' ? null : $l;
+		}
+		$pick['mixed'] = count($labels) > 1;
+		return $pick;
+	}
+
 	// What phoromatic_compare::compare() takes, for these loop numbers of this account. Returns
 	//   sides     array('without' => array(loop...), 'with' => array(loop...))
 	//   units     test key => the unit its result gave

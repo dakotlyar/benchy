@@ -619,6 +619,76 @@ class phoromatic_loops
 		}
 		return $out;
 	}
+	// The loops the picker lists for one loop: this account's, newest first. 'same' is the same PC, test list and kind (any side or none); 'other' is every other
+	// loop marked without or with, each with why it is not offered ('pc', 'tests' or 'kind'). Each row: No, Side, Label, State, StartedOn, ScheduleID, SystemTitle, SuiteTitle.
+	// Every statement is bound to the account.
+	public static function candidates($account_id, $loop)
+	{
+		$out = array('same' => array(), 'other' => array());
+		if(!self::ready())
+		{
+			return $out;
+		}
+		foreach(self::rows('SELECT l.LoopNo, l.Side, l.Label, l.State, l.StartedOn, l.ScheduleID, l.SuiteTitle, l.SystemID, l.Kind, l.TestsHash, (SELECT s.Title FROM phoromatic_systems s WHERE s.AccountID = l.AccountID AND s.SystemID = l.SystemID) AS SystemTitle ' .
+			'FROM phoromatic_loops l WHERE l.AccountID = :a ORDER BY l.LoopNo DESC LIMIT ' . (4 * self::MAX_PEERS), array(':a' => $account_id)) as $r)
+		{
+			$row = array('No' => (int)$r['LoopNo'], 'Side' => $r['Side'], 'Label' => $r['Label'], 'State' => $r['State'], 'StartedOn' => $r['StartedOn'], 'ScheduleID' => $r['ScheduleID'], 'SystemTitle' => $r['SystemTitle'], 'SuiteTitle' => $r['SuiteTitle']);
+			if($r['SystemID'] === $loop['SystemID'] && $r['Kind'] === $loop['Kind'] && $r['TestsHash'] === $loop['TestsHash'])
+			{
+				if(count($out['same']) < self::MAX_PEERS)
+				{
+					$out['same'][] = $row;
+				}
+			}
+			else if(($r['Side'] === 'without' || $r['Side'] === 'with') && count($out['other']) < self::MAX_PEERS)
+			{
+				$row['Why'] = $r['SystemID'] !== $loop['SystemID'] ? 'pc' : ($r['TestsHash'] !== $loop['TestsHash'] ? 'tests' : 'kind');
+				$out['other'][] = $row;
+			}
+		}
+		return $out;
+	}
+	// An administrator's mark on a loop that a schedule started (side 'without', 'with' or '' for none; the label as typed). Only a scheduled loop of this account can be marked:
+	// a loop started at the PC says its own side and label there. The audit row is written first, in the same transaction. null on success, else why nothing was changed.
+	public static function mark($account_id, $loop_no, $side, $label, $actor, $actor_detail)
+	{
+		if(!self::ready() || ($side !== 'without' && $side !== 'with' && $side !== ''))
+		{
+			return 'Pick Without, With or none; nothing was changed.';
+		}
+		$clean = null;
+		if(is_string($label) && trim($label) !== '')
+		{
+			if(($clean = self::clean_label($label)) === null)
+			{
+				return 'That label is not allowed (at most ' . self::MAX_LABEL . ' characters, no control characters); nothing was changed.';
+			}
+		}
+		$db = phoromatic_server::$db;
+		if(@$db->exec('BEGIN IMMEDIATE') === false)
+		{
+			return 'The database is busy; nothing was changed.';
+		}
+		$r = self::rows('SELECT LoopNo, Side, Label, ScheduleID FROM phoromatic_loops WHERE AccountID = :a AND LoopNo = :n', array(':a' => $account_id, ':n' => (int)$loop_no));
+		if(empty($r) || $r[0]['ScheduleID'] === null)
+		{
+			@$db->exec('ROLLBACK');
+			return 'Only a loop that a schedule started can be marked here.';
+		}
+		if(!phoromatic_admin_audit::record($account_id, 'user', $actor, 'loop_marked', array('actor_detail' => $actor_detail, 'subject_type' => 'loop', 'subject_id' => (string)(int)$loop_no,
+			'detail' => array('loop' => (int)$loop_no, 'side_before' => $r[0]['Side'], 'side_after' => $side === '' ? null : $side, 'label_changed' => $r[0]['Label'] !== $clean))))
+		{
+			$why = phoromatic_admin_audit::last_error();
+			@$db->exec('ROLLBACK');
+			return 'Nothing was changed: the audit record could not be written (' . $why . ').';
+		}
+		if(!self::run('UPDATE phoromatic_loops SET Side = :s, Label = :l WHERE AccountID = :a AND LoopNo = :n', array(':s' => $side === '' ? null : $side, ':l' => $clean, ':a' => $account_id, ':n' => (int)$loop_no)) || @$db->exec('COMMIT') === false)
+		{
+			@$db->exec('ROLLBACK');
+			return 'Nothing was changed because of a database error.';
+		}
+		return null;
+	}
 	// ref => the test's title, from the catalogue this system reported (a ref with no title is left out: the caller shows the ref)
 	public static function test_titles($account_id, $system_id)
 	{

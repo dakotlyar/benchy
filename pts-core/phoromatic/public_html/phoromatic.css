@@ -2175,4 +2175,8 @@ p.bx-bad { font-weight: 600; }
 .cp-key:first-child { margin-left: 0; }
 .cp-key--with { background: var(--ph-accent); border-radius: 0; transform: rotate(45deg) scale(.85); }
 .cp-key--mean { width: 2px; height: 12px; background: var(--ph-text); border-radius: 0; vertical-align: middle; }
+.cp-opts { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+.cp-opt { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cp-off td { color: var(--ph-text-muted); }
+.cp-pickbar { margin: 0; padding: 14px 16px; border-top: 1px solid var(--ph-rule); }
 @media (max-width: 47.5em) { .cp-chart--wide { display: none; } .cp-chart--narrow { display: block; } .cp-head .cp-verdict { font-size: 20px; } }

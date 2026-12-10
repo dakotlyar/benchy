@@ -53,7 +53,7 @@ class phoromatic_compare_page implements pts_webui_interface
 		else if(isset($PATH[0]) && $PATH[0] !== '')
 		{
 			$loop = ctype_digit($PATH[0]) && strlen($PATH[0]) <= 9 ? phoromatic_loops::get($account, (int)$PATH[0]) : null;
-			$main = $loop === null ? self::missing() : self::one($account, $loop);
+			$main = $loop === null ? self::missing() : self::one($account, $loop, self::posted_pick());
 		}
 		else
 		{
@@ -63,6 +63,20 @@ class phoromatic_compare_page implements pts_webui_interface
 		}
 		echo phoromatic_webui_bare($main);
 		echo phoromatic_webui_footer();
+	}
+	// The picker's answer: null when nothing was posted (the default pick), false when something was posted that failed the same-origin check or the CSRF token (the default
+	// pick again, with a message), else the posted side[] field. Reading the picker changes nothing on the server; the token is for the form like every other.
+	protected static function posted_pick()
+	{
+		if($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['pick']))
+		{
+			return null;
+		}
+		if(!phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
+		{
+			return false;
+		}
+		return isset($_POST['side']) && is_array($_POST['side']) ? $_POST['side'] : array();
 	}
 	protected static function missing()
 	{
@@ -152,16 +166,95 @@ class phoromatic_compare_page implements pts_webui_interface
 		return '<div class="cp-chartbox">' . $out . '<p class="cp-legend bx-sub"><span class="cp-key cp-key--without" aria-hidden="true"></span> without <span class="cp-key cp-key--with" aria-hidden="true"></span> with <span class="cp-key cp-key--mean" aria-hidden="true"></span> average</p></div>';
 	}
 
+	// ---- friendly names for what a refusal compares ----
+
+	// The values a PC reports for these facts (internal/loopenv, internal/loopres), and what a person reads. The raw value stays in the title.
+	const SHOWN = array(
+		'power_mode' => array('balanced' => 'Balanced', 'best_efficiency' => 'Best power efficiency', 'better_performance' => 'Better performance', 'best_performance' => 'Best performance',
+			'low-power' => 'Low power', 'performance' => 'Performance', 'unknown' => 'Not known', 'none' => 'Not recorded'),
+		'power_source' => array('ac' => 'Plugged in', 'battery' => 'On battery', 'unknown' => 'Not known', 'none' => 'Not recorded'),
+		'locked' => array('locked' => 'Locked', 'unlocked' => 'Unlocked', 'none' => 'Not recorded'),
+		'office' => array('none' => 'Not installed'),
+		'edge' => array('none' => 'Not installed'),
+		'os_build' => array('none' => 'Not recorded'));
+
+	protected static function shown_value($code, $raw)
+	{
+		$raw = trim($raw);
+		if(isset(self::SHOWN[$code][$raw]))
+		{
+			return '<span title="' . self::h($raw) . '">' . self::h(self::SHOWN[$code][$raw]) . '</span>';
+		}
+		return self::h($raw);
+	}
+	// "Without: balanced. With: best_performance." as phoromatic_compare says it, with the names a person reads for the facts of the PC's setup. The text of phoromatic_compare is not
+	// changed: when it does not have this shape, or the fact is not one of those, it is printed as it is.
+	protected static function refusal_detail($refusal)
+	{
+		$code = isset($refusal['code']) ? $refusal['code'] : '';
+		if(!isset(self::SHOWN[$code]) || preg_match('/^Without: (.*)\. With: (.*)\.$/su', $refusal['detail'], $m) !== 1)
+		{
+			return self::h($refusal['detail']);
+		}
+		$say = function($list) use ($code) { return implode(', ', array_map(function($v) use ($code) { return self::shown_value($code, $v); }, explode(', ', $list))); };
+		return 'Without: ' . $say($m[1]) . '. With: ' . $say($m[2]) . '.';
+	}
+
+	// ---- the picker ----
+
+	protected static function started($t)
+	{
+		return $t === null || (int)$t <= 0 ? '' : '<time datetime="' . date('Y-m-d\TH:i:s', (int)$t) . '" title="' . self::h(date('Y-m-d H:i:s', (int)$t)) . '">' . self::h(date('M j, g:i A', (int)$t)) . '</time>';
+	}
+	const NOT_OFFERED = array('pc' => 'Ran on another PC, so it can\'t be compared with this one.', 'tests' => 'Ran a different list of tests.',
+		'kind' => 'Restarted the PC in a different way (by hand or automatically).');
+
+	// Without / With / Leave out for every loop on this PC with these tests; the loops of another setup are listed too, with the reason, and cannot be chosen
+	protected static function picker($no, $candidates, $pick)
+	{
+		$body = '';
+		foreach(array('same', 'other') as $group)
+		{
+			foreach($candidates[$group] as $c)
+			{
+				$n = (int)$c['No'];
+				$off = $group === 'other';
+				$now = in_array($n, $pick['without'], true) ? 'without' : (in_array($n, $pick['with'], true) ? 'with' : 'out');
+				$radios = '';
+				foreach(array('without' => 'Without', 'with' => 'With', 'out' => 'Leave out') as $v => $name)
+				{
+					$id = 'pk-' . $n . '-' . $v;
+					$radios .= '<span class="cp-opt"><input type="radio" name="side[' . $n . ']" id="' . $id . '" value="' . $v . '"' . (($off ? $v === 'out' : $v === $now) ? ' checked="checked"' : '') . ($off ? ' disabled="disabled"' : '') .
+						' /><label for="' . $id . '">' . $name . '</label></span>';
+				}
+				$label = $c['Side'] === 'without' || $c['Side'] === 'with' ? self::side_name($c['Side']) . ($c['Label'] !== null && $c['Label'] !== '' ? ' (' . self::h($c['Label']) . ')' : '') : '<span class="bx-muted">Not marked</span>';
+				$body .= '<tr' . ($off ? ' class="cp-off"' : '') . '><td>' . self::loop_link($n) . ($off ? '<br /><span class="bx-sub">' . self::h($c['SystemTitle']) . '</span>' : '') . '</td><td data-l="Marked">' . $label . '</td>' .
+					'<td data-l="Started">' . self::started($c['StartedOn']) . '</td><td data-l="Use as"><span class="cp-opts" role="radiogroup" aria-label="Loop ' . $n . '">' . $radios . '</span>' .
+					($off ? '<br /><span class="bx-sub">' . self::h(self::NOT_OFFERED[$c['Why']]) . '</span>' : '') . '</td></tr>';
+			}
+		}
+		if($body === '')
+		{
+			return '';
+		}
+		return '<section class="bx-card bx-card--flush" id="pick"><div class="bx-card__head"><h2 class="bx-h2">Pick the loops</h2><span class="bx-sub">Choose what each loop is for, then compare again</span></div>' .
+			'<form action="?compare/' . (int)$no . '" method="post">' . write_token_in_form() . '<input type="hidden" name="pick" value="1" />' .
+			'<div class="bx-table-wrap" role="region" aria-label="Pick the loops" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Loop</th><th>Marked</th><th>Started</th><th>Use as</th></tr></thead><tbody>' . $body . '</tbody></table></div>' .
+			'<p class="cp-pickbar"><input type="submit" class="bx-btn bx-btn--primary" value="Compare these loops" /> <a class="bx-btn" href="?compare/' . (int)$no . '">Start over</a></p></form></section>';
+	}
+
 	// ---- the page ----
 
 	protected static function loop_link($no)
 	{
 		return '<a href="?loops/' . (int)$no . '">Loop ' . (int)$no . '</a>';
 	}
-	protected static function one($account, $anchor)
+	protected static function one($account, $anchor, $posted = null)
 	{
 		$no = (int)$anchor['No'];
-		$pick = phoromatic_compare_input::pick($account, $anchor);
+		$candidates = phoromatic_loops::candidates($account, $anchor);
+		$pick = $posted === null || $posted === false ? phoromatic_compare_input::pick($account, $anchor) : phoromatic_compare_input::pick_from($candidates, $posted);
+		$manual = !empty($pick['manual']);
 		$in = phoromatic_compare_input::load($account, $pick);
 		$r = phoromatic_compare::compare($in['sides']);
 		$units = $in['units'];
@@ -183,9 +276,21 @@ class phoromatic_compare_page implements pts_webui_interface
 		}
 		$lines .= $r['state'] === 'refused' ? '' : '<dt>Restarts counted</dt><dd>' . self::restarts($r['sessions']['without']) . ' without, ' . self::restarts($r['sessions']['with']) . ' with</dd>';
 		$notes = '';
-		if($anchor['Side'] !== 'without' && $anchor['Side'] !== 'with')
+		if($posted === false)
+		{
+			$notes .= phoromatic_ui::message('warn', 'Nothing was changed: the form could not be verified (it may have been open too long). The loops are shown as they were before.', '', null, false);
+		}
+		if($manual && !in_array($no, $pick['without'], true) && !in_array($no, $pick['with'], true))
+		{
+			$notes .= '<p class="bx-sub">' . self::loop_link($no) . ' is left out of the numbers.</p>';
+		}
+		else if(!$manual && $anchor['Side'] !== 'without' && $anchor['Side'] !== 'with')
 		{
 			$notes .= '<p class="bx-sub">' . self::loop_link($no) . ' is not marked Without or With, so it is not in the numbers.</p>';
+		}
+		if(!empty($pick['mixed']))
+		{
+			$notes .= '<p class="bx-sub">The With loops have different labels, so they may not be the same software.</p>';
 		}
 		foreach($in['no_result'] as $n)
 		{
@@ -199,19 +304,20 @@ class phoromatic_compare_page implements pts_webui_interface
 				$notes .= '<p class="bx-sub">' . self::loop_link($n) . ' is still running. Its finished runs are counted so far.</p>';
 			}
 		}
-		$main .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">What is compared</h2><span class="bx-sub">Same PC, same tests, same way of restarting</span></div><dl class="bx-facts">' . $lines . '</dl>' . $notes . '</section>';
+		$main .= '<section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">What is compared</h2><span class="bx-sub">Same PC, same tests, same way of restarting</span></div><dl class="bx-facts">' . $lines . '</dl>' . $notes . '<p class="bx-sub"><a href="#pick">Change the loops</a></p></section>';
+		$picker = self::picker($no, $candidates, $pick);
 
 		if($r['state'] === 'refused')
 		{
-			$main .= '<section class="bx-card cp-verdict-card"><h2 class="bx-h2 cp-verdict">' . self::h($r['refusal']['headline']) . '</h2><p>' . self::h($r['refusal']['detail']) . '</p><p class="bx-sub">' . self::h($r['refusal']['next']) . '</p></section>';
-			return $main . self::left_out($r);
+			$main .= '<section class="bx-card cp-verdict-card"><h2 class="bx-h2 cp-verdict">' . self::h($r['refusal']['headline']) . '</h2><p>' . self::refusal_detail($r['refusal']) . '</p><p class="bx-sub">' . self::h($r['refusal']['next']) . '</p></section>';
+			return $main . self::left_out($r) . $picker;
 		}
 		if($r['state'] === 'not_enough')
 		{
 			$main .= '<section class="bx-card cp-verdict-card"><h2 class="bx-h2 cp-verdict">' . self::h($r['headline']) . '</h2><p class="bx-sub">' . self::h($r['second_line']) . '</p></section>';
 			$main .= self::score_table('Scores so far', 'No verdict yet: the numbers are what the restarts so far gave.', array_merge($r['headlines'], $r['more']), $units);
 			$main .= self::usage($r['meter'], $units);
-			return $main . self::left_out($r);
+			return $main . self::left_out($r) . $picker;
 		}
 
 		foreach($r['headlines'] as $t)
@@ -236,7 +342,7 @@ class phoromatic_compare_page implements pts_webui_interface
 		}
 		$main .= self::score_table('More scores', 'The other scores of the suite, without a verdict.', $r['more'], $units);
 		$main .= self::usage($r['meter'], $units);
-		return $main . self::left_out($r);
+		return $main . self::left_out($r) . $picker;
 	}
 
 	// Without and with for each test, as the PC reported them: no difference, no verdict
@@ -277,14 +383,18 @@ class phoromatic_compare_page implements pts_webui_interface
 	}
 	protected static function left_out($r)
 	{
-		if(empty($r['left_out']))
-		{
-			return '';
-		}
 		$body = '';
 		foreach($r['left_out'] as $x)
 		{
+			if($x['code'] === 'practice')
+			{
+				continue;   // a practice run is never in the numbers, by design: it would only be noise here
+			}
 			$body .= '<tr><td>' . self::loop_link($x['loop']) . '</td><td data-l="Iteration">' . ((int)$x['iteration'] === 0 ? 'Practice' : (int)$x['iteration']) . '</td><td data-l="Side">' . self::side_name($x['side']) . '</td><td>' . self::h($x['reason']) . '</td></tr>';
+		}
+		if($body === '')
+		{
+			return '';
 		}
 		return '<section class="bx-card bx-card--flush"><div class="bx-card__head"><h2 class="bx-h2">Left out of the numbers</h2><span class="bx-sub">Runs that are not counted, and why</span></div>' .
 			'<div class="bx-table-wrap" role="region" aria-label="Left out of the numbers" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Loop</th><th>Iteration</th><th>Side</th><th>Why</th></tr></thead><tbody>' . $body . '</tbody></table></div></section>';
