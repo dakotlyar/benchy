@@ -2,7 +2,7 @@
 
 A finished test on your own machine is only half the job. This page is for the person who wrote an application test, or looks after the Benchy server the test is meant for, and wants other machines to run it. It covers the three things that stand between a validated test folder and a scheduled run: declaring any picture, document or other data file the test ships with, giving tasks different weights in the score, and what happens to a test after it is finished: how it reaches a server, and the steps in the server's web pages when it does.
 
-It covers Benchy 0.23.0, with engine 0.19.0. Asset declarations and task weights arrived in engine 0.15.0, so a test that uses them sets `min_engine = "0.15.0"`.
+It covers Benchy 0.23.1, with engine 0.19.1. Asset declarations and task weights arrived in engine 0.15.0, so a test that uses them sets `min_engine = "0.15.0"`.
 
 ## Data files the test ships with
 

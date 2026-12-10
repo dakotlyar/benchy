@@ -214,7 +214,7 @@ session as an ad-hoc upload.
 
 `runs[].ran_by` and each entry's `source` are what the machine reported. The server shows them as that, and checks a catalog claim against its own catalog without ever refusing a result for it.
 
-## Baseline mode loop reports (Benchy 0.23.0, engine 0.19.0, additive)
+## Baseline mode loop reports (Benchy 0.23.1, engine 0.19.1, additive)
 
 Baseline mode runs a suite several times on one PC so a person can compare the PC with and without some software. The engine on the PC runs the loop; the server keeps a record of it and holds scheduled jobs back while one is open. Two things cross this wire: a **phase report** the PC sends, and the `loop` object inside each result it uploads. The desktop client and the Unattended agent don't call the loop route; the engine does, with the token the PC already has.
 
@@ -269,7 +269,7 @@ The request body is `examples/loop_report_request.json` and the reply is `exampl
 
 ### The `loop` object in a result
 
-A result a PC uploads (`POST /api/v2/results`, or a job's result) may carry `runs[].loop`, beside `usage` (result-v1, engine 0.19.0). The server files the run under its loop in the same transaction as the upload: iteration 0 is the practice run, `left_out` names a run the engine threw away (a wake, a restart during the test). The same run again changes nothing, and a counted iteration keeps its first result. A `loop` object the server can't use (wrong shape, ids, sizes) is ignored: the result is stored, ungrouped. Deleting a result marks its iteration "result deleted".
+A result a PC uploads (`POST /api/v2/results`, or a job's result) may carry `runs[].loop`, beside `usage` (result-v1, engine 0.19.1). The server files the run under its loop in the same transaction as the upload: iteration 0 is the practice run, `left_out` names a run the engine threw away (a wake, a restart during the test). The same run again changes nothing, and a counted iteration keeps its first result. A `loop` object the server can't use (wrong shape, ids, sizes) is ignored: the result is stored, ungrouped. Deleting a result marks its iteration "result deleted".
 
 ### Suites: `GET /api/v2/suites`
 
@@ -317,5 +317,5 @@ This folder is the engine's `protocol-v2` plus the engine 0.7.0 fields that the 
 - `server_info` (a new definition, with `GET /api/v2/server` and `examples/server_info.json`): the reply described under "Who are you" above.
 - `enroll_request.join_code` (and `examples/enroll_request_join.json`): a join code in place of `code`; `code` is no longer required on its own, exactly one of the two is. See "Join codes" under `enroll`.
 - `GET /api/v2/suites` (account suites, a new definition `suites_response` and `examples/suites_response.json`), and the capability word `account_suites_v1` in `hello_request.engine.capabilities`.
-- `suites_response`'s suites gain `loop` (Baseline mode, B10): `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. `POST /api/v2/loops/{id}` (new definitions `loop_report_request` and `loop_report_response`, with examples): the loop's phase at each change and every 5 minutes, an iteration's outcome, with its own `outcome_reason` (a code from the engine's fixed list; `reason` is only the loop's phase), and a reason code for the phase. Reasons the server doesn't know are kept as `other`, and it writes every sentence itself. A saved run's `loop` object (engine 0.19.0, beside `usage`) files the result under its loop in the same transaction; the same run again changes nothing.
+- `suites_response`'s suites gain `loop` (Baseline mode, B10): `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. `POST /api/v2/loops/{id}` (new definitions `loop_report_request` and `loop_report_response`, with examples): the loop's phase at each change and every 5 minutes, an iteration's outcome, with its own `outcome_reason` (a code from the engine's fixed list; `reason` is only the loop's phase), and a reason code for the phase. Reasons the server doesn't know are kept as `other`, and it writes every sentence itself. A saved run's `loop` object (engine 0.19.1, beside `usage`) files the result under its loop in the same transaction; the same run again changes nothing.
 - `POST /api/v2/results` (local result upload, a new definition `local_result_response`, `examples/local_result_response.json`, the two error codes `local_results_off` and `run_conflict` and the section "Local results" below). The optional result-v1 fields `runs[].machine_id`, `runs[].ran_by` and `result_entry.source` that it reads are in `result-v1.schema.json`.
