@@ -19,6 +19,10 @@
   "reason": "Account and system come from the authenticated token and its job row (plan A4: protocol v2 checked clean)",
   "snippet": "phoromatic_server::phoromatic_account_system_path($job['AccountID'], $job['SystemID']) . 'jobs/'"
  },
+ "pts-core/objects/phoromatic/phoromatic_compare_input.php::phoromatic_account_result_path::8139fb1da9": {
+  "reason": "Account id is the signed-in account's (the page passes its session's); the upload id is the UploadID of that account's own loop iteration row (a number the server made); nothing from the request but the loop number",
+  "snippet": "phoromatic_server::phoromatic_account_result_path($account_id, $upload_id) . 'result.json'"
+ },
  "pts-core/objects/phoromatic/phoromatic_local_results.php::phoromatic_account_result_path::a7f67085b9": {
   "reason": "The row is the result page's own, read with the signed-in account's AccountID in its WHERE (phoromatic_result.php); the saved result.json beside it is that account's",
   "snippet": "phoromatic_server::phoromatic_account_result_path($row['AccountID'], $row['UploadID']) . 'result.json'"

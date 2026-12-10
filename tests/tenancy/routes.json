@@ -327,6 +327,14 @@
    "note": "Baseline mode loops: the list (?loops) and one loop (?loops/<number>), the account's own, found by number only",
    "who": "tenant"
   },
+  "compare_page": {
+   "crawl": [
+    "/?compare",
+    "/?compare/1"
+   ],
+   "note": "Baseline mode comparison (?compare/<number>): one of the account's own loops against its peers, found by number only",
+   "who": "tenant"
+  },
   "tracker": {
    "crawl": [
     "/?tracker",

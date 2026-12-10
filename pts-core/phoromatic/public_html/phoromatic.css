@@ -1767,14 +1767,14 @@ div.table_test_box em, div.pts_test_boxes em
 {
 	:root:not([data-theme="light"]) div#pts_results_area svg,
 	:root:not([data-theme="light"]) p.result_object svg,
-	:root:not([data-theme="light"]) section svg:not(.bx-ico)
+	:root:not([data-theme="light"]) section svg:not(.bx-ico):not(.cp-chart)
 	{
 		filter: invert(.895) hue-rotate(180deg);
 	}
 }
 :root[data-theme="dark"] div#pts_results_area svg,
 :root[data-theme="dark"] p.result_object svg,
-:root[data-theme="dark"] section svg:not(.bx-ico)
+:root[data-theme="dark"] section svg:not(.bx-ico):not(.cp-chart)
 {
 	filter: invert(.895) hue-rotate(180deg);
 }
@@ -2152,3 +2152,27 @@ p.bx-bad { font-weight: 600; }
 .lp-dots{display:inline-flex;gap:3px;vertical-align:middle}.lp-dots i{width:10px;height:10px;border-radius:3px;background:var(--ph-sunk);border:1px solid var(--ph-btn-edge)}.lp-dots .g{background:var(--ph-good);border-color:var(--ph-good)}.lp-dots .b{background:var(--ph-bad);border-color:var(--ph-bad)}
 .lp-nowrap{white-space:nowrap}
 @media (max-width:47.5em){.lp-cards,.lp-cards tbody,.lp-cards tr,.lp-cards td{display:block}.lp-cards thead{display:none}.lp-cards tr{padding:10px 16px;border-top:1px solid var(--ph-rule)}.lp-cards td{padding:3px 0;border:0}.lp-cards td:empty{display:none}.lp-cards td[data-l]::before{content:attr(data-l) ": ";color:var(--ph-text-muted);font-size:13px}.lp-cards{min-width:0}}
+
+/* The comparison page (?compare/<n>, pages/phoromatic_compare_page.php). The dot chart is drawn with the theme's own colors, so the dark theme's invert filter above skips it (.cp-chart);
+   a narrow drawing is shown at phone width, because the wide one scaled down has text too small to read. */
+.cp-head .cp-verdict, .cp-verdict-card .cp-verdict { margin: 6px 0 2px; font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--ph-heading); }
+.cp-verdict-card .cp-verdict { margin-top: 0; font-size: 19px; }
+.cp-head p.cp-second { margin: 0 0 8px; font-size: 14px; }
+.cp-nums { margin: 8px 0 4px; color: var(--ph-text-muted); font-size: 14px; }
+.cp-chartbox { margin: 8px 0 0; }
+.cp-chart { display: block; width: 100%; max-width: 640px; height: auto; }
+.cp-chart--narrow { display: none; max-width: 340px; }
+.cp-chart .cp-t { fill: var(--ph-text-muted); font: 12px/1.2 system-ui, sans-serif; }
+.cp-chart--narrow .cp-t { font-size: 13px; }
+.cp-chart .cp-t--row { fill: var(--ph-text); font-weight: 600; }
+.cp-chart .cp-axis { stroke: var(--ph-control-edge); stroke-width: 1; }
+.cp-chart .cp-rail { stroke: var(--ph-border); stroke-width: 2; }
+.cp-chart .cp-mean { stroke: var(--ph-text); stroke-width: 2; }
+.cp-chart .cp-dot--without { fill: var(--ph-na); stroke: var(--ph-surface); stroke-width: 1.5; }
+.cp-chart .cp-dot--with { fill: var(--ph-accent); stroke: var(--ph-surface); stroke-width: 1.5; }
+.cp-legend { margin: 4px 0 0; }
+.cp-key { display: inline-block; width: 10px; height: 10px; margin: 0 2px 0 8px; vertical-align: baseline; background: var(--ph-na); border-radius: 50%; }
+.cp-key:first-child { margin-left: 0; }
+.cp-key--with { background: var(--ph-accent); border-radius: 0; transform: rotate(45deg) scale(.85); }
+.cp-key--mean { width: 2px; height: 12px; background: var(--ph-text); border-radius: 0; vertical-align: middle; }
+@media (max-width: 47.5em) { .cp-chart--wide { display: none; } .cp-chart--narrow { display: block; } .cp-head .cp-verdict { font-size: 20px; } }

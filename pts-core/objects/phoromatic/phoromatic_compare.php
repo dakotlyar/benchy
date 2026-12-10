@@ -335,7 +335,8 @@ class phoromatic_compare
 	//   headlines    one entry per headline test (the first three tests that are not meters): ref, title, better, case, headline, second_line, numbers
 	//   more         the other tests, same numbers, no verdict
 	//   meter        tests whose main score is a meter reading (Quiet window): numbers, no verdict, for the usage section
-	// 'numbers' is array(sessions_without, sessions_with, without_value, with_value (the geometric means, in the test's own unit), and when both sides have 3 sessions or more:
+	// 'numbers' is array(sessions_without, sessions_with, without_value, with_value (the geometric means, in the test's own unit), values (each side's session values, in the test's
+// own unit, for the page's dot chart: added in 2.2, nothing else changed), and when both sides have 3 sessions or more:
 	// slower_pct, low_pct, high_pct (the range, slower as positive), noticed_pct (shown, 3 or more), noticed_raw, se, df), and for a headline test with a verdict also confirm_pct (the
 	// "without" groups compared, or null when the check could not run) and spread_pct.
 	public static function compare($sides)
@@ -545,7 +546,8 @@ class phoromatic_compare
 			$na = count($vals['without']);
 			$nb = count($vals['with']);
 			$row = array('ref' => $ref, 'title' => $info['title'], 'better' => $better, 'case' => null, 'headline' => null, 'second_line' => null,
-				'numbers' => array('sessions_without' => $na, 'sessions_with' => $nb, 'without_value' => $na ? exp(self::mean($vals['without'])) : null, 'with_value' => $nb ? exp(self::mean($vals['with'])) : null));
+				'numbers' => array('sessions_without' => $na, 'sessions_with' => $nb, 'without_value' => $na ? exp(self::mean($vals['without'])) : null, 'with_value' => $nb ? exp(self::mean($vals['with'])) : null,
+				'values' => array('without' => array_map('exp', array_values($vals['without'])), 'with' => array_map('exp', array_values($vals['with'])))));
 			if($na >= self::MIN_SESSIONS && $nb >= self::MIN_SESSIONS)
 			{
 				$n = self::numbers(array_values($vals['without']), array_values($vals['with']), $better);

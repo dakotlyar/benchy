@@ -201,6 +201,10 @@ class phoromatic_loops_page implements pts_webui_interface
 		{
 			$main .= phoromatic_ui::message('info', '<strong>' . self::h($words) . '.</strong> ' . ($l['reason_text'] !== '' ? self::h($l['reason_text']) : 'Last heard from this PC ' . self::when($l['LastHeardOn'], $now) . '.'), '', null, false);
 		}
+		if($l['ended'])
+		{
+			$main .= '<p><a class="bx-btn" href="?compare/' . (int)$l['No'] . '">Compare without and with</a></p>';
+		}
 		// the iterations: the ones the server has, then the planned ones that have not started
 		$have = array();
 		foreach($l['iterations'] as $i)

@@ -31,7 +31,7 @@ class phoromatic_nav
 		'tests' => array('tests', 'tests'), 'build_suite' => array('tests', 'build_suite'), 'local_suites' => array('tests', 'local_suites'),
 		'private_repository' => array('tests', 'private_repository'), 'create_test' => array('tests', null),
 		'testing' => array('testing', null), 'schedules' => array('testing', 'schedules'), 'sched' => array('testing', 'sched'), 'benchmark' => array('testing', 'benchmark'),
-		'results' => array('results', 'results'), 'tracker' => array('results', 'tracker'), 'loops' => array('results', 'loops'), 'result' => array('results', null), 'logs' => array('results', null), 'search' => array('results', null),
+		'results' => array('results', 'results'), 'tracker' => array('results', 'tracker'), 'loops' => array('results', 'loops'), 'compare' => array('results', 'loops'), 'result' => array('results', null), 'logs' => array('results', null), 'search' => array('results', null),
 		'settings' => array('account', 'settings'), 'users' => array('account', 'users'), 'account_activity' => array('account', 'account_activity'),
 		'account_audit' => array('account', 'account_audit'), 'password' => array('account', 'password'), 'caches' => array('account', null));
 	// page => Server row item

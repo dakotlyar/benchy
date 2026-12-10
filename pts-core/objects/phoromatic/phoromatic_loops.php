@@ -598,6 +598,41 @@ class phoromatic_loops
 		}
 		return $loop;
 	}
+
+	// ---- for the comparison page (B10 2.2) ----
+
+	const MAX_PEERS = 40;   // loops one comparison reads (newest first); a person's own comparison has a handful
+
+	// The loops the comparison can start from one loop: this account's, on the same system, with the same test list and kind, marked without or with. Newest first.
+	// array of array('No', 'Side', 'Label'). Another account's loop is never here (every statement is bound to the account).
+	public static function peers($account_id, $loop)
+	{
+		if(!self::ready())
+		{
+			return array();
+		}
+		$out = array();
+		foreach(self::rows('SELECT LoopNo, Side, Label FROM phoromatic_loops WHERE AccountID = :a AND SystemID = :y AND Kind = :k AND TestsHash IS :t AND Side IN (\'without\', \'with\') ORDER BY LoopNo DESC LIMIT ' . self::MAX_PEERS,
+			array(':a' => $account_id, ':y' => $loop['SystemID'], ':k' => $loop['Kind'], ':t' => $loop['TestsHash'])) as $r)
+		{
+			$out[] = array('No' => (int)$r['LoopNo'], 'Side' => $r['Side'], 'Label' => $r['Label']);
+		}
+		return $out;
+	}
+	// ref => the test's title, from the catalogue this system reported (a ref with no title is left out: the caller shows the ref)
+	public static function test_titles($account_id, $system_id)
+	{
+		$out = array();
+		foreach(self::rows('SELECT Ref, TestJSON FROM phoromatic_system_catalogue WHERE AccountID = :a AND SystemID = :y', array(':a' => $account_id, ':y' => $system_id)) as $r)
+		{
+			$t = json_decode((string)$r['TestJSON'], true);
+			if(is_array($t) && isset($t['title']) && is_string($t['title']) && $t['title'] !== '')
+			{
+				$out[$r['Ref']] = $t['title'];
+			}
+		}
+		return $out;
+	}
 }
 
 ?>
