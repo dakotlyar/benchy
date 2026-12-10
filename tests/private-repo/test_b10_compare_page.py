@@ -118,7 +118,7 @@ class TestComparePage(Base):
         key = loop_id()
         post(self.a1, key, 1, 1000, '5', 'without', None, 'e' * 32)
         n = number_of(key)
-        self.assertEqual(report(self.a1, key, phase='ended', kind='session', side='without')[0], 200)
+        self.assertEqual(report(self.a1, key, phase='ended', side='without', suite=dict(SUITE, tests_sha256='5' * 64))[0], 200)
         status, _, body = self.page.get('/?loops/%d' % n)
         self.assertEqual(status, 200)
         self.assertIn('href="?compare/%d"' % n, body)
