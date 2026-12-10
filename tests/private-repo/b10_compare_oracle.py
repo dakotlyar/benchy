@@ -154,7 +154,16 @@ s, sp = mk([100, 112, 91, 105, 96], [101, 110, 93, 104, 97])
 add('this PC varies too much', s, sp, state='compared', ref='benchy/t1', case='varies', headline='Can\'t tell: this PC varies too much', second_line_re=r'^Its speed changed by up to [0-9]+% from one restart to the next\.$')
 
 s, sp = mk(BASE, steady(96.0, NOISE, 5))
-add('faster by 3% or more', s, sp, state='compared', ref='benchy/t1', case='faster', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\)$', second_line='Check this: new software rarely speeds a PC up.')
+add('faster by 3% or more, not confirmed yet', s, sp, state='compared', ref='benchy/t1', case='faster_unconfirmed', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\)$', second_line='Not confirmed yet')
+
+s, sp = mk(BASE, steady(96.0, NOISE, 5), late=steady(100.0, NOISE[::-1], 3))
+add('faster, confirmed', s, sp, state='compared', ref='benchy/t1', case='faster_confirmed', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\)$', second_line='Check this: new software rarely speeds a PC up.')
+
+s, sp = mk(BASE, steady(90.0, NOISE, 5), late=steady(90.0, NOISE[::-1], 3))
+add('faster, the confirming check fails', s, sp, state='compared', ref='benchy/t1', case='changed_by_itself', headline='Can\'t tell: this PC changed by itself')
+
+s, sp = mk(steady(100.0, [0.0, 0.05, -0.05, 0.02, -0.02], 5), steady(100.4, [0.0, 0.02, -0.02, 0.01, -0.01], 5))
+add('a point that rounds to 0% shows a decimal', s, sp, state='compared', ref='benchy/t1', case='slower_small', headline_re=r'^Slower by 0\.[0-9]% \(0\.[0-9] to 0\.[0-9]\), but it could be the night$')
 
 s, sp = mk(steady(100.0, [0.0, 0.05, -0.05, 0.02, -0.02], 5), steady(98.5, [0.0, 0.05, -0.05, 0.02, -0.02], 5))
 add('faster under 3%', s, sp, state='compared', ref='benchy/t1', case='faster_small', headline_re=r'^Faster by [0-9]+% \([0-9]+ to [0-9]+\), but it could be the night$',

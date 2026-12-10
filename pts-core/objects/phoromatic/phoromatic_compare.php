@@ -240,27 +240,28 @@ class phoromatic_compare
 	protected static function verdict($n, $check, $spread)
 	{
 		$noticed = max(self::FLOOR_PCT, ceil($n['noticed'] - 1e-9));
-		if($n['low'] > 0)
+		if($n['low'] > 0 || $n['high'] < 0)
 		{
-			$text = 'Slower by ' . self::whole($n['point']) . '% (' . self::whole($n['low']) . ' to ' . self::whole($n['high']) . ')';
-			if($n['point'] >= self::FLOOR_PCT)
+			$slower = $n['low'] > 0;
+			$p = $slower ? $n['point'] : -$n['point'];
+			$lo = $slower ? $n['low'] : -$n['high'];
+			$hi = $slower ? $n['high'] : -$n['low'];
+			$d = self::whole($p) === 0 ? 1 : 0;   // a point that rounds to 0% is shown with one decimal, with its range
+			$text = ($slower ? 'Slower by ' : 'Faster by ') . number_format($p, $d, '.', '') . '% (' . number_format($lo, $d, '.', '') . ' to ' . number_format($hi, $d, '.', '') . ')';
+			$name = $slower ? 'slower' : 'faster';
+			if($p >= self::FLOOR_PCT)
 			{
 				if($check !== null && abs($check) >= self::CHECK_PCT)
 				{
 					return array('changed_by_itself', 'Can\'t tell: this PC changed by itself', 'The two "without" sides differ by ' . self::whole(abs($check)) . '%, so the software isn\'t the only thing that changed.');
 				}
-				return array($check === null ? 'slower_unconfirmed' : 'slower_confirmed', $text, $check === null ? 'Not confirmed yet' : null);
+				if($check === null)
+				{
+					return array($name . '_unconfirmed', $text, 'Not confirmed yet');
+				}
+				return array($name . '_confirmed', $text, $slower ? null : 'Check this: new software rarely speeds a PC up.');
 			}
-			return array('slower_small', $text . ', but it could be the night', 'Two nights can differ by this much with nothing installed.');
-		}
-		if($n['high'] < 0)
-		{
-			$text = 'Faster by ' . self::whole(-$n['point']) . '% (' . self::whole(-$n['high']) . ' to ' . self::whole(-$n['low']) . ')';
-			if(-$n['point'] >= self::FLOOR_PCT)
-			{
-				return array('faster', $text, 'Check this: new software rarely speeds a PC up.');
-			}
-			return array('faster_small', $text . ', but it could be the night', 'Two nights can differ by this much with nothing installed.');
+			return array($name . '_small', $text . ', but it could be the night', 'Two nights can differ by this much with nothing installed.');
 		}
 		if($noticed >= self::CANT_TELL_PCT)
 		{

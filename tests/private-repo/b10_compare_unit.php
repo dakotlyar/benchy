@@ -171,7 +171,7 @@ foreach($fx['cases'] as $c)
 		}
 	}
 }
-foreach(array('slower_unconfirmed', 'slower_confirmed', 'changed_by_itself', 'slower_small', 'no_difference', 'varies', 'faster', 'faster_small') as $case)
+foreach(array('slower_unconfirmed', 'slower_confirmed', 'changed_by_itself', 'slower_small', 'no_difference', 'varies', 'faster_unconfirmed', 'faster_confirmed', 'faster_small') as $case)
 {
 	check('wording row reached: ' . $case, isset($seen_cases[$case]));
 }
