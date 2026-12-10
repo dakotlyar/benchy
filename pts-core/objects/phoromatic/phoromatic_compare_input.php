@@ -26,6 +26,8 @@ class phoromatic_compare_input
 	const MAX_RESULT_BYTES = 4194304;   // a stored native result is read up to this size
 	// Tests whose scores are meter readings (usage), not the speed of the PC: shown under usage, never as a headline
 	const METER_REFS = array('benchy/quiet-window');
+	const MAX_USAGE_BYTES = 262144;     // a run's usage object is read up to this size (C3)
+	const MAX_WATCH = 16;               // watch entries read from a run (C3)
 
 	// The default pick from one loop (picking by hand is checkpoint 2.3): the loops on the same PC, test list and kind, "without" loops against the "with" loops that
 	// carry the newest "with" loop's label. Returns array('without' => array(LoopNo...), 'with' => array(LoopNo...), 'label' => the label or null)
@@ -91,7 +93,7 @@ class phoromatic_compare_input
 	//   no_result LoopNos that have no stored result yet (they are not in the sides: there is nothing to say about their PC)
 	public static function load($account_id, $pick)
 	{
-		$out = array('sides' => array('without' => array(), 'with' => array()), 'units' => array(), 'loops' => array(), 'no_result' => array());
+		$out = array('sides' => array('without' => array(), 'with' => array()), 'units' => array(), 'loops' => array(), 'no_result' => array(), 'watch' => array('without' => array(), 'with' => array()));
 		foreach(array('without', 'with') as $side)
 		{
 			foreach($pick[$side] as $no)
@@ -108,6 +110,10 @@ class phoromatic_compare_input
 					continue;
 				}
 				$out['sides'][$side][] = $loop;
+				foreach($loop['watch'] as $w)
+				{
+					$out['watch'][$side][] = $w;
+				}
 				$out['loops'][(int)$l['No']] = array('label' => $l['Label'], 'side' => $side, 'system' => $l['SystemTitle']);
 			}
 		}
@@ -119,6 +125,7 @@ class phoromatic_compare_input
 	{
 		$facts = null;
 		$its = array();
+		$watch = array();
 		foreach($l['iterations'] as $i)
 		{
 			$tests = array();
@@ -129,6 +136,11 @@ class phoromatic_compare_input
 				{
 					$facts = self::facts($run);
 					$tests = self::tests($run, $titles, $units);
+					$w = self::watch($run);
+					if(!empty($w))
+					{
+						$watch[] = $w;
+					}
 				}
 			}
 			$it = array('iteration' => (int)$i['Iteration'], 'status' => (string)$i['Status'], 'reason' => $i['Reason'], 'boot_id' => $i['BootID'],
@@ -140,7 +152,52 @@ class phoromatic_compare_input
 			return null;
 		}
 		return array('no' => (int)$l['No'], 'label' => (string)$l['Label'], 'kind' => $l['Kind'], 'system_id' => $l['SystemID'], 'machine_id' => $facts['machine_id'],
-			'tests_sha256' => $l['TestsHash'], 'engine' => $l['Engine'], 'cpu' => $facts['cpu'], 'gpu' => $facts['gpu'], 'memory_mb' => $facts['memory_mb'], 'iterations' => $its);
+			'tests_sha256' => $l['TestsHash'], 'engine' => $l['Engine'], 'cpu' => $facts['cpu'], 'gpu' => $facts['gpu'], 'memory_mb' => $facts['memory_mb'], 'iterations' => $its, 'watch' => $watch);
+	}
+
+	// Watched programs of one run (the usage meter's windows): array(entry number (1 to 16, the place in the list; the PC's names for them stay out) => array('cpu', 'mem', 'disk' =>
+	// the mean of the readings over the run's counted trials, or null when there is none)). Only windows of a counted trial that are not void; a reading that is not a finite
+	// number in range is no reading. A usage object over 256 KB is not read. Nothing else of it (labels, warnings, reasons) is kept.
+	protected static function watch($run)
+	{
+		if(!isset($run['usage']['windows']) || !is_array($run['usage']['windows']) || strlen(json_encode($run['usage'])) > self::MAX_USAGE_BYTES)
+		{
+			return array();
+		}
+		$keys = array('cpu' => 'cpu_pct', 'mem' => 'mem_ws_mb', 'disk' => 'io_write_mb');
+		$sum = array();
+		foreach($run['usage']['windows'] as $w)
+		{
+			if(!is_array($w) || !isset($w['test']) || $w['test'] === '' || (isset($w['void']) && $w['void'] !== null) || !isset($w['watch']) || !is_array($w['watch']))
+			{
+				continue;
+			}
+			$n = 0;
+			foreach($w['watch'] as $e)
+			{
+				if(++$n > self::MAX_WATCH)
+				{
+					break;
+				}
+				foreach($keys as $k => $f)
+				{
+					$sum[$n][$k] = isset($sum[$n][$k]) ? $sum[$n][$k] : array();
+					if(is_array($e) && isset($e[$f]) && (is_int($e[$f]) || is_float($e[$f])) && is_finite($e[$f]) && $e[$f] >= 0 && $e[$f] < 1e12)
+					{
+						$sum[$n][$k][] = $e[$f];
+					}
+				}
+			}
+		}
+		$out = array();
+		foreach($sum as $n => $m)
+		{
+			foreach($m as $k => $v)
+			{
+				$out[$n][$k] = empty($v) ? null : array_sum($v) / count($v);
+			}
+		}
+		return $out;
 	}
 
 	// The first run of the native result stored for this upload of the account, or null

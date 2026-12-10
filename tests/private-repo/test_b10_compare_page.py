@@ -31,7 +31,7 @@ def tearDownModule():
     assert not problems, 'PHP complained while serving: %s' % problems
 
 
-def post(token, key, iteration, trial, suite_char, side, label, boot, left_out=None, power_mode=None):
+def post(token, key, iteration, trial, suite_char, side, label, boot, left_out=None, power_mode=None, watch=None):
     """One iteration of a by-hand loop: a result whose one test scored `trial` (three trials a hair apart)"""
     lo = loop_obj(key, iteration, planned=6, kind='session', side=side, label=label, suite=dict(SUITE, tests_sha256=suite_char * 64), left_out=left_out, boot=boot)
     if power_mode:
@@ -43,6 +43,10 @@ def post(token, key, iteration, trial, suite_char, side, label, boot, left_out=N
         t = r['tests'][0]
         t['trials'] = [trial * 1.001, trial, trial * 0.999]
         t['value'] = trial
+        if watch:
+            r['usage'] = {'v': 1, 'meter': 'test', 'windows': [
+                {'test': 'benchy/t1', 'entry': 1, 'trial': k, 'seconds': 10, 'void': None,
+                 'watch': [{'label': 'Secret <b>EDR</b>', 'found': 1, 'cpu_pct': watch[0] + k, 'mem_ws_mb': watch[1], 'io_write_mb': watch[2]}]} for k in (1, 2)]}
     status, body, _ = up(token, doc('a1', mutate=mut))
     assert status == 201, (status, body)
 
@@ -61,11 +65,11 @@ class TestComparePage(Base):
         super().setUpClass()
         cls.page = Browser().login(USER, PASS)
 
-    def make(self, c, side, label, values, power_mode=None, extra_left_out=False):
+    def make(self, c, side, label, values, power_mode=None, extra_left_out=False, watch=None):
         key = loop_id()
         post(self.a1, key, 0, values[0], c, side, label, 'a' * 32, power_mode=power_mode)   # the practice run
         for i, (v, boot) in enumerate(zip(values, boots(('o' if side == 'without' else 'i') + c, len(values))), 1):
-            post(self.a1, key, i, v, c, side, label, boot, power_mode=power_mode)
+            post(self.a1, key, i, v, c, side, label, boot, power_mode=power_mode, watch=watch)
         if extra_left_out:
             post(self.a1, key, len(values) + 1, values[0], c, side, label, 'd' * 32, left_out='wake_during_test', power_mode=power_mode)
         return key, number_of(key)
@@ -116,6 +120,17 @@ class TestComparePage(Base):
         self.assertRegex(body, r'(Slower|Faster) by \d')
         self.assertNotIn("Can&#039;t compare", body)
         self.assertNotIn('Run both sides again', body)
+
+    def test_watched_programs_show_numbers_and_one_side_only(self):
+        self.make('6', 'without', None, [1000, 1001, 999, 1000])
+        _, n = self.make('6', 'with', 'Tool 1', [1000, 999, 1001, 1000], watch=(2.0, 150.0, 7.0))
+        body = self.get(n)
+        self.assertIn('Watched programs', body)
+        self.assertIn('Watch entry 1: CPU', body)
+        self.assertRegex(body, r'3\.5 %')
+        self.assertIn('150 MB', body)
+        self.assertIn('Recorded on one side only', body)
+        self.assertNotIn('Secret', body)   # the PC's names for watched programs never reach the page
 
     def test_the_finished_loop_page_links_to_it(self):
         key = loop_id()

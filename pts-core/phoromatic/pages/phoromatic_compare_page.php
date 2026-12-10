@@ -300,6 +300,7 @@ class phoromatic_compare_page implements pts_webui_interface
 		}
 		$main .= self::score_table('More scores', 'The other scores of the suite.', $r['more'], $units);
 		$main .= self::usage($r['meter'], $units);
+		$main .= self::watched($in['watch']);
 		return $main . self::left_out($r) . $picker;
 	}
 
@@ -338,6 +339,66 @@ class phoromatic_compare_page implements pts_webui_interface
 		}
 		return '<section class="bx-card bx-card--flush"><div class="bx-card__head"><h2 class="bx-h2">Usage</h2><span class="bx-sub">Readings as the PC reported them. No verdict.</span></div>' .
 			'<div class="bx-table-wrap" role="region" aria-label="Usage" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Reading</th><th>Without</th><th>With</th></tr></thead><tbody>' . $body . '</tbody></table></div></section>';
+	}
+	// Watched programs: each entry's own CPU, memory and disk written, the average over the restarts and the range, without and with. Entries are numbered, never named.
+	protected static function watched($watch)
+	{
+		$have = array();
+		$entries = array();
+		foreach(array('without', 'with') as $side)
+		{
+			foreach($watch[$side] as $w)
+			{
+				foreach($w as $n => $m)
+				{
+					$entries[$n] = true;
+					foreach($m as $k => $v)
+					{
+						if($v !== null)
+						{
+							$have[$side] = true;
+						}
+					}
+				}
+			}
+		}
+		if(empty($have))
+		{
+			return '';
+		}
+		ksort($entries);
+		$read = array('cpu' => array('CPU', '%'), 'mem' => array('Memory', 'MB'), 'disk' => array('Disk written', 'MB'));
+		$body = '';
+		foreach(array_keys($entries) as $n)
+		{
+			foreach($read as $k => $info)
+			{
+				$cells = '';
+				foreach(array('without', 'with') as $side)
+				{
+					$v = array();
+					foreach($watch[$side] as $w)
+					{
+						if(isset($w[$n][$k]) && $w[$n][$k] !== null)
+						{
+							$v[] = $w[$n][$k];
+						}
+					}
+					if(empty($v))
+					{
+						$say = '<span class="bx-muted">' . (count($have) === 1 ? 'Recorded on one side only' : 'Not recorded') . '</span>';
+					}
+					else
+					{
+						$say = self::with_unit(array_sum($v) / count($v), $info[1]) . ' <span class="bx-sub">(' . self::h(self::num(min($v)) . ' to ' . self::num(max($v)) . ', ' . self::restarts(count($v))) . ')</span>';
+					}
+					$cells .= '<td data-l="' . self::side_name($side) . '">' . $say . '</td>';
+				}
+				$body .= '<tr><td>' . self::h('Watch entry ' . (int)$n . ': ' . $info[0]) . '</td>' . $cells . '</tr>';
+			}
+		}
+		return '<section class="bx-card bx-card--flush"><div class="bx-card__head"><h2 class="bx-h2">Watched programs</h2><span class="bx-sub">Their own use, as the PC reported it: average, then the range over restarts. No verdict.</span></div>' .
+			'<div class="bx-table-wrap" role="region" aria-label="Watched programs" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Reading</th><th>Without</th><th>With</th></tr></thead><tbody>' . $body . '</tbody></table></div></section>';
 	}
 	protected static function left_out($r)
 	{
