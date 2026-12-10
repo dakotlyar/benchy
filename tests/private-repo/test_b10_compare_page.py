@@ -63,11 +63,11 @@ class TestComparePage(Base):
 
     def make(self, c, side, label, values, power_mode=None, extra_left_out=False):
         key = loop_id()
-        post(self.a1, key, 0, values[0], c, side, label, 'p' * 32, power_mode=power_mode)   # the practice run
-        for i, (v, boot) in enumerate(zip(values, boots(side[0] + c, len(values))), 1):
+        post(self.a1, key, 0, values[0], c, side, label, 'a' * 32, power_mode=power_mode)   # the practice run
+        for i, (v, boot) in enumerate(zip(values, boots(('o' if side == 'without' else 'i') + c, len(values))), 1):
             post(self.a1, key, i, v, c, side, label, boot, power_mode=power_mode)
         if extra_left_out:
-            post(self.a1, key, len(values) + 1, values[0], c, side, label, 'q' * 32, left_out='wake_during_test', power_mode=power_mode)
+            post(self.a1, key, len(values) + 1, values[0], c, side, label, 'd' * 32, left_out='wake_during_test', power_mode=power_mode)
         return key, number_of(key)
 
     def get(self, n):
@@ -76,8 +76,8 @@ class TestComparePage(Base):
         return body
 
     def test_slower_not_confirmed_with_a_left_out_iteration_and_an_escaped_label(self):
-        self.make('s', 'without', None, [1000, 1001, 999, 1002], extra_left_out=True)
-        _, n = self.make('s', 'with', LABEL, [900, 901, 899, 902])
+        self.make('1', 'without', None, [1000, 1001, 999, 1002], extra_left_out=True)
+        _, n = self.make('1', 'with', LABEL, [900, 901, 899, 902])
         body = self.get(n)
         self.assertIn('Without and with', body)
         m = re.search(r'Slower by (\d+)% \((\d+) to (\d+)\)', body)
@@ -92,23 +92,23 @@ class TestComparePage(Base):
         self.assertIn('class="cp-chart cp-chart--narrow"', body)
 
     def test_no_measurable_difference(self):
-        self.make('n', 'without', None, [1000, 1001, 999, 1000])
-        _, n = self.make('n', 'with', 'Tool 1', [1000, 999, 1001, 1000])
+        self.make('2', 'without', None, [1000, 1001, 999, 1000])
+        _, n = self.make('2', 'with', 'Tool 1', [1000, 999, 1001, 1000])
         body = self.get(n)
         self.assertRegex(body, r'No measurable difference \(')
         self.assertRegex(body, r'We would have noticed about \d+% or more\.')
 
     def test_not_enough_restarts(self):
-        self.make('e', 'without', None, [1000, 1001, 999])
-        _, n = self.make('e', 'with', 'Tool 1', [900])
+        self.make('3', 'without', None, [1000, 1001, 999])
+        _, n = self.make('3', 'with', 'Tool 1', [900])
         body = self.get(n)
         self.assertIn('Not enough restarts: 3 of 3 without, 1 of 3 with', body)
         self.assertIn('Restart the PC and run the loop again until each side has 3 restarts.', body)
         self.assertNotIn('Slower by', body)
 
     def test_a_refusal_says_what_to_do(self):
-        self.make('r', 'without', None, [1000, 1001, 999, 1000])
-        _, n = self.make('r', 'with', 'Tool 1', [1000, 999, 1001, 1000], power_mode='performance')
+        self.make('4', 'without', None, [1000, 1001, 999, 1000])
+        _, n = self.make('4', 'with', 'Tool 1', [1000, 999, 1001, 1000], power_mode='performance')
         body = self.get(n)
         self.assertIn('Can&#039;t compare: the power mode changed', body)
         self.assertIn('Run both sides again after the PC is set up the same way.', body)
@@ -116,7 +116,7 @@ class TestComparePage(Base):
 
     def test_the_finished_loop_page_links_to_it(self):
         key = loop_id()
-        post(self.a1, key, 1, 1000, 'l', 'without', None, 'l' * 32)
+        post(self.a1, key, 1, 1000, '5', 'without', None, 'e' * 32)
         n = number_of(key)
         self.assertEqual(report(self.a1, key, phase='ended', kind='session', side='without')[0], 200)
         status, _, body = self.page.get('/?loops/%d' % n)
