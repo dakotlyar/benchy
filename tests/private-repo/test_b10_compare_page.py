@@ -62,7 +62,7 @@ class TestComparePage(Base):
         cls.page = Browser().login(USER, PASS)
 
     def make(self, c, side, label, values, power_mode=None, extra_left_out=False):
-        key = loop_id() + c
+        key = loop_id()
         post(self.a1, key, 0, values[0], c, side, label, 'p' * 32, power_mode=power_mode)   # the practice run
         for i, (v, boot) in enumerate(zip(values, boots(side[0] + c, len(values))), 1):
             post(self.a1, key, i, v, c, side, label, boot, power_mode=power_mode)
@@ -115,7 +115,7 @@ class TestComparePage(Base):
         self.assertNotIn('Slower by', body)
 
     def test_the_finished_loop_page_links_to_it(self):
-        key = loop_id() + 'l'
+        key = loop_id()
         post(self.a1, key, 1, 1000, 'l', 'without', None, 'l' * 32)
         n = number_of(key)
         self.assertEqual(report(self.a1, key, phase='ended', kind='session', side='without')[0], 200)
@@ -134,7 +134,7 @@ class TestComparePage(Base):
         secret = 'Secret B label'
         theirs = 0
         while theirs <= mine:
-            key = loop_id() + 'b'
+            key = loop_id()
             self.assertEqual(report(self.b1, key, label=secret, side='with')[0], 200)
             theirs = sql("SELECT LoopNo FROM phoromatic_loops WHERE AccountID='%s' AND LoopKey='%s'" % (self.other, key))[0]['LoopNo']
         mine_now = max(r['LoopNo'] for r in sql("SELECT LoopNo FROM phoromatic_loops WHERE AccountID='%s'" % AID))
