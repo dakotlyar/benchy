@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 10,
-  "signed_sha256": "11a23c0245aef47597e1c59fddfd2bd3d7d49c1509c074ef3a4afb2f77e030e3",
+  "sequence": 11,
+  "signed_sha256": "1535bfedd0f5c9d4214826b0c27b88f0f06ac437db37ff1a8a73eeae3801cf0c",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.23.0",
+          "version": "0.23.1",
           "artifact": {
-            "file": "benchy-tree-0.23.0.zip",
-            "size": 16149987,
-            "sha256": "9f21aedcdf8c4ef9c2f57a19126d84ac0baa7f0273b5b73badddc65296576e87"
+            "file": "benchy-tree-0.23.1.zip",
+            "size": 16150776,
+            "sha256": "e530d75d4ea1fa5da11b4a319e580f10b2bc2b1750169e1bf830b311adfdeca8"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.23.0: Baseline mode and the comparison page, for tests run again and again on one PC. Ships engine 0.19.0 and client 0.20.0.",
+          "notes": "Benchy 0.23.1: ships engine 0.19.1 (a loop keeps the screen on) and client 0.20.1.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.20.0",
+          "version": "0.20.1",
           "artifact": {
-            "file": "BenchyClient-0.20.0-windows-x64.zip",
-            "size": 41045062,
-            "sha256": "fe37499a14c74717fde4be2d77ec2b9879b65f7f568f46751a7de3b9e01abbb0"
+            "file": "BenchyClient-0.20.1-windows-x64.zip",
+            "size": 41045077,
+            "sha256": "88a9239da3bf46709c16bab95f84c81382fa17ba7476315b882ccfb58dee3670"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.20.0",
-            "sha256": "fe37499a14c74717fde4be2d77ec2b9879b65f7f568f46751a7de3b9e01abbb0"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.20.1",
+            "sha256": "88a9239da3bf46709c16bab95f84c81382fa17ba7476315b882ccfb58dee3670"
           },
-          "notes": "Desktop client 0.20.0: Baseline mode. Run a suite again and again on one PC, with restarts between runs, to compare it with and without a program. Needs engine 0.19.0."
+          "notes": "Desktop client 0.20.1: Baseline mode is offered on a fresh desk (0.20.0 could wrongly say it needed a newer engine)."
         }
       },
       "default_track": "0"
