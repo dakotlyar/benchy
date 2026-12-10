@@ -374,19 +374,26 @@ class phoromatic_compare_page implements pts_webui_interface
 			foreach($read as $k => $info)
 			{
 				$cells = '';
+				$vals = array();
 				foreach(array('without', 'with') as $side)
 				{
-					$v = array();
+					$vals[$side] = array();
 					foreach($watch[$side] as $w)
 					{
 						if(isset($w[$n][$k]) && $w[$n][$k] !== null)
 						{
-							$v[] = $w[$n][$k];
+							$vals[$side][] = $w[$n][$k];
 						}
 					}
+				}
+				// This reading on one side only, or on neither
+				$sides_with_reading = count(array_filter($vals));
+				foreach(array('without', 'with') as $side)
+				{
+					$v = $vals[$side];
 					if(empty($v))
 					{
-						$say = '<span class="bx-muted">' . (count($have) === 1 ? 'Recorded on one side only' : 'Not recorded') . '</span>';
+						$say = '<span class="bx-muted">' . ($sides_with_reading === 1 ? 'Recorded on one side only' : 'Not recorded') . '</span>';
 					}
 					else
 					{
