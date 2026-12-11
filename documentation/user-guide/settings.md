@@ -1,6 +1,6 @@
 # The Settings window, and fixing "paired twice"
 
-Benchy's desktop client has a Settings window where the server agent, the engines, uploads and clean-up live. This page is for someone at a Windows desktop who has paired the machine with a Benchy server and wants to change how it behaves, answer a scheduled test that is waiting for approval, or repair a machine that Benchy says is paired twice. By the end you will know what each Settings page does, what the band at the top of the Benchy window means, and how to fix a double pairing. It covers desktop client 0.21.0 and engine 0.20.0, the versions in the Windows installer that goes with Benchy 0.20.0.
+Benchy's desktop client has a Settings window where the server agent, the engines, uploads and clean-up live. This page is for someone at a Windows desktop who has paired the machine with a Benchy server and wants to change how it behaves, answer a scheduled test that is waiting for approval, or repair a machine that Benchy says is paired twice. By the end you will know what each Settings page does, what the band at the top of the Benchy window means, and how to fix a double pairing. It covers desktop client 0.21.0 and engine 0.20.0, the versions in the Windows installer that goes with Benchy 0.24.0.
 
 If you have not paired the machine yet, start with [Pair this machine](pair-this-machine.md). The pairing form is on the Server agent page of the Settings window.
 
