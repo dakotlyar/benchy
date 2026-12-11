@@ -45,6 +45,7 @@ class phoromatic_loops
 		'settle_boot' => 'Waiting after start-up before testing.',
 		'settle_update' => 'Waiting after an update of Benchy before testing.',
 		'settle_wake' => 'Waiting after the PC woke up before testing.',
+		'settle_signin' => 'Waiting after someone signed in before testing.',
 		'cooldown' => 'Cooling down between runs.',
 		'pause_requested' => 'Paused by someone at the PC.',
 		'locked' => 'The screen is locked.',
@@ -73,7 +74,7 @@ class phoromatic_loops
 		'watch_not_running' => 'None of the watched software is running on the PC, and this loop needs it running.',
 		'watch_running' => 'Some of the watched software is running on the PC, and this loop needs it stopped.',
 		'other' => 'Something else happened; the PC gave no reason this server knows.');
-	const SETTLE_REASONS = array('settle_boot', 'settle_update', 'settle_wake');
+	const SETTLE_REASONS = array('settle_boot', 'settle_update', 'settle_wake', 'settle_signin');
 
 	public static function schema_sql()
 	{
