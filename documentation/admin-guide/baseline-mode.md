@@ -71,7 +71,7 @@ A **Loop starts** table on the schedule lists each start, the PC and what happen
 
 ### Following and canceling the loop
 
-Under **Results**, **Loops**, the loop shows its schedule and "Started … by a schedule". After a restart the loop shows **Waiting for sign-in** with "Waiting for someone to sign in at *PC* since *time*. Ends by itself at *time*." If nobody signs in before the limit, it shows **Ran out of time**.
+Under **Results**, **Loops**, the loop shows "Started <time>" and a **Schedule** row, "Started from schedule <name>". (If the schedule was deleted, the row is gone and the page says "by a schedule" after the time.) After a restart the loop shows **Waiting for sign-in** with "Waiting for someone to sign in at *PC* since *time*. Ends by itself at *time*." If nobody signs in before the limit, it shows **Ran out of time**.
 
 **Cancel loop** on the loop's page is for account administrators at level 1 and 2. The PC hears it the next time it talks to the server, so **a cancel isn't heard while the server can't be reached**; the loop then carries on until its 24-hour limit or until someone cancels it at the PC. A PC whose engine is older than 0.20.0 can't hear a server cancel, and the page says "Cancel this loop at the PC: its Benchy engine can't be canceled from the server." The loop shows **Cancel asked** until the PC answers, then **Canceled**.
 

@@ -106,7 +106,7 @@ Even when the countdown runs out, a program on your own session that has unsaved
 
 ### Signing back in
 
-After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when you press **Start**. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
+After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when the first restart comes, or the loop waits until you unlock it. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
 
 The moment your account signs in, Windows starts Benchy again, and a small window, **Benchy: Baseline mode**, opens by itself: "Carrying on", then "You just signed in. Waiting for Windows to settle". It is a small window, not the whole Benchy.
 
@@ -147,7 +147,7 @@ A loop started this way needs you signed in, with the Benchy app running. Its sm
 
 - **It never signs anyone else out.** If another account is signed in, even one that is only disconnected, the loop pauses instead of restarting: "Someone else is signed in to this PC, so Benchy won't restart it. A loop started from the server never signs them out. Sign them out, then press **Continue**." This is different from a loop you start yourself, which does sign other accounts out.
 - **It does not restart if you have switched the box off.** If you turn it off after the loop has started, the loop pauses: "\"Benchy may restart this PC\" is switched off, so Benchy won't restart it. Switch it on in Settings, Server agent, then press Continue. Or cancel the loop."
-- **It starts at most once every 20 hours on a PC.** A second start inside that time is turned down: "A loop was already started from the server on this PC in the last 20 hours."
+- **It starts at most once every 20 hours on a PC.** A second start inside that time is turned down without asking you. You see nothing at the PC; the server shows the start as **Not started**, with "A loop started from the server already ran on this PC in the last 20 hours."
 - **It does not wait for you forever.** If nobody signs in to take the start within 1 hour of its time, the server shows it as **Not started** and does not try again.
 
 An administrator can also cancel the loop from the server. That reaches your PC the next time it talks to the server, so it does not work while the server cannot be reached. The 24-hour limit, or **Cancel loop** at the PC, still end it then.
