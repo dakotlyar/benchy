@@ -1,6 +1,6 @@
 # The signed test catalog
 
-A Phoromatic server can hold a signed list of tests, the test catalog, and hand it to the machines that run native agents. The catalog is made and signed by the publisher of the tests, not by your server, and a machine checks the signature itself before it trusts anything, so the server is only the post office. This page is for the people who run the server. It shows how the catalog gets onto the server, how to see what the server holds, how a schedule can pin a test to one version, what the labels on a test mean, and what happens to tests that need administrator rights. It covers **Benchy 0.23.2**.
+A Phoromatic server can hold a signed list of tests, the test catalog, and hand it to the machines that run native agents. The catalog is made and signed by the publisher of the tests, not by your server, and a machine checks the signature itself before it trusts anything, so the server is only the post office. This page is for the people who run the server. It shows how the catalog gets onto the server, how to see what the server holds, how a schedule can pin a test to one version, what the labels on a test mean, and what happens to tests that need administrator rights. It covers **Benchy 0.24.0**.
 
 The tests in the catalog can also be put together into suites on the **Build a suite** page, under **Tests** (see [Suites of catalog tests](#suites-of-catalog-tests)), and a schedule can run tests that need administrator rights on machines that are set up for it (see [Tests that need administrator rights](#tests-that-need-administrator-rights)). Nothing in this page has to be done for the server to work: a server installed from the packages imports the free catalog by itself.
 
@@ -258,7 +258,7 @@ There are two ways to get it onto the server:
 
 Once the server holds a Linux bundle, the **Runtime component updates** section shows a **Linux components** list under the Windows one, and the recent events say "imported Linux components". The first bundle is complete and about 70 MB; later ones hold only what changed.
 
-Linux desks then update from **Settings**, **Updates**, **Update all**, with one administrator password prompt for the PHP engine; see [Updates on Linux](../user-guide/settings.md#updates-on-linux). A desk needs engine 0.16.0 or newer (it updates the engine first) and client 0.18.0 or newer (the current client is 0.19.0). A headless Linux machine is not offered anything here and updates the PHP engine by hand with `apt`.
+Linux desks then update from **Settings**, **Updates**, **Update all**, with one administrator password prompt for the PHP engine; see [Updates on Linux](../user-guide/settings.md#updates-on-linux). A desk needs engine 0.16.0 or newer (it updates the engine first) and client 0.18.0 or newer (the current client is 0.21.0). A headless Linux machine is not offered anything here and updates the PHP engine by hand with `apt`.
 
 On Windows this delivers the client and Benchy's own files. The unattended agent's protected engine, the Visual C++ runtime and the Cygwin tools are not delivered this way yet.
 

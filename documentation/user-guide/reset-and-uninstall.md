@@ -1,6 +1,6 @@
 # Resetting and uninstalling
 
-Over time a Windows machine that has taken part in Benchy's scheduled testing collects more than a folder of programs: a pairing with your server, maybe an unattended setup with its own scheduled task and protected folders, helper programs for administrator tests, and policy files. This page is for the person at that machine who wants Benchy put back to a clean state, either to start again (reset) or to remove it altogether (uninstall). It explains what each one removes, what you can keep, and what to do when something is left behind. It covers Benchy 0.23.2 (desktop client 0.20.2, engine 0.19.2), on Windows. Linux machines uninstall as described in [Installing Benchy](install.md#removing-benchy).
+Over time a Windows machine that has taken part in Benchy's scheduled testing collects more than a folder of programs: a pairing with your server, maybe an unattended setup with its own scheduled task and protected folders, helper programs for administrator tests, and policy files. This page is for the person at that machine who wants Benchy put back to a clean state, either to start again (reset) or to remove it altogether (uninstall). It explains what each one removes, what you can keep, and what to do when something is left behind. It covers Benchy 0.24.0 (desktop client 0.21.0, engine 0.20.0), on Windows. Linux machines uninstall as described in [Installing Benchy](install.md#removing-benchy).
 
 ## Reset or uninstall?
 
