@@ -2,7 +2,7 @@
 
 Say you want to know whether installing a security agent, a backup tool or a new version of some software makes a PC slower. Running a benchmark once before and once after is not enough: a PC's speed moves around by a few percent from one start-up to the next, so a single run on each side can look like a big difference when nothing changed. Baseline mode is Benchy's way around that. It runs the same set of tests again and again, restarting the PC in between, so that you end up with several numbers for the PC without the software and several with it. This page is for the person at the PC who runs those loops. By the end you will know how to start one, what the PC does while it runs, how to stop or pause it, what makes Benchy refuse to start, and where the results show up.
 
-This page covers the Baseline mode release: **engine 0.19.0** and the desktop client that comes with it. The server needs the matching release too, because the server is where the suite's Baseline mode settings live and where the results are grouped. Restarting the PC automatically works on **Windows only**. If your PC has an Unattended agent, also read [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md) in the administrator's guide, because a loop that restarts the PC affects it.
+This page covers **Benchy 0.24.0**, with **engine 0.20.0** and **desktop client 0.21.0**. The server needs the matching release too, because the server is where the suite's Baseline mode settings live and where the results are grouped. Restarting the PC automatically works on **Windows only**. If your PC has an Unattended agent, also read [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md) in the administrator's guide, because a loop that restarts the PC affects it.
 
 ## The idea: with and without
 
@@ -24,7 +24,7 @@ There are two kinds of loop:
 |---|---|---|
 | For | Your own test PCs | Company PCs, where restarts are not yours to automate |
 | Benchy restarts the PC | Yes, before every iteration, including the practice run | No. You restart it, then start the loop |
-| Iterations | Set on the suite, often 8, plus the practice run, one restart before each | 3 loops per side, each after a restart you make. Each loop runs the suite 3 times |
+| Iterations | Set on the suite, 3 unless the administrator chose another number, plus the practice run, one restart before each | 3 loops per side, each after a restart you make. Each loop runs the suite 3 times |
 
 Which kind you get is decided by the suite, which an administrator builds on the server. The suite also fixes how many iterations there are, the cooldown between tests and how long to wait after a start-up. If you build suites yourself, see [Build a suite with Baseline mode](../admin-guide/baseline-mode.md#build-a-suite-with-baseline-mode).
 
@@ -106,7 +106,7 @@ Even when the countdown runs out, a program on your own session that has unsaved
 
 ### Signing back in
 
-After the restart the PC comes back to the sign-in screen. Benchy does not turn on automatic sign-in for you. If your PC is set up to sign in on its own (Windows calls this automatic log-on), the loop carries on by itself. If it asks for a password, the loop waits until you sign in. That waiting is allowed to last until the loop's 24-hour limit; after that it ends itself. However long you take to sign in, a restart the loop asked for still counts.
+After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when you press **Start**. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
 
 The moment your account signs in, Windows starts Benchy again, and a small window, **Benchy: Baseline mode**, opens by itself: "Carrying on", then "You just signed in. Waiting for Windows to settle". It is a small window, not the whole Benchy.
 
@@ -131,6 +131,27 @@ The loop starts Benchy again after each restart through Windows' own once-only s
 - **Use the installed Benchy.** A copy you downloaded and unpacked, without running the installer, carries a mark from Windows that makes it skip the entry. Benchy says "This copy of Benchy was downloaded, so Windows would not start it again after a restart. Install Benchy with its installer and start the loop from there." The engine's own message also allows unblocking the downloaded file.
 - **Sign in on the PC itself.** A loop cannot carry on in a Remote Desktop session. See below.
 
+## Loops started from the server
+
+An administrator can put a suite with automatic restarts on a schedule on the server. When the time comes, the server asks your PC to start the loop, and the loop then runs exactly as one you started yourself, with the same countdowns, restarts and waits at the sign-in screen. Only you can allow this, and only at the PC.
+
+### Allow it, or don't
+
+Open **Settings**, then **Server agent**. Under **Scheduled loops** there is a box, **Benchy may restart this PC for scheduled loops**, with the note "Lets your Benchy server start a Baseline mode loop here while you are signed in. A window opens first, and you can cancel." It is **off** until you tick it. It can only be changed at the PC's own screen: over Remote Desktop, from another Windows session, or by a job from the server, it is refused. The message reads "This can only be changed at this PC's own screen, not over Remote Desktop or from another session." The box is not shown on a PC whose agent runs Unattended, because scheduled restart loops are not offered to those PCs. See [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md#unattended-pcs).
+
+### What you see
+
+A loop started this way needs you signed in, with the Benchy app running. Its small window, **Benchy: Baseline mode**, opens first and says "Started from the server. Benchy restarts this PC in a minute unless you cancel." That is your chance to say no: press **Cancel loop**, or let the countdown run only if you are ready. After that it is an ordinary loop, and the restarts and sign-ins work as described in [Loops that restart the PC](#loops-that-restart-the-pc). Save your work first, as for any restart.
+
+### What it will not do
+
+- **It never signs anyone else out.** If another account is signed in, even one that is only disconnected, the loop pauses instead of restarting: "Someone else is signed in to this PC, so Benchy won't restart it. A loop started from the server never signs them out. Sign them out, then press **Continue**." This is different from a loop you start yourself, which does sign other accounts out.
+- **It does not restart if you have switched the box off.** If you turn it off after the loop has started, the loop pauses: "\"Benchy may restart this PC\" is switched off, so Benchy won't restart it. Switch it on in Settings, Server agent, then press Continue. Or cancel the loop."
+- **It starts at most once every 20 hours on a PC.** A second start inside that time is turned down: "A loop was already started from the server on this PC in the last 20 hours."
+- **It does not wait for you forever.** If nobody signs in to take the start within 1 hour of its time, the server shows it as **Not started** and does not try again.
+
+An administrator can also cancel the loop from the server. That reaches your PC the next time it talks to the server, so it does not work while the server cannot be reached. The 24-hour limit, or **Cancel loop** at the PC, still end it then.
+
 ## Pause, continue and cancel
 
 **Pause** holds a loop, and **Continue** lets it go on. You can find both on the **Run tests** page and in the loop window. A loop that is paused waits until the 24-hour limit and then ends by itself: "The loop ends by itself Tomorrow, about 8:30 PM if nobody does." The loop pauses by itself when it needs you:
@@ -140,6 +161,7 @@ The loop starts Benchy again after each restart through Windows' own once-only s
 | A program stopped Windows from restarting | Save or close what is open, then press **Continue**. |
 | Windows wouldn't restart this PC | Close what is open, then press **Continue** to try again. |
 | Another person is signed in, so Windows won't restart | Ask them to sign out, then press **Continue**. |
+| Another person is signed in, and the loop was started from the server | The same. Benchy will not sign them out for you. |
 | This PC is locked | Unlock it. The loop carries on. |
 
 **Cancel loop** asks "Cancel the loop?" and tells you that the iterations that finished stay on the server and that this PC will not restart again. A cancelled loop is final. Cancelling during the 60 seconds before a restart means the restart does not happen.
@@ -271,7 +293,8 @@ The server's loop page shows the same reason as "None of the watched software is
 
 ## What this does not do
 
-- It runs on the PC in front of you. A loop cannot be started from the server in this release, and a schedule that holds a Baseline mode suite runs it once, as an ordinary run.
+- Benchy never signs in for you. Every restart ends at the sign-in screen until someone signs in, so a loop that restarts the PC needs a person at the PC for each restart, whether you started it or the server did.
+- A loop started from the server needs the box in Settings switched on, a person signed in at that moment, and the Benchy app's own agent. PCs with an Unattended agent are not offered scheduled restart loops. A schedule that holds a Baseline mode suite without restarts runs it once, as an ordinary run.
 - Automatic restarts are for Windows. On Linux, only loops without restarts are available, and the by-hand way is the only one.
 - It does not run over Remote Desktop.
 - It does not interpret the numbers. The comparison page shows the percentage and the range, and what they mean is up to you.

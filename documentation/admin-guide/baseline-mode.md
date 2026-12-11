@@ -2,7 +2,7 @@
 
 Baseline mode runs a suite of tests many times on one PC, restarting the PC between runs, so that you can tell what a piece of software costs that PC. People run the loops at the PC; you, the administrator, build the suites that allow it, read the loops on the server, and look after the one thing it disturbs: a PC that also runs the Unattended agent. This page is for administrators of the Phoromatic server and of test PCs. It shows how to build a Baseline mode suite, where the loops appear, and what a loop that restarts the PC does to a PC with an Unattended agent, which you need to know before anyone starts one. If you want the person's side, hand them [Measuring what a program costs your PC: Baseline mode](../user-guide/baseline-mode.md).
 
-This page covers the Baseline mode release: **engine 0.19.0** and the desktop client that comes with it, with the matching server. Loops that restart the PC work on Windows only.
+This page covers **Benchy 0.24.0**, with **engine 0.20.0** and **desktop client 0.21.0**, and the matching server. Loops that restart the PC work on Windows only.
 
 ## Build a suite with Baseline mode
 
@@ -17,7 +17,7 @@ Baseline mode is a setting on a suite. A suite without it behaves exactly as bef
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|
-| **Iterations** | 1 to 20 | 8 with restarts, 3 without | How many times the suite runs and counts. With restarts, there is one more, uncounted practice run. |
+| **Iterations** | 1 to 20 | 3 | How many times the suite runs and counts. With restarts, there is one more, uncounted practice run. |
 | **Cooldown between tests** | 0 to 10 minutes | 1 | The pause between tests and between iterations. |
 | **Restart before each iteration** | on or off | off | Whether Benchy restarts the PC before every iteration. |
 | **Wait after a restart** | 5 to 30 minutes | 10 | How long testing waits after the latest of: start-up, an update of Benchy, a wake from sleep, or, after an automatic restart, Benchy carrying on after sign-in. Shown when restarts are on. |
@@ -26,11 +26,11 @@ Some things worth knowing:
 
 - A restart that the loop itself asked for counts however long the sign-in takes: an iteration is not left out because the PC waited at the sign-in screen. A restart the loop did not ask for counts only if Benchy carries on within an hour of start-up; the settle wait that follows may run past the hour.
 - Only an **account administrator** can tick **Restart before each iteration**, or save a change to a suite that has it on. The box is greyed out for anyone else. Each such save is written to the audit.
-- Ticking the restart box changes the iteration count to 8 only if nobody has typed a number.
+- A suite with restarts starts at 3 iterations, the same as one without. Each iteration costs a restart and a sign-in, so raise the number only when you mean it.
 - Two failed iterations in a row, or running past 24 hours, ends a loop. These are fixed; the builder says so.
 - Changing only the Baseline mode settings of a suite raises its revision, but a person who had already confirmed the suite does not have to confirm it again if its tests are the same.
 - A loop that is already running keeps the copy of the suite it started with, so editing the suite does not change it.
-- In this release a loop is started by someone at the PC. A schedule that holds a Baseline mode suite runs it once, as an ordinary run, and the builder says "Until loops can be started from a schedule, a schedule runs this suite once, like any other suite."
+- A suite with restarts can be started by a person at the PC or by a schedule (see [Scheduling a restart loop](#scheduling-a-restart-loop)). A schedule that holds a suite without restarts runs it once, as an ordinary run, and the builder says "With restarts, a schedule starts the loop at the PC. Without them, a schedule runs this suite once, like any other suite."
 - A suite with restarts needs a Windows PC. On Linux the PC offers the suite as a loop without restarts only.
 
 A suite does not decide whether the usage meter runs. The person starting the loop does that at the PC. A suite that contains `benchy/quiet-window` records whole-PC numbers anyway, through that test's own settings.
@@ -38,6 +38,42 @@ A suite does not decide whether the usage meter runs. The person starting the lo
 ### Microsoft Office and Edge
 
 A loop records the Windows build, the power source and mode, and whether the screen was locked. It records the installed Microsoft Office and Edge versions only for a suite where a test says it uses them. A test says so with a flag in its entry in the signed catalog, so a new test that opens Office needs no new Benchy release, only a new catalog. This matters because Edge updates itself often, and a loop of tests that never open a browser should not be thrown out because the browser updated.
+
+## Scheduling a restart loop
+
+An account administrator (level 1) can put a suite with **Restart before each iteration** on a schedule. Add the suite to a schedule as you would any other. At the schedule's time the server asks each PC on it to start the loop, once. The person at the PC decides whether that is allowed, and each restart still ends at the sign-in screen until someone signs in. Benchy never signs in for anyone and never stores a password, so nothing here runs overnight by itself: someone has to be at the PC for each restart (see the user guide's [Loops started from the server](../user-guide/baseline-mode.md#loops-started-from-the-server)).
+
+The rules:
+
+- **Only a level 1 administrator** can add a restart suite to a schedule or press **Run Now** on it. The change is written to the audit.
+- **The restart suite gets a schedule of its own.** A start is one loop, so tests beside it would never run. If a schedule holds the restart suite and anything else, its PCs are held with "give the suite that restarts the PC a schedule of its own".
+- **The PC must be a desk PC whose person has allowed it.** The person switches on **Benchy may restart this PC for scheduled loops** in Settings, Server agent. It is off by default and can only be changed at the PC.
+- **A start has 1 hour.** If nobody takes it up within an hour of its time, it is shown as **Not started** and is not tried again.
+- **A PC takes at most one server-started loop every 20 hours.**
+- **A loop started from the server never signs other people out.** It pauses until they sign out and someone presses **Continue**.
+- **Unattended PCs are not offered scheduled restart loops.** They are held with "needs the Benchy app's agent (desktop mode)". A loop someone starts by hand on such a PC still signs the agent's account out; see [Unattended PCs](#unattended-pcs).
+
+### Why a PC is held
+
+A schedule page lists each PC it could not give the start to, as "*schedule name*: *reason*." Each reason has one fix.
+
+| Reason | Fix |
+|---|---|
+| give the suite that restarts the PC a schedule of its own | Move the restart suite onto its own schedule. |
+| not on a test bench | The PC is in a bench session. Finish the session first. |
+| needs the Benchy app's agent (desktop mode) | The PC's agent runs Unattended, or the Benchy app isn't running its agent. Scheduled restart loops need a desk PC. |
+| needs a newer Benchy app and engine | Update the PC to engine 0.20.0 or newer and the client to 0.21.0 or newer. |
+| switch on 'Benchy may restart this PC' at the PC | Ask the person at the PC to tick the box in Settings, Server agent. |
+
+### What the schedule page tells you afterwards
+
+A **Loop starts** table on the schedule lists each start, the PC and what happened: "Loop started" (with a link to the loop), "Waiting" while it is being held, or "Not started" with the reason. The reasons include nobody being signed in within an hour of the start time, the PC needing a newer Benchy, and the PC turning it down: the box being off, someone else signed in, a loop already open, or one already started in the last 20 hours.
+
+### Following and canceling the loop
+
+Under **Results**, **Loops**, the loop shows its schedule and "Started … by a schedule". After a restart the loop shows **Waiting for sign-in** with "Waiting for someone to sign in at *PC* since *time*. Ends by itself at *time*." If nobody signs in before the limit, it shows **Ran out of time**.
+
+**Cancel loop** on the loop's page is for account administrators at level 1 and 2. The PC hears it the next time it talks to the server, so **a cancel isn't heard while the server can't be reached**; the loop then carries on until its 24-hour limit or until someone cancels it at the PC. A PC whose engine is older than 0.20.0 can't hear a server cancel, and the page says "Cancel this loop at the PC: its Benchy engine can't be canceled from the server." The loop shows **Cancel asked** until the PC answers, then **Canceled**.
 
 ## Reading the loops on the server
 
@@ -62,6 +98,8 @@ A finished loop has a **Compare without and with** button that opens the compari
 ## Unattended PCs
 
 The Unattended agent runs tests for the server, as an account of its own, without anyone at the PC (see [Running without asking: unattended](../user-guide/pair-this-machine.md#running-without-asking-unattended)). A loop that restarts the PC is run by a person, in a different account, on the same PC. Two things follow, and the second is the one to tell people about.
+
+Scheduled restart loops are not offered to PCs whose agent runs Unattended (see [Scheduling a restart loop](#scheduling-a-restart-loop)). What follows is about a loop someone starts by hand on such a PC.
 
 ### The agent holds its jobs while a loop is open
 
@@ -88,7 +126,7 @@ This is how it is designed, because the agent's own account is signed in wheneve
 What to do about it:
 
 - **Tell people at a shared PC** to save their work and sign out before starting a loop. The countdown in the client warns when another account is signed in, but it cannot ask for their permission.
-- **Plan for the agent.** After a loop ends, check the Systems page. If the PC still shows as offline or idle with no recent poll, sign the agent's account in (at the PC, or over Remote Desktop and disconnect rather than sign out) and it picks up the jobs that waited. If the PC has Windows automatic log-on set for the agent's account, Windows signs it in after each restart, but the person running the loop still has to sign in for the loop to carry on.
+- **Plan for the agent.** After a loop ends, check the Systems page. If the PC still shows as offline or idle with no recent poll, sign the agent's account in (at the PC, or over Remote Desktop and disconnect rather than sign out) and it picks up the jobs that waited. Benchy never signs an account in, so the agent's account stays out until a person signs it in.
 - **Do not run a loop at a time the agent has a job** you care about. The job waits, but it does not run until the loop is over.
 
 ### The agent must be new enough
@@ -113,4 +151,4 @@ The file is named after the account's identifier. Resetting the agent's data rem
 
 - They cannot be continued over Remote Desktop. A loop that restarts the PC is not supported in a Remote Desktop session, and a loop that comes back from a restart into one is refused: "Baseline mode can't run over Remote Desktop. Sign in at the PC itself."
 - They need the installed Benchy, not an unpacked download, because Windows will not start a downloaded program after a restart.
-- They need the loop's account to be signed in again after each restart. Nothing in Benchy sets up Windows automatic log-on.
+- They need a person to sign in to the loop's account after each restart. Benchy never signs in for anyone and never stores a password, and the loop waits at the sign-in screen for up to its 24-hour limit.
