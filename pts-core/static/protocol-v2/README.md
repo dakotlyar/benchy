@@ -343,7 +343,7 @@ Each start is one job row per system and trigger. A job that was never issued is
 
 ### Ending a start
 
-`POST /api/v2/jobs/{id}/end` takes `loop_started` and `refused` for a job of kind `loop_start` only (`400 bad_request` "Only a loop start ends that way." for any other job). `loop_started` needs `loop`, the loop's key, matching `^[0-9A-Za-z][0-9A-Za-z._-]{5,63}$` (else `400 bad_request`). `refused` keeps `reason` if it is a code the server has a sentence for, otherwise files it as `other`. The sentences (`phoromatic_loops::REASONS`) cover the codes in the engine's table: `server_restarts_off`, `needs_desktop_agent`, `too_soon`, `busy`, `others_signed_in`, `bad_job`, `tray_gone`, `tray_too_old`, `no_answer`, `not_offered`, `suite_unknown`, `not_restart_suite`, `check_blocked`, `other`, and for a loop that paused or ended, `cancelled_server` and `others_signed_in`. Ending is safe to repeat.
+`POST /api/v2/jobs/{id}/end` takes `loop_started` and `refused` for a job of kind `loop_start` only (`400 bad_request` "Only a loop start ends that way." for any other job). `loop_started` needs `loop`, the loop's key, matching `^[0-9A-Za-z][0-9A-Za-z._-]{5,63}$` (else `400 bad_request`). `refused` keeps `reason` if it is a code the server has a sentence for, otherwise files it as `other`. The sentences (`phoromatic_loops::REASONS`) cover the codes in the engine's table: `server_restarts_off`, `needs_desktop_agent`, `too_soon`, `busy`, `others_signed_in`, `bad_job`, `tray_gone`, `tray_too_old`, `no_answer`, `not_offered`, `suite_unknown`, `not_restart_suite`, `check_blocked`, `state_unwritable`, `other`, and for a loop that paused or ended, `cancelled_server` and `others_signed_in`. Ending is safe to repeat.
 
 ### The loop and its schedule
 
