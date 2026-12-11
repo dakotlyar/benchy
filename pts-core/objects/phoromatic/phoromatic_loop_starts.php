@@ -143,7 +143,7 @@ class phoromatic_loop_starts
 		}
 		else if($row['State'] === 'waiting')
 		{
-			self::run('UPDATE phoromatic_v2_jobs SET State = \'ended\', EndStatus = \'not_started\', EndedOn = :now WHERE JobID = :id AND State = \'waiting\'', array(':now' => phoromatic_server::current_time(), ':id' => (int)$row['JobID']));
+			self::run('UPDATE phoromatic_v2_jobs SET State = \'ended\', EndStatus = \'not_started\', EndedOn = :now WHERE AccountID = :a AND JobID = :id AND State = \'waiting\'', array(':a' => $account_id, ':now' => phoromatic_server::current_time(), ':id' => (int)$row['JobID']));
 		}
 		return true;
 	}
@@ -157,7 +157,7 @@ class phoromatic_loop_starts
 		}
 		else if($row['State'] === 'waiting' && $row['EndReason'] !== $why)
 		{
-			self::run('UPDATE phoromatic_v2_jobs SET EndReason = :why WHERE JobID = :id AND State = \'waiting\'', array(':why' => $why, ':id' => (int)$row['JobID']));
+			self::run('UPDATE phoromatic_v2_jobs SET EndReason = :why WHERE AccountID = :a AND JobID = :id AND State = \'waiting\'', array(':a' => $account_id, ':why' => $why, ':id' => (int)$row['JobID']));
 		}
 	}
 	// The waiting row goes when the start is issued

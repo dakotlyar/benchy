@@ -224,7 +224,7 @@ Baseline mode runs a suite several times on one PC so a person can compare the P
 
 **Auth.** Bearer token, as every route after `enroll`. The system must be approved. An **upload-only** token (the one the person's own engine keeps on an Unattended PC) may call this route and `POST /api/v2/results`, and nothing else: on any other route it gets `403 wrong_token_scope`.
 
-**Request** (`loop_report_request`, at most 8192 bytes). Sent at each phase change and every 5 minutes while the loop is open:
+**Request** (`loop_report_request`, at most 8192 bytes). Sent at each phase change and every minute while the loop is open (every 5 minutes before engine 0.20.0):
 
 | Field | Type | Meaning |
 |---|---|---|

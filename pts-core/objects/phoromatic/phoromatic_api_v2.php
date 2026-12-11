@@ -1351,8 +1351,9 @@ class phoromatic_api_v2
 			}
 			if($loop_key !== null)
 			{
-				$k = phoromatic_server::$db->prepare('UPDATE phoromatic_v2_jobs SET LoopKey = COALESCE(LoopKey, :k) WHERE JobID = :id');
+				$k = phoromatic_server::$db->prepare('UPDATE phoromatic_v2_jobs SET LoopKey = COALESCE(LoopKey, :k) WHERE JobID = :id AND AccountID = :a');
 				$k->bindValue(':k', $loop_key);
+				$k->bindValue(':a', $job['AccountID']);
 				$k->bindValue(':id', (int)$job['JobID']);
 				@$k->execute();
 			}

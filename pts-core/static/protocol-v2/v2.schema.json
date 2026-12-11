@@ -1709,7 +1709,7 @@
           }
         }
       },
-      "description": "Local change (Baseline mode, B10). POST /api/v2/loops/{loop id}: the PC tells the server the loop's phase at each change and every 5 minutes. The loop id is the engine's (the same as `loop.id` in each result); the account and the system are the token's. It makes the loop's row when there is none, so a loop shows up within seconds of Start. The label is the person's own text and nowhere else in a report; reason codes come from a fixed list and the server owns the sentences."
+      "description": "Local change (Baseline mode, B10). POST /api/v2/loops/{loop id}: the PC tells the server the loop's phase at each change and every minute (5 minutes before engine 0.20.0). The loop id is the engine's (the same as `loop.id` in each result); the account and the system are the token's. It makes the loop's row when there is none, so a loop shows up within seconds of Start. The label is the person's own text and nowhere else in a report; reason codes come from a fixed list and the server owns the sentences."
     },
     "loop_report_response": {
       "allOf": [
