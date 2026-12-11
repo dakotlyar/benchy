@@ -127,6 +127,12 @@ class TestPin(unittest.TestCase):
         defs = schema()['$defs']
         self.assertEqual(defs['job']['properties']['kind']['enum'], ['schedule', 'loop_start'])
         self.assertNotIn('minItems', defs['job']['properties']['tests'])
+        # only a loop_start job may name no test: the oneOf is a loop_start job, or a schedule job with at least one test
+        one_of = defs['job']['oneOf']
+        self.assertEqual(len(one_of), 2)
+        self.assertEqual(one_of[0]['properties']['kind'], {'const': 'loop_start'})
+        self.assertEqual(one_of[1]['properties'], {'kind': {'const': 'schedule'}, 'tests': {'minItems': 1}})
+        self.assertIn('for `loop_start` only', pin())
         self.assertNotIn('loop_start', defs['job']['required'])
         self.assertEqual(defs['job']['properties']['loop_start']['required'], ['suite_id', 'revision'])
         self.assertTrue({'loop_started', 'refused'} <= set(defs['end_request']['properties']['status']['enum']))

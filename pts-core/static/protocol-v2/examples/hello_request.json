@@ -93,6 +93,7 @@
     }
   ],
   "kept_run_dirs": 0,
+  "may_restart": false,
   "current_job": null,
   "machine_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 }

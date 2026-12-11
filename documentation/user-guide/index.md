@@ -33,7 +33,7 @@ A few words you will meet:
 9. [When something goes wrong](troubleshooting.md): messages people hit and what to do about them.
 10. [Sending results from the command line, and older servers](phoromatic-server.md): trusting the server's certificate, uploading with `benchy phoromatic.upload-result`, and looking at your results on the web. Pairing (chapter 5) replaces most of it.
 11. [Measuring what a Windows PC is doing](usage-meter.md): the usage meter (Benchy 0.22.0, engine 0.18.0): measuring a quiet PC with `benchy/quiet-window`, recording what a test uses with `--measure`, watching a program with `--watch`, reading the numbers, and what "void" means. PhotoCraft, Office and quiet-window keep the PC awake while they run from engine 0.18.0.
-12. [Measuring what a program costs your PC: Baseline mode](baseline-mode.md): running a suite again and again with restarts in between, so you can compare a PC with and without some software (engine 0.19.1): starting a loop, the countdown before each restart, signing back in, pause and cancel, what stops a loop from starting, and the Loops pages on the server.
+12. [Measuring what a program costs your PC: Baseline mode](baseline-mode.md): running a suite again and again with restarts in between, so you can compare a PC with and without some software (engine 0.19.0): starting a loop, the countdown before each restart, signing back in, pause and cancel, what stops a loop from starting, and the Loops pages on the server.
 
 ## Where to look next
 

@@ -1,0 +1,25 @@
+{
+  "api": 2,
+  "server": "0.24.0",
+  "job": {
+    "id": 124,
+    "kind": "loop_start",
+    "title": "Morning baseline - 2026-12-14",
+    "identifier": "2026-12-14",
+    "description": "A Phoromatic run.",
+    "schedule": {
+      "id": 5,
+      "trigger": "2026-12-14"
+    },
+    "tests": [],
+    "loop_start": {
+      "suite_id": 12,
+      "revision": 3
+    },
+    "environment": {},
+    "bench": null
+  },
+  "hold": null,
+  "poll_interval_s": 60,
+  "rehello": false
+}

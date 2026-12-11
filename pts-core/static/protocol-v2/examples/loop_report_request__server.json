@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "kind": "restart",
+  "planned": 3,
+  "phase": "restarting",
+  "iteration": 1,
+  "outcome": "counted",
+  "run": "20261214T083022Z-b7d2e0",
+  "started": "2026-12-14T08:15:03Z",
+  "deadline": "2026-12-15T08:15:03Z",
+  "engine": "0.20.0",
+  "start_job": 124,
+  "suite": {
+    "id": 12,
+    "revision": 3,
+    "tests_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+  }
+}
