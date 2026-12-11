@@ -71,7 +71,7 @@ Once you press **Start**, Benchy gets every test in the suite ready ("Getting th
 For each iteration Benchy goes through the same steps:
 
 1. **Countdown and restart** (loops with automatic restarts). The PC restarts, as described in the next section.
-2. **Settling.** Windows does a lot of housekeeping just after it starts, and that would colour the numbers. So Benchy waits, "Waiting for Windows to settle. Iteration 3 starts in 8:41." The wait is the suite's setting, 10 minutes unless the administrator changed it. After an automatic restart it counts from when you sign in, however long the PC sat at the sign-in screen ("You just signed in. Waiting for Windows to settle."). It starts over after a wake from sleep ("This PC woke up. Waiting for it to settle.") and after Benchy itself was updated ("Benchy was just updated. Waiting for it to settle.").
+2. **Settling.** Windows does a lot of housekeeping just after it starts, and that would colour the numbers. So Benchy waits, "Waiting for Windows to settle. Iteration 3 starts in 8:41." The wait is the suite's setting, 10 minutes unless the administrator changed it. After an automatic restart it counts from when Benchy carries on after you sign in (normally right away; later if you open Benchy by hand), however long the PC sat at the sign-in screen ("You just signed in. Waiting for Windows to settle."). It starts over after a wake from sleep ("This PC woke up. Waiting for it to settle.") and after Benchy itself was updated ("Benchy was just updated. Waiting for it to settle.").
 3. **Running.** Each test in the suite runs, and the panel shows the test and its trial, for example "7-Zip Compression · trial 3 of 3".
 4. **Cooling down.** A pause between tests, one minute unless the suite says otherwise: "7-Zip Compression starts in 11:59. Please leave the PC alone."
 5. **Sending results.** The iteration's results go to the server. If the server cannot be reached, they are kept on the PC and sent when it can.
@@ -106,7 +106,7 @@ Even when the countdown runs out, a program on your own session that has unsaved
 
 ### Signing back in
 
-After the restart the PC comes back to the sign-in screen. Benchy does not turn on automatic sign-in for you. If your PC is set up to sign in on its own (Windows calls this automatic log-on), the loop carries on by itself. If it asks for a password, the loop waits until you sign in. That waiting is allowed to last until the loop's 24-hour limit; after that it ends itself.
+After the restart the PC comes back to the sign-in screen. Benchy does not turn on automatic sign-in for you. If your PC is set up to sign in on its own (Windows calls this automatic log-on), the loop carries on by itself. If it asks for a password, the loop waits until you sign in. That waiting is allowed to last until the loop's 24-hour limit; after that it ends itself. However long you take to sign in, a restart the loop asked for still counts.
 
 The moment your account signs in, Windows starts Benchy again, and a small window, **Benchy: Baseline mode**, opens by itself: "Carrying on", then "You just signed in. Waiting for Windows to settle". It is a small window, not the whole Benchy.
 

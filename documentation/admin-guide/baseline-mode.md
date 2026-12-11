@@ -20,10 +20,11 @@ Baseline mode is a setting on a suite. A suite without it behaves exactly as bef
 | **Iterations** | 1 to 20 | 8 with restarts, 3 without | How many times the suite runs and counts. With restarts, there is one more, uncounted practice run. |
 | **Cooldown between tests** | 0 to 10 minutes | 1 | The pause between tests and between iterations. |
 | **Restart before each iteration** | on or off | off | Whether Benchy restarts the PC before every iteration. |
-| **Wait after a restart** | 5 to 30 minutes | 10 | How long after start-up, or after an update of Benchy or a wake from sleep, before testing begins. Shown when restarts are on. |
+| **Wait after a restart** | 5 to 30 minutes | 10 | How long testing waits after the latest of: start-up, an update of Benchy, a wake from sleep, or, after an automatic restart, Benchy carrying on after sign-in. Shown when restarts are on. |
 
 Some things worth knowing:
 
+- A restart that the loop itself asked for counts however long the sign-in takes: an iteration is not left out because the PC waited at the sign-in screen. A restart the loop did not ask for counts only if testing resumes within an hour of start-up.
 - Only an **account administrator** can tick **Restart before each iteration**, or save a change to a suite that has it on. The box is greyed out for anyone else. Each such save is written to the audit.
 - Ticking the restart box changes the iteration count to 8 only if nobody has typed a number.
 - Two failed iterations in a row, or running past 24 hours, ends a loop. These are fixed; the builder says so.
