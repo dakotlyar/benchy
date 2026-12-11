@@ -414,7 +414,7 @@ class TestCancel(Starts):
         self.assertEqual(view['reason_text'], 'Canceled from the server.')
 
     def test_an_engine_that_cannot_hear_a_cancel_is_not_offered_one(self):
-        for seed, engine, hears in (('k6', '0.19.2', False), ('k7', '0.19.3', True)):
+        for seed, engine, hears in (('k6', '0.19.3', False), ('k7', '0.20.0', True)):
             token, sid, key, no = self.open_loop(seed, engine=engine)
             page = self.admin.get('/?loops/%d' % no)[2]
             self.assertEqual(('value="Cancel loop"' in page, 'Cancel this loop at the PC' in page), (hears, not hears), engine)

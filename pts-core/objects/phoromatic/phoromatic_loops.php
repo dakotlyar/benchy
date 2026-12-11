@@ -29,7 +29,7 @@ class phoromatic_loops
 	const MAX_ITERATIONS = 20;
 	const MAX_LABEL = 200;      // characters; the engine refuses a longer one
 	const SILENCE_SECONDS = 1800;   // "No word since" after this long without a report or a result
-	const CANCEL_ENGINE = '0.19.3'; // the first engine that reads `cancel` in a report's reply
+	const CANCEL_ENGINE = '0.20.0'; // the first engine that reads `cancel` in a report's reply
 	const SIGNIN_SECONDS = 600;     // a restarting loop not heard from for this long is waiting for someone to sign in
 	const MAX_REPORT = 8192;
 	const GRACE_SECONDS = 3600;     // a loop's deadline is at most this far past its start plus the engine's 24 hours
