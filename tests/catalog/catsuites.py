@@ -1089,7 +1089,7 @@ def baseline(l1, l2):
     e = save_loop('Loop restart', lw, {'iterations': 9, 'restart': True}, user='csl2', suite_id=sid)
     e2 = save_loop('Loop restart', lz, None, user='csl2', suite_id=sid)
     e3 = save_loop('Loop restart renamed', lz, False, user='csl2', suite_id=sid)
-    check('  a level 2 user can not change a suite that has restarts either, nor switch them off', e[0] is not None and e2[0] is not None and e3[0] is not None and loop_of('Loop restart')['iterations'] == 8 and int(suite_row('Loop restart')['Revision']) == 1, (e, e2, e3))
+    check('  a level 2 user can not change a suite that has restarts either, nor switch them off', e[0] is not None and e2[0] is not None and e3[0] is not None and loop_of('Loop restart')['iterations'] == 3 and int(suite_row('Loop restart')['Revision']) == 1, (e, e2, e3))
     # a settings-only change
     pid = int(suite_row('Loop plain')['SuiteID'])
     r0 = members_of(pid)
@@ -1190,9 +1190,9 @@ def loop_pages(l1, l2, viewer, lb):
     h = save_post(l1, 'LP box text', lz, extra={'loop_on': '1', 'loop_iterations': 'many'})
     check('  text instead of a number is refused too', suite_row('LP box text') is None and 'Nothing was saved' in (refusal(h) or ''), refusal(h))
     h = save_post(l1, 'LP box restart', lw, extra={'loop_on': '1', 'loop_restart': '1', 'loop_settle_min': '15'})
-    check('an account administrator saves restarts: 8 runs by default, the 15 minute wait kept', saved(h) and loop_of('LP box restart') == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 15, 'cooldown_min': 1}, (refusal(h), loop_of('LP box restart')))
+    check('an account administrator saves restarts: 3 runs by default, the 15 minute wait kept', saved(h) and loop_of('LP box restart') == {'v': 1, 'iterations': 3, 'restart': True, 'settle_min': 15, 'cooldown_min': 1}, (refusal(h), loop_of('LP box restart')))
     page = l1.get('/?build_suite/native/%d' % int(suite_row('LP box restart')['SuiteID']))[2]
-    check('  its box is ticked with restarts, the settle wait and 8 runs', 'id="lp-restart" checked="checked"' in page and 'name="loop_settle_min" id="lp-settle" value="15"' in page and 'name="loop_iterations" id="lp-iter" value="8"' in page)
+    check('  its box is ticked with restarts, the settle wait and 3 runs', 'id="lp-restart" checked="checked"' in page and 'name="loop_settle_min" id="lp-settle" value="15"' in page and 'name="loop_iterations" id="lp-iter" value="3"' in page)
     h = save_post(l1, 'LP box restart linux', lz, extra={'loop_on': '1', 'loop_restart': '1'})
     check('the builder refuses restarts on a Linux-only suite, says why, and saves nothing', suite_row('LP box restart linux') is None and 'only on Windows' in (refusal(h) or ''), refusal(h))
     h = save_post(l2, 'LP box l2 restart', lw, extra={'loop_on': '1', 'loop_restart': '1'})
