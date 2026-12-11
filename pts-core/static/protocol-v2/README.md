@@ -242,7 +242,7 @@ Baseline mode runs a suite several times on one PC so a person can compare the P
 
 Reason codes come from the engine's fixed list (see the engine's `spec/contract-v1/README.md`, "Baseline mode: commands, events and codes"). A code the server doesn't know is kept as `other`. The server writes every sentence itself and shows no free text from a PC.
 
-**Reply.** `200 {"api": 2, "server": "<version>", "cancel": false}`. `cancel` is for a future server-side stop; nothing sets it yet, and the engine ignores it. The first report makes the loop's row, so a loop shows up within seconds of Start. A loop that is already `ended` stays ended: a late report can still change its iterations.
+**Reply.** `200 {"api": 2, "server": "<version>", "cancel": false}`. `cancel` is true once an administrator canceled the loop on the server, and stays true. A canceled loop no longer holds jobs back. The first report makes the loop's row, so a loop shows up within seconds of Start. A loop that is already `ended` stays ended: a late report can still change its iterations.
 
 **Errors.**
 
@@ -273,7 +273,7 @@ A result a PC uploads (`POST /api/v2/results`, or a job's result) may carry `run
 
 ### Suites: `GET /api/v2/suites`
 
-Each suite carries `loop`, `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. It is the server's own reading of the suite's Baseline mode settings, stored as `LoopJSON`: iterations 1 to 20 (3 by default, 8 with restarts), `settle_min` 5 to 30 (10 by default; always 10 without restarts), `cooldown_min` 0 to 10 (1 by default), and `restart` only for a real JSON `true`. A value out of range is refused when the suite is saved; one stored out of range reads back as `null`. A suite that restarts the PC can only be saved by an account administrator.
+Each suite carries `loop`, `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. It is the server's own reading of the suite's Baseline mode settings, stored as `LoopJSON`: iterations 1 to 20 (3 by default), `settle_min` 5 to 30 (10 by default; always 10 without restarts), `cooldown_min` 0 to 10 (1 by default), and `restart` only for a real JSON `true`. A value out of range is refused when the suite is saved; one stored out of range reads back as `null`. A suite that restarts the PC can only be saved by an account administrator.
 
 ### The job hold
 

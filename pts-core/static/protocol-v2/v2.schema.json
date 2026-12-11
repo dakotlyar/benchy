@@ -352,7 +352,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Words the agent sets for what it can do. `catalog_v1` (signed catalog, E4.3); from engine 0.7.0 `elevation_unattended` and `elevation_desktop` (the machine can run administrator tests with no one at it, or with a person's approval at the desk). From engine 0.17.0 `account_suites_v1` (the engine can fetch the account's built suites with GET /api/v2/suites). Anything else is ignored."
+          "description": "Words the agent sets for what it can do. `catalog_v1` (signed catalog, E4.3); from engine 0.7.0 `elevation_unattended` and `elevation_desktop` (the machine can run administrator tests with no one at it, or with a person's approval at the desk). From engine 0.17.0 `account_suites_v1` (the engine can fetch the account's built suites with GET /api/v2/suites). Anything else is ignored. `baseline_loop_v1`: Baseline mode loops. `server_loop_start_v1` (B10 Phase 4): the desktop agent and its tray can take a `loop_start` job now."
         },
         "commands": {
           "type": "array",
@@ -504,9 +504,10 @@
         },
         "kind": {
           "enum": [
-            "schedule"
+            "schedule",
+            "loop_start"
           ],
-          "description": "`ticket` is reserved."
+          "description": "`ticket` is reserved. `loop_start` (B10 Phase 4): start the restart loop in `loop_start`; `tests` is empty, so an agent that does not know the kind fails the job and runs nothing."
         },
         "title": {
           "type": "string",
@@ -536,10 +537,29 @@
         },
         "tests": {
           "type": "array",
-          "minItems": 1,
-          "items": {
+                    "items": {
             "$ref": "#/$defs/job_test"
           }
+        },
+        "loop_start": {
+          "type": "object",
+          "required": [
+            "suite_id",
+            "revision"
+          ],
+          "properties": {
+            "suite_id": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "description": "Local change (Baseline mode, B10 Phase 4). With kind `loop_start` only: the suite whose restart loop to start. Numbers only; nothing from the server reaches a command line as text."
         },
         "environment": {
           "type": "object",
@@ -776,6 +796,10 @@
       "properties": {
         "engine": {
           "$ref": "#/$defs/engine"
+        },
+        "may_restart": {
+          "type": "boolean",
+          "description": "Local change (Baseline mode, B10 Phase 4): whether Benchy may restart this PC for scheduled loops, as switched at the PC. The server only uses it to say why a restart loop is held. Absent means no."
         },
         "system_info": {
           "$ref": "#/$defs/system_info"
@@ -1161,13 +1185,20 @@
             "partial",
             "failed",
             "cancelled",
-            "deferred"
+            "deferred",
+            "loop_started",
+            "refused"
           ],
-          "description": "`lost` is set by the server only."
+          "description": "`lost` is set by the server only. `loop_started` and `refused` are for a `loop_start` job only (B10 Phase 4); with `refused`, `reason` is a code from the fixed list."
         },
         "reason": {
           "$ref": "#/$defs/nstring",
           "description": "local_cancel, agent_stopped, agent_restarted, the first error message, or null"
+        },
+        "loop": {
+          "type": "string",
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{5,63}$",
+          "description": "Local change (Baseline mode, B10 Phase 4): only with status `loop_started`, and then required: the key of the loop that was started."
         },
         "run": {
           "oneOf": [
@@ -1503,6 +1534,12 @@
             1
           ]
         },
+        "start_job": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Local change (Baseline mode, B10 Phase 4): the `loop_start` job that started this loop. The server takes the schedule from that job, only when it is this system's."
+        },
         "kind": {
           "enum": [
             "restart",
@@ -1686,7 +1723,7 @@
       "properties": {
         "cancel": {
           "type": "boolean",
-          "description": "True when the loop has to stop. Nothing asks for that yet, so false."
+          "description": "True once an administrator canceled the loop on the server; it stays true. Nothing else in the reply changes a loop."
         }
       },
       "description": "Local change (Baseline mode, B10). The reply of POST /api/v2/loops/{id}."

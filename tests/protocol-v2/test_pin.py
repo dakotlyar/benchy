@@ -73,7 +73,9 @@ class TestPin(unittest.TestCase):
     def test_the_local_property_for_join_codes_is_in_the_schema(self):
         self.assertEqual(re.findall(r'^local-prop: (\S+) (\S+)$', pin(), re.M), [('v2.schema.json', '$defs.enroll_request.properties.join_code'), ('v2.schema.json', '$defs.hello_response.properties.engine'),
                           ('v2.schema.json', '$defs.hello_response.properties.catalog.properties.tiers.items.properties.title'),
-                          ('v2.schema.json', '$defs.suites_response.properties.suites.items.properties.loop')])
+                          ('v2.schema.json', '$defs.suites_response.properties.suites.items.properties.loop'),
+                          ('v2.schema.json', '$defs.job.properties.loop_start'), ('v2.schema.json', '$defs.hello_request.properties.may_restart'),
+                          ('v2.schema.json', '$defs.end_request.properties.loop'), ('v2.schema.json', '$defs.loop_report_request.properties.start_job')])
         node = walk(schema(), '$defs.enroll_request')
         self.assertTrue(node['properties']['join_code']['description'].startswith('Local change'))
         self.assertEqual(node['properties']['join_code']['pattern'], '^[0-9A-HJKMNP-TV-Z]{10}$')
@@ -120,6 +122,18 @@ class TestPin(unittest.TestCase):
         suite = defs['suites_response']['properties']['suites']['items']
         self.assertNotIn('loop', suite['required'])
         self.assertTrue(suite['properties']['loop']['description'].startswith('Local change'))
+
+    def test_the_loop_start_fields_are_in_the_schema(self):
+        defs = schema()['$defs']
+        self.assertEqual(defs['job']['properties']['kind']['enum'], ['schedule', 'loop_start'])
+        self.assertNotIn('minItems', defs['job']['properties']['tests'])
+        self.assertNotIn('loop_start', defs['job']['required'])
+        self.assertEqual(defs['job']['properties']['loop_start']['required'], ['suite_id', 'revision'])
+        self.assertTrue({'loop_started', 'refused'} <= set(defs['end_request']['properties']['status']['enum']))
+        for name, field in (('hello_request', 'may_restart'), ('end_request', 'loop'), ('loop_report_request', 'start_job')):
+            self.assertNotIn(field, defs[name]['required'])
+            self.assertTrue(defs[name]['properties'][field]['description'].startswith('Local change'))
+        self.assertIn('server_loop_start_v1', defs['engine']['properties']['capabilities']['description'])
 
     def test_the_local_fields_are_the_amendment_rows_and_no_others(self):
         local = {tuple(re.sub(r'^\$defs\.|\.properties', '', p).rsplit('.', 1)) for _, p in re.findall(r'^local-field: (\S+) (\S+)$', pin(), re.M)}

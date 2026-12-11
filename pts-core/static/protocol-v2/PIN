@@ -29,3 +29,8 @@ local-def: v2.schema.json $defs.loop_report_response
 local-prop (Baseline mode, B10): v2.schema.json $defs.suites_response.properties.suites.items.properties.loop, the suite's Baseline mode settings. tests/protocol-v2/test_pin.py checks it.
 local-prop: v2.schema.json $defs.suites_response.properties.suites.items.properties.loop
 local-words (token scope, B10; not from the engine repository): v2.schema.json $defs.server_error_code gets `wrong_token_scope` and the 403 row of README.md names it. An upload-only token is refused on every route but POST /api/v2/results and POST /api/v2/loops/{id}.
+local-prop (Baseline mode, B10 Phase 4; the engine release after 0.19.2 carries them): the `loop_start` job (kind and object; `tests` may be empty), hello_request.may_restart, end_request.loop with the statuses loop_started and refused, loop_report_request.start_job, and the capability word server_loop_start_v1 named in the description of $defs.engine.properties.capabilities. tests/protocol-v2/test_pin.py checks them.
+local-prop: v2.schema.json $defs.job.properties.loop_start
+local-prop: v2.schema.json $defs.hello_request.properties.may_restart
+local-prop: v2.schema.json $defs.end_request.properties.loop
+local-prop: v2.schema.json $defs.loop_report_request.properties.start_job
