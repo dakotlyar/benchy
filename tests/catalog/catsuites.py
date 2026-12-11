@@ -1060,7 +1060,7 @@ def baseline(l1, l2):
     check('level 1 saves a suite with Baseline mode on (5 runs, no restarts): stored whole, with the defaults for the rest, revision 1', e[0] is None and loop_of('Loop plain') == {'v': 1, 'iterations': 5, 'restart': False, 'settle_min': 10, 'cooldown_min': 1}
           and int(suite_row('Loop plain')['Revision']) == 1, e)
     e = save_loop('Loop restart', lw, {'restart': True})
-    check('  with restarts the defaults are 8 runs, a 10 minute settle wait and a 1 minute cooldown', e[0] is None and loop_of('Loop restart') == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 10, 'cooldown_min': 1}, (e, loop_of('Loop restart')))
+    check('  with restarts the defaults are 3 runs, a 10 minute settle wait and a 1 minute cooldown', e[0] is None and loop_of('Loop restart') == {'v': 1, 'iterations': 3, 'restart': True, 'settle_min': 10, 'cooldown_min': 1}, (e, loop_of('Loop restart')))
     e = save_loop('Loop restart linux', lz, {'restart': True})
     check('restarts on a suite that runs on Linux only are refused with a sentence, and nothing is saved (the engine would refuse it: restarts need Windows)', e[0] is not None and 'only on Windows' in e[0] and 'Nothing was saved' in e[0] and suite_row('Loop restart linux') is None, e)
     e = save_loop('Loop linux no restart', lz, {'restart': False})
@@ -1117,7 +1117,7 @@ def baseline(l1, l2):
     # GET /api/v2/suites
     desk_a = FLEET['lin06']
     got = {x['title']: x for x in desk_suites(desk_a)}
-    check('GET /api/v2/suites sends each suite\'s settings whole, or null, and the body is valid for suites_response', got['Loop restart']['loop'] == {'v': 1, 'iterations': 8, 'restart': True, 'settle_min': 10, 'cooldown_min': 1} and got['Loop plain kept']['loop'] is None
+    check('GET /api/v2/suites sends each suite\'s settings whole, or null, and the body is valid for suites_response', got['Loop restart']['loop'] == {'v': 1, 'iterations': 3, 'restart': True, 'settle_min': 10, 'cooldown_min': 1} and got['Loop plain kept']['loop'] is None
           and got['Loop admin']['loop']['iterations'] == 5 and sv.validate('suites_response', json.loads(desk_get(desk_a)[2])) == [], got.get('Loop restart'))
     execsql("UPDATE phoromatic_native_suites SET LoopJSON = '{\"v\":1,\"iterations\":99,\"restart\":true,\"settle_min\":10,\"cooldown_min\":1}' WHERE AccountID='%s' AND SuiteID=%d" % (A, sid))
     execsql("UPDATE phoromatic_native_suites SET LoopJSON = '{\"v\":1,\"iterations\":5,\"restart\":\"true\",\"settle_min\":10,\"cooldown_min\":1}' WHERE AccountID='%s' AND SuiteID=%d" % (A, pid))
