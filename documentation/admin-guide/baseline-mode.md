@@ -24,7 +24,7 @@ Baseline mode is a setting on a suite. A suite without it behaves exactly as bef
 
 Some things worth knowing:
 
-- A restart that the loop itself asked for counts however long the sign-in takes: an iteration is not left out because the PC waited at the sign-in screen. A restart the loop did not ask for counts only if testing resumes within an hour of start-up.
+- A restart that the loop itself asked for counts however long the sign-in takes: an iteration is not left out because the PC waited at the sign-in screen. A restart the loop did not ask for counts only if Benchy carries on within an hour of start-up; the settle wait that follows may run past the hour.
 - Only an **account administrator** can tick **Restart before each iteration**, or save a change to a suite that has it on. The box is greyed out for anyone else. Each such save is written to the audit.
 - Ticking the restart box changes the iteration count to 8 only if nobody has typed a number.
 - Two failed iterations in a row, or running past 24 hours, ends a loop. These are fixed; the builder says so.
