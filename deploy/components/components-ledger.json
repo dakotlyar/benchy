@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 11,
-  "signed_sha256": "1535bfedd0f5c9d4214826b0c27b88f0f06ac437db37ff1a8a73eeae3801cf0c",
+  "sequence": 12,
+  "signed_sha256": "dfb71e7d1a4a9fe8fc4e73379f3da7b4127bcfc03003213ef4bf7948c74a5912",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.23.1",
+          "version": "0.23.2",
           "artifact": {
-            "file": "benchy-tree-0.23.1.zip",
-            "size": 16150776,
-            "sha256": "e530d75d4ea1fa5da11b4a319e580f10b2bc2b1750169e1bf830b311adfdeca8"
+            "file": "benchy-tree-0.23.2.zip",
+            "size": 16151722,
+            "sha256": "4d2211215407d8ddc3dfc9e37e139db6450f4bf8749c9f10536c13ec8888156f"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.23.1: ships engine 0.19.1 (a loop keeps the screen on) and client 0.20.1.",
+          "notes": "Benchy 0.23.2: ships engine 0.19.2 (the settle wait counts from sign-in) and client 0.20.2.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.20.1",
+          "version": "0.20.2",
           "artifact": {
-            "file": "BenchyClient-0.20.1-windows-x64.zip",
-            "size": 41045077,
-            "sha256": "88a9239da3bf46709c16bab95f84c81382fa17ba7476315b882ccfb58dee3670"
+            "file": "BenchyClient-0.20.2-windows-x64.zip",
+            "size": 41044867,
+            "sha256": "a9f41fb4d69479676d6cc785c47df29bf2cd9cba689667ae89c967f1033fd6c6"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.20.1",
-            "sha256": "88a9239da3bf46709c16bab95f84c81382fa17ba7476315b882ccfb58dee3670"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.20.2",
+            "sha256": "a9f41fb4d69479676d6cc785c47df29bf2cd9cba689667ae89c967f1033fd6c6"
           },
-          "notes": "Desktop client 0.20.1: Baseline mode is offered on a fresh desk (0.20.0 could wrongly say it needed a newer engine)."
+          "notes": "Desktop client 0.20.2: Baseline mode says when it is waiting because you just signed in."
         }
       },
       "default_track": "0"

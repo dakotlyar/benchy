@@ -1,20 +1,20 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 5,
-  "signed_sha256": "64c623884a5fab5de6fb8cc774e7bcde22539d7797ee8fe4a0b0637098d8ece2",
+  "sequence": 6,
+  "signed_sha256": "ac0ce2593a504a97105e478d5f434451602b31a5f4b6ff4dcfc18355d9c3b19b",
   "platform": "linux-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.23.1",
+          "version": "0.23.2",
           "artifact": {
-            "file": "benchy-tree-0.23.1.tar.gz",
-            "size": 10410907,
-            "sha256": "90e933dd4e4a8acb4acaf786f0e3430c1d906ada23e0303531e1ee34ac70256a"
+            "file": "benchy-tree-0.23.2.tar.gz",
+            "size": 10410268,
+            "sha256": "464fae435746bb2b160e2974408fe3af61c644030c3ca470184e82284185ba8f"
           },
-          "notes": "Benchy 0.23.1 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
+          "notes": "Benchy 0.23.2 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
           "applier": 1
         }
       },
@@ -23,13 +23,13 @@
     "benchy-deb": {
       "tracks": {
         "0": {
-          "version": "0.23.1",
+          "version": "0.23.2",
           "artifact": {
-            "file": "benchy_0.23.1_all.deb",
-            "size": 7271346,
-            "sha256": "40b85f9eba88bf12d13cec33fceeb1e4b749303f2aee4d261bec17ef2da06869"
+            "file": "benchy_0.23.2_all.deb",
+            "size": 7271650,
+            "sha256": "380d32d5bc0a27a9129c6c197455bd163a3ee49d48694021ce83d219d29380f2"
           },
-          "notes": "Benchy 0.23.1 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
+          "notes": "Benchy 0.23.2 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
           "applier": 1
         }
       },
@@ -38,16 +38,16 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.20.1",
+          "version": "0.20.2",
           "artifact": {
-            "file": "BenchyClient-0.20.1-x86_64.AppImage",
+            "file": "BenchyClient-0.20.2-x86_64.AppImage",
             "size": 56621560,
-            "sha256": "ec0d8e0840df84ade3caf7483a99c2277012e832e980ba6e6b17b8c33d80bbdb"
+            "sha256": "495b8941051a7f2c47292bc2dd9645ee64df6302741cace6ed19cc2367a5cd8f"
           },
           "requires": {
             "engine": "0.16.0"
           },
-          "notes": "Benchy 0.23.1 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
+          "notes": "Benchy 0.23.2 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
           "applier": 1
         }
       },
