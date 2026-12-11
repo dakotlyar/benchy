@@ -655,7 +655,7 @@ class phoromatic_native_admin
 		ksort($options);
 		return $options;
 	}
-	const NEEDS_ADMIN = 'An account administrator has to change this, because the schedule runs tests that need administrator rights.';
+	const NEEDS_ADMIN = 'An account administrator has to change this, because the schedule runs tests that need administrator rights or restarts the PC.';
 
 	// One audit row for a change to an administrator schedule (6.6 S3), in the caller's transaction when it has one. True when it was written.
 	public static function admin_change_audit($account_id, $schedule_id, $field, $from, $to, $tests)
@@ -742,6 +742,11 @@ class phoromatic_native_admin
 		$gate = phoromatic_catalog_sched::gate($account_id, $schedule_id);
 		// the suite's own members count too: adding an administrator suite makes an administrator schedule (the members aren't in the schedule's rows yet)
 		$suite_admin = phoromatic_native_suites::admin_refs($account_id, $suite['members']);
+		$loop = phoromatic_native_suites::loop_of($suite);
+		if($loop !== null && $loop['restart'])
+		{
+			$suite_admin[] = 'native:' . (int)$suite['SuiteID'];   // restarts the PC: level 1 and audited, like an administrator test (B10 K1)
+		}
 		if(!$gate['allowed'] || (!empty($suite_admin) && !phoromatic_catalog_sched::level_one()))
 		{
 			return self::notice(self::NEEDS_ADMIN . ' Nothing was added.', true);

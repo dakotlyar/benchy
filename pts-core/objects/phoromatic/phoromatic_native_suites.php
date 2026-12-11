@@ -751,7 +751,9 @@ class phoromatic_native_suites
 			// the members are already replaced in this transaction, so the old ones are given back as the override
 			$from = phoromatic_catalog_sched::admin_tests($account_id, $sid, array((int)$suite_id => $before['members']));
 			$to = phoromatic_catalog_sched::admin_tests($account_id, $sid, array((int)$suite_id => $rows));
-			$tests = array_values(array_unique(array_merge($from, $to)));
+			// a suite that stops restarting is gone from both lists by now (the setting is already written), and is still audited
+			$restarts = ($loop_before !== null && $loop_before['restart']) || ($loop_after !== null && $loop_after['restart']) ? array('native:' . (int)$suite_id) : array();
+			$tests = array_values(array_unique(array_merge($from, $to, $restarts)));
 			$ok = $ok && (empty($tests) || phoromatic_native_admin::admin_change_audit($account_id, $sid, 'tests', array_map(function($r) use ($offer) { return self::member_text($offer, $r); }, $before['members']), $after, $tests));
 		}
 		$ok = $ok && phoromatic_admin_audit::record($account_id, 'user', $actor[0], $audit[0], array('actor_detail' => $actor[1], 'subject_type' => 'native_suite', 'subject_id' => (string)(int)$suite_id, 'subject_label' => $title, 'detail' => $audit[1] + (self::$audit_via !== null ? array('via' => self::$audit_via) : array()) + ($loop_before !== $loop_after ? array('loop_before' => $loop_before, 'loop_after' => $loop_after) : array())));

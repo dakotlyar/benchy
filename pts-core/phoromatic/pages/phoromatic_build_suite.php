@@ -171,10 +171,10 @@ class phoromatic_build_suite implements pts_webui_interface
 		$h = function($t) { return phoromatic_ui::h($t); };
 		$admin = phoromatic_catalog_sched::level_one();
 		$restart = $f['restart'];
-		$iterations = $f['iterations'] !== '' ? $f['iterations'] : ($restart ? '8' : '3');
+		$iterations = $f['iterations'] !== '' ? $f['iterations'] : '3';
 		$o = '<div class="lp-box" id="lp-box"><label class="bx-check"><input type="checkbox" name="loop_on" value="1" id="lp-on"' . ($f['on'] ? ' checked="checked"' : '') . ' /> Baseline mode</label>' .
 			'<p class="bx-help">Run the suite several times in a row to get numbers you can compare.</p><div class="lp-in" id="lp-in"' . ($f['on'] ? '' : ' hidden="hidden"') . '>' .
-			'<div class="lp-row"><label for="lp-iter">Iterations</label><input type="text" inputmode="numeric" name="loop_iterations" id="lp-iter" value="' . $h($iterations) . '" size="3" maxlength="3" data-auto="' . ($f['iterations'] === '' ? '1' : '0') . '" /><span>1 to 20</span></div>' .
+			'<div class="lp-row"><label for="lp-iter">Iterations</label><input type="text" inputmode="numeric" name="loop_iterations" id="lp-iter" value="' . $h($iterations) . '" size="3" maxlength="3" /><span>1 to 20</span></div>' .
 			'<div class="lp-row"><label for="lp-cool">Cooldown between tests</label><input type="text" inputmode="numeric" name="loop_cooldown_min" id="lp-cool" value="' . $h($f['cooldown']) . '" size="3" maxlength="3" /><span>minutes</span></div>';
 		if($admin || $restart)
 		{
@@ -182,11 +182,11 @@ class phoromatic_build_suite implements pts_webui_interface
 				($admin ? '' : '<p class="bx-help">Only an account administrator can change this.</p>') . '</div>' .
 				'<div class="lp-in" id="lp-restarts"' . ($restart ? '' : ' hidden="hidden"') . '><div class="lp-row"><label for="lp-settle">Wait after a restart</label><input type="text" inputmode="numeric" name="loop_settle_min" id="lp-settle" value="' . $h($f['settle']) . '" size="3" maxlength="3" /><span>minutes</span></div>' .
 				'<p class="bx-help">Windows is busy right after it starts, so the tests wait. 5 to 30 minutes. The wait starts again after an update of Benchy or a wake from sleep.</p>' .
-				phoromatic_ui::message('warn', '<strong>This suite restarts PCs.</strong> It needs Windows, and someone has to start the loop at the PC or allow restarts there. If a PC asks for a password, the loop waits until someone signs in.', '', null, false) . '</div>';
+				phoromatic_ui::message('warn', '<strong>This suite restarts PCs.</strong> It needs Windows. Each restart needs someone to sign in. A schedule can start it on a PC where Benchy may restart it.', '', null, false) . '</div>';
 		}
 		$o .= '<p class="bx-help" id="lp-by-hand"' . ($restart ? ' hidden="hidden"' : '') . '>Without restarts the runs go one after another. To compare, restart the PC by hand before each loop and run it the same way each time.</p>' .
 			'<p class="bx-help">Stops after two failed iterations in a row, or after 24 hours.</p>' .
-			'<p class="bx-help">Until loops can be started from a schedule, a schedule runs this suite once, like any other suite.</p></div></div>';
+			'<p class="bx-help">With restarts, a schedule starts the loop at the PC. Without them, a schedule runs this suite once, like any other suite.</p></div></div>';
 		return $o;
 	}
 	protected static function native_save($account_id)
@@ -1018,15 +1018,12 @@ class phoromatic_build_suite implements pts_webui_interface
   });
   var lpOn = $("lp-on");
   if (lpOn) {
-    var lpRestart = $("lp-restart"), lpIter = $("lp-iter");
-    // ticking a box changes the number of iterations only if the person has not typed one
-    lpIter.addEventListener("input", function () { lpIter.dataset.auto = "0"; });
+    var lpRestart = $("lp-restart");
     function lpShow() {
       $("lp-in").hidden = !lpOn.checked;
       var r = !!lpRestart && lpRestart.checked;
       if ($("lp-restarts")) $("lp-restarts").hidden = !r;
       $("lp-by-hand").hidden = r;
-      if (lpIter.dataset.auto === "1") lpIter.value = r ? "8" : "3";
     }
     lpOn.addEventListener("change", lpShow);
     if (lpRestart) lpRestart.addEventListener("change", lpShow);

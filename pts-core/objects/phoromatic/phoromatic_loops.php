@@ -29,6 +29,7 @@ class phoromatic_loops
 	const MAX_ITERATIONS = 20;
 	const MAX_LABEL = 200;      // characters; the engine refuses a longer one
 	const SILENCE_SECONDS = 1800;   // "No word since" after this long without a report or a result
+	const SIGNIN_SECONDS = 600;     // a restarting loop not heard from for this long is waiting for someone to sign in
 	const MAX_REPORT = 8192;
 	const GRACE_SECONDS = 3600;     // a loop's deadline is at most this far past its start plus the engine's 24 hours
 
@@ -73,6 +74,21 @@ class phoromatic_loops
 		'pc_lock_failed' => 'The PC-wide loop file couldn\'t be made, so the restart didn\'t happen.',
 		'watch_not_running' => 'None of the watched software is running on the PC, and this loop needs it running.',
 		'watch_running' => 'Some of the watched software is running on the PC, and this loop needs it stopped.',
+		// loops started from the server (B10 Phase 4): why a PC refused the start, and why such a loop paused or ended
+		'server_restarts_off' => '\'Benchy may restart this PC\' is switched off at the PC.',
+		'needs_desktop_agent' => 'The PC needs the Benchy app\'s agent (desktop mode).',
+		'too_soon' => 'A loop started from the server already ran on this PC in the last 20 hours.',
+		'busy' => 'The PC was busy with another run or loop.',
+		'others_signed_in' => 'Someone else is signed in on the PC. A loop started from the server never signs them out.',
+		'bad_job' => 'The PC could not read the job.',
+		'tray_gone' => 'The Benchy app closed before it could take the start.',
+		'tray_too_old' => 'The Benchy app on the PC is too old. Update it.',
+		'no_answer' => 'The Benchy app did not answer in time.',
+		'not_offered' => 'The PC was no longer offering this start.',
+		'cancelled_server' => 'Canceled from the server.',
+		'suite_unknown' => 'The Benchy app on the PC does not have this suite yet.',
+		'not_restart_suite' => 'The suite on the PC is not set to restart it.',
+		'check_blocked' => 'Benchy\'s check of the PC found a problem. Open Benchy at the PC to see it.',
 		'other' => 'Something else happened; the PC gave no reason this server knows.');
 	const SETTLE_REASONS = array('settle_boot', 'settle_update', 'settle_wake', 'settle_signin');
 
@@ -207,7 +223,7 @@ class phoromatic_loops
 			}
 			return is_int($v) && $v >= $lo && $v <= $hi ? array($v, null) : array(null, $name . ' has to be a whole number from ' . $lo . ' to ' . $hi . '.');
 		};
-		list($iterations, $e1) = $read('iterations', 1, self::MAX_ITERATIONS, $restart ? 8 : 3, 'The number of runs');
+		list($iterations, $e1) = $read('iterations', 1, self::MAX_ITERATIONS, 3, 'The number of runs');
 		list($settle, $e2) = $restart ? $read('settle_min', 5, 30, 10, 'The settle wait') : array(10, null);
 		list($cooldown, $e3) = $read('cooldown_min', 0, 10, 1, 'The cooldown');
 		foreach(array($e1, $e2, $e3) as $e)
@@ -420,7 +436,7 @@ class phoromatic_loops
 	}
 
 	// POST /api/v2/loops/<id>: what the body of a phase report (already checked against the schema) says, as array(status, body). The loop is the token's own account and system's; the report can make its row,
-	// and nothing else. The reply says whether to stop: only the server can ask for that, and nothing here does yet.
+	// and nothing else. The reply says whether to stop: true once an administrator pressed Cancel loop.
 	public static function report($account_id, $system_id, $key, $b)
 	{
 		$now = time();
@@ -473,6 +489,10 @@ class phoromatic_loops
 					array(':s' => $phase, ':r' => $reason, ':d' => $deadline === null ? $loop['DeadlineOn'] : min($deadline, $cap), ':e' => $phase === 'ended' ? $now : null, ':a' => $account_id, ':y' => $system_id, ':k' => $key));
 			}
 			$ok = $ok && self::heard($account_id, $system_id, $key, $now);
+			if($ok && isset($b['start_job']) && $loop['ScheduleID'] === null)
+			{
+				$ok = self::link_start($account_id, $system_id, $key, (int)$b['start_job']);
+			}
 			if($ok && isset($b['iteration']) && $b['iteration'] !== null)
 			{
 				$ok = self::note_iteration($account_id, $system_id, $key, (int)$b['iteration'], isset($b['outcome']) ? $b['outcome'] : null, $outcome_reason, isset($b['run']) ? $b['run'] : null, (int)$loop['Planned'], $now);
@@ -485,6 +505,19 @@ class phoromatic_loops
 			return array(500, array('error' => array('code' => 'server_error', 'message' => 'The report could not be saved.')));
 		}
 		return array(200, array('cancel' => $cancel));
+	}
+	// The schedule of a loop the server started comes from the start job's own row, never from the report: the job has to be this system's, a loop start that was issued
+	// and not refused, and not another loop's already. A start job that is none of that is ignored.
+	protected static function link_start($account_id, $system_id, $key, $job_id)
+	{
+		$job = self::rows('SELECT ScheduleID FROM phoromatic_v2_jobs WHERE JobID = :j AND AccountID = :a AND SystemID = :y AND Kind = \'loop_start\' AND State <> \'waiting\' ' .
+			'AND COALESCE(EndStatus, \'\') NOT IN (\'refused\', \'not_started\') AND (LoopKey IS NULL OR LoopKey = :k)', array(':j' => $job_id, ':a' => $account_id, ':y' => $system_id, ':k' => $key));
+		if(empty($job) || $job[0]['ScheduleID'] === null)
+		{
+			return true;
+		}
+		return self::run('UPDATE phoromatic_loops SET ScheduleID = :s WHERE AccountID = :a AND SystemID = :y AND LoopKey = :k', array(':s' => (int)$job[0]['ScheduleID'], ':a' => $account_id, ':y' => $system_id, ':k' => $key)) &&
+			self::run('UPDATE phoromatic_v2_jobs SET LoopKey = :k WHERE JobID = :j AND AccountID = :a AND SystemID = :y', array(':k' => $key, ':j' => $job_id, ':a' => $account_id, ':y' => $system_id));
 	}
 	// What a report says about one iteration: that it ended, how, and which run it was. A result that is already stored under it keeps its place; only the outcome of one that has none yet is taken.
 	protected static function note_iteration($account_id, $system_id, $key, $iteration, $outcome, $reason, $run, $planned, $now)
@@ -516,7 +549,7 @@ class phoromatic_loops
 			return null;
 		}
 		$now = $now === null ? time() : $now;
-		$r = self::rows('SELECT l.* FROM phoromatic_loops l WHERE l.AccountID = :a AND l.State != \'ended\' AND l.DeadlineOn > :now ' .
+		$r = self::rows('SELECT l.* FROM phoromatic_loops l WHERE l.AccountID = :a AND l.State != \'ended\' AND l.CancelOn IS NULL AND l.DeadlineOn > :now ' .
 			'AND l.LoopNo = (SELECT MAX(x.LoopNo) FROM phoromatic_loops x WHERE x.AccountID = l.AccountID AND x.SystemID = l.SystemID) ' .
 			'AND (l.SystemID = :y OR l.SystemID IN (SELECT t2.SystemID FROM phoromatic_system_tokens t1 ' .
 				'JOIN phoromatic_system_tokens t2 ON t2.AccountID = t1.AccountID AND t2.MachineID = t1.MachineID AND t2.RevokedOn IS NULL ' .
@@ -544,6 +577,23 @@ class phoromatic_loops
 		$row['last_iteration'] = $last_iteration;
 		$row['state_text'] = self::phase_text($row['State']);
 		$row['reason_text'] = self::reason_text($row['Reason']);
+		// B10 Phase 4: a restart loop that waits at the sign-in screen, or ran out of time there (worked out, never written)
+		$row['wait'] = null;
+		$row['wait_text'] = null;
+		if(!$ended && $row['Kind'] === 'restart' && $row['DeadlineOn'] !== null)
+		{
+			$deadline = date('M j, g:i A', (int)$row['DeadlineOn']);
+			if($now > (int)$row['DeadlineOn'])
+			{
+				$row['wait'] = 'expired';
+				$row['wait_text'] = 'Ran out of time: nobody signed in before ' . $deadline . '.';
+			}
+			else if($row['State'] === 'restarting' && $row['CancelOn'] === null && $row['LastHeardOn'] !== null && $now - (int)$row['LastHeardOn'] > self::SIGNIN_SECONDS)
+			{
+				$row['wait'] = 'signin';
+				$row['wait_text'] = 'Waiting for someone to sign in at ' . $row['SystemTitle'] . ' since ' . date('M j, g:i A', (int)$row['LastHeardOn']) . '. Ends by itself at ' . $deadline . '.';
+			}
+		}
 		return $row;
 	}
 	// The account's loops, newest first: the loop rows with the system's title, the counts of their iterations by status and the derived words ("all_in", "silent"). Text fields (Label, SuiteTitle, SystemTitle) are
@@ -686,6 +736,38 @@ class phoromatic_loops
 			return 'Nothing was changed: the audit record could not be written (' . $why . ').';
 		}
 		if(!self::run('UPDATE phoromatic_loops SET Side = :s, Label = :l WHERE AccountID = :a AND LoopNo = :n', array(':s' => $side === '' ? null : $side, ':l' => $clean, ':a' => $account_id, ':n' => (int)$loop_no)) || @$db->exec('COMMIT') === false)
+		{
+			@$db->exec('ROLLBACK');
+			return 'Nothing was changed because of a database error.';
+		}
+		return null;
+	}
+	// Cancel loop (B10 R13): one way, set once. The audit row is written first, in the same transaction; the PC hears it in the reply to its next report.
+	// null when the loop is now (or already was) canceled, else why nothing was changed.
+	public static function cancel($account_id, $loop_no, $actor, $actor_detail)
+	{
+		if(!self::ready())
+		{
+			return 'This server has not been upgraded for Baseline mode yet; nothing was changed.';
+		}
+		$db = phoromatic_server::$db;
+		if(@$db->exec('BEGIN IMMEDIATE') === false)
+		{
+			return 'The database is busy; nothing was changed.';
+		}
+		$r = self::rows('SELECT State, CancelOn FROM phoromatic_loops WHERE AccountID = :a AND LoopNo = :n', array(':a' => $account_id, ':n' => (int)$loop_no));
+		if(empty($r) || $r[0]['State'] === 'ended' || $r[0]['CancelOn'] !== null)
+		{
+			@$db->exec('ROLLBACK');
+			return empty($r) ? 'No such loop.' : ($r[0]['CancelOn'] !== null ? null : 'This loop has already ended.');
+		}
+		if(!phoromatic_admin_audit::record($account_id, 'user', $actor, 'loop_cancelled', array('actor_detail' => $actor_detail, 'subject_type' => 'loop', 'subject_id' => (string)(int)$loop_no, 'detail' => array('loop' => (int)$loop_no))))
+		{
+			$why = phoromatic_admin_audit::last_error();
+			@$db->exec('ROLLBACK');
+			return 'Nothing was changed: the audit record could not be written (' . $why . ').';
+		}
+		if(!self::run('UPDATE phoromatic_loops SET CancelOn = :now, CancelBy = :by WHERE AccountID = :a AND LoopNo = :n AND CancelOn IS NULL', array(':now' => time(), ':by' => $actor, ':a' => $account_id, ':n' => (int)$loop_no)) || @$db->exec('COMMIT') === false)
 		{
 			@$db->exec('ROLLBACK');
 			return 'Nothing was changed because of a database error.';

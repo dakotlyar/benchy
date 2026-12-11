@@ -2601,6 +2601,9 @@ class phoromatic_server
 					continue;
 			}
 
+			// B10 Phase 4: a schedule that starts a restart loop has an hour from its trigger time for a PC to take it
+			$loop_plan = $native ? phoromatic_loop_starts::plan($account_id, $row['ScheduleID']) : null;
+
 			// See if test is a time-based schedule due to run today and now or past the time scheduled to run
 			if(strpos((string)$row['ActiveOn'], strval($day_of_week_int)) !== false)
 			{
@@ -2609,13 +2612,22 @@ class phoromatic_server
 					$trigger_id = date('Y-m-d');
 					if(!phoromatic_server::check_for_triggered_result_match($row['ScheduleID'], $trigger_id, $account_id, $system_id, $native))
 					{
-						// E4.4 C4 (server design 6.4): a schedule this system can't take yet is skipped here, inside the selection, so it doesn't keep
-						// the schedules after it waiting, and its trigger stays unused
-						if($native && self::native_schedule_held($account_id, $sys_row, $row))
+						$at = $loop_plan === null ? null : phoromatic_loop_starts::daily_time($row['RunAt'], time());
+						// too late for today's start: it is closed as not started, and a Run Now below can still start the loop
+						if($loop_plan === null || !phoromatic_loop_starts::expired($account_id, $system_id, $row, $trigger_id, $at))
 						{
-							continue;
+							// E4.4 C4 (server design 6.4): a schedule this system can't take yet is skipped here, inside the selection, so it doesn't keep
+							// the schedules after it waiting, and its trigger stays unused
+							if($native && self::native_schedule_held($account_id, $sys_row, $row))
+							{
+								if($loop_plan !== null)
+								{
+									self::loop_start_held($account_id, $sys_row, $row, $trigger_id, $at, $loop_plan);
+								}
+								continue;
+							}
+							return $row;
 						}
-						return $row;
 					}
 				}
 			}
@@ -2642,8 +2654,18 @@ class phoromatic_server
 				{
 					if(!phoromatic_server::check_for_triggered_result_match($row['ScheduleID'], $trigger_row['Trigger'], $account_id, $system_id, $native))
 					{
+						// for a restart loop, Run Now's own trigger time is the press
+						$at = $loop_plan === null ? null : strtotime((string)$trigger_row['TriggeredOn']);
+						if($loop_plan !== null && phoromatic_loop_starts::expired($account_id, $system_id, $row, $trigger_row['Trigger'], $at))
+						{
+							continue;
+						}
 						if($native && self::native_schedule_held($account_id, $sys_row, $row))
 						{
+							if($loop_plan !== null)
+							{
+								self::loop_start_held($account_id, $sys_row, $row, $trigger_row['Trigger'], $at, $loop_plan);
+							}
 							continue 2;
 						}
 						$row['Trigger'] = $trigger_row['Trigger'];
@@ -2654,6 +2676,14 @@ class phoromatic_server
 		}
 
 		return false;
+	}
+	// A restart loop's start that is due but held: the reason is kept with the start, for after its hour (B10 Phase 4). Only the loop's own reasons: another hold ends with the default words.
+	protected static function loop_start_held($account_id, $sys_row, $schedule, $trigger, $at, $plan)
+	{
+		if(($why = phoromatic_loop_starts::hold_reason($sys_row, $plan)) !== null)
+		{
+			phoromatic_loop_starts::held($account_id, $sys_row['SystemID'], $schedule, $trigger, $at, $why);
+		}
 	}
 	// Whether the catalog rules (phoromatic_catalog_sched::hold) keep a due schedule from this native system; the first reason is kept for the poll's hold text
 	protected static function native_schedule_held($account_id, $sys_row, $schedule)

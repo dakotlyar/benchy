@@ -281,7 +281,7 @@ class phoromatic_catalog_sched
 		}
 		return false;
 	}
-	// Whether a schedule holds a test that needs administrator rights (6.6, "administrator schedule"); the refs of those tests
+	// Whether a schedule holds a test that needs administrator rights (6.6, "administrator schedule") or a suite that restarts the PC (B10 K1); the refs of those tests and suites
 	// $override is array(suite id => member rows) for a suite edit that isn't saved yet
 	public static function admin_tests($account_id, $schedule_id, $override = array())
 	{
@@ -293,6 +293,11 @@ class phoromatic_catalog_sched
 			{
 				$out[] = $r['Ref'];
 			}
+		}
+		// a suite that restarts the PC makes the schedule an administrator schedule whatever its tests need
+		foreach(phoromatic_loop_starts::restart_suites($account_id, (int)$schedule_id) as $s)
+		{
+			$out[] = 'native:' . $s['id'];
 		}
 		return $out;
 	}
@@ -435,6 +440,11 @@ class phoromatic_catalog_sched
 			return null;
 		}
 		$name = 'Schedule "' . self::clean($schedule['Title'], 80) . '"';
+		// L. a schedule that starts a restart loop (B10 Phase 4) goes only to a PC that can take the start; this comes before the other rules, which such a PC can't act on yet
+		if(($plan = phoromatic_loop_starts::plan($account_id, (int)$schedule['ScheduleID'])) !== null && ($why = phoromatic_loop_starts::hold_reason($sys, $plan)) !== null)
+		{
+			return self::held('L', $name . ': ' . $why . '.');
+		}
 		// G. a test this server holds only in catalogs the account isn't granted (named catalogs, 11.1): not issued, even when one of its systems reports the test or the grant was removed after the schedule was made.
 		// An agent keeps what it already accepted; this is the server-side stop.
 		$split = self::memo('split', $account_id);

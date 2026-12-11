@@ -637,7 +637,7 @@ class phoromatic_api_v2
 			$stmt->bindValue(':sw', self::text($info['summary']['software'], 2000));
 			// benchy_agent says the agent has introduced itself (poll asks for a hello until it has); both are arrays of arrays, which is what the
 			// system page's properties block can print
-			$stmt->bindValue(':pp', json_encode(array('benchy_system_info' => $info, 'benchy_agent' => array('hello_on' => phoromatic_server::current_time(), 'kept_run_dirs' => (int)$body['kept_run_dirs'], 'not_set_up_reason' => isset($body['engine']['not_set_up_reason']) && preg_match('/^[a-z0-9_]{1,40}\z/', (string)$body['engine']['not_set_up_reason']) === 1 ? $body['engine']['not_set_up_reason'] : null))));
+			$stmt->bindValue(':pp', json_encode(array('benchy_system_info' => $info, 'benchy_agent' => array('hello_on' => phoromatic_server::current_time(), 'kept_run_dirs' => (int)$body['kept_run_dirs'], 'may_restart' => isset($body['may_restart']) && $body['may_restart'] === true, 'not_set_up_reason' => isset($body['engine']['not_set_up_reason']) && preg_match('/^[a-z0-9_]{1,40}\z/', (string)$body['engine']['not_set_up_reason']) === 1 ? $body['engine']['not_set_up_reason'] : null))));
 			$stmt->bindValue(':cv', 'benchy-native ' . self::text($body['engine']['version'], 40));
 			$stmt->bindValue(':a', $ctx['account']);
 			$stmt->bindValue(':y', $ctx['system']['SystemID']);
@@ -950,9 +950,11 @@ class phoromatic_api_v2
 			$title .= ' - S' . $session_id;
 			$bench = array('session' => $session_id, 'component' => array('label' => $s['PrimaryLabel'], 'class' => $s['Class']), 'bench' => array('id' => (int)$issue['bench']['BenchID'], 'title' => $issue['bench']['Title']));
 		}
+		// B10 Phase 4: a restart-loop schedule starts the loop at the PC and names no test, so an agent that doesn't know the job fails it without running anything
+		$loop_plan = phoromatic_loop_starts::plan($account, (int)$schedule['ScheduleID']);
 		$tests = array();
 		// The schedule's native rows with each suite it holds replaced by its members (catalog suites, section 5); a test two rows share is carried once
-		foreach(phoromatic_native_suites::expanded_rows($account, (int)$schedule['ScheduleID']) as $row)
+		foreach($loop_plan !== null ? array() : phoromatic_native_suites::expanded_rows($account, (int)$schedule['ScheduleID']) as $row)
 		{
 			$options = json_decode($row['OptionsJSON'], true);
 			$test = array('ref' => $row['Ref'], 'format' => 'native', 'options' => is_array($options) && !empty($options) ? $options : new stdClass());
@@ -963,21 +965,27 @@ class phoromatic_api_v2
 			}
 			$tests[] = $test;
 		}
-		if(empty($tests))
+		if(empty($tests) && $loop_plan === null)
 		{
 			$end(false);
 			return null;
 		}
-		$env = self::sys_env($sys);
+		$kind = $loop_plan === null ? 'schedule' : 'loop_start';
+		$env = $loop_plan === null ? self::sys_env($sys) : array();   // the loop is started by the app at the PC: a job's variables don't reach it
 		if($session_id !== null)
 		{
 			$env['BENCHY_BENCH_SESSION'] = (string)$session_id;
 			$env['BENCHY_BENCH_COMPONENT'] = phoromatic_bench::env_value($issue['session']['Label']);
 		}
-		$job = array('id' => 0, 'kind' => 'schedule', 'title' => $title, 'identifier' => (string)$trigger, 'description' => trim((string)$schedule['Description']) !== '' ? (string)$schedule['Description'] : 'A Phoromatic run.',
+		$job = array('id' => 0, 'kind' => $kind, 'title' => $title, 'identifier' => (string)$trigger, 'description' => trim((string)$schedule['Description']) !== '' ? (string)$schedule['Description'] : 'A Phoromatic run.',
 			'schedule' => array('id' => (int)$schedule['ScheduleID'], 'trigger' => (string)$trigger), 'tests' => $tests, 'environment' => empty($env) ? new stdClass() : $env, 'bench' => $bench);
-		$ins = $db->prepare('INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, Trigger, Title, PayloadJSON, State, BenchSessionID, IssuedOn) VALUES (:a, :y, \'schedule\', :s, :t, :title, \'{}\', \'issued\', :b, :now)');
-		foreach(array(':a' => $account, ':y' => $system_id, ':s' => (int)$schedule['ScheduleID'], ':t' => (string)$trigger, ':title' => $title, ':b' => $session_id, ':now' => phoromatic_server::current_time()) as $k => $v)
+		if($loop_plan !== null)
+		{
+			$job['loop_start'] = array('suite_id' => $loop_plan['suite_id'], 'revision' => $loop_plan['revision']);
+			phoromatic_loop_starts::forget_waiting($account, $system_id, $schedule['ScheduleID'], $trigger);
+		}
+		$ins = $db->prepare('INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, Trigger, Title, PayloadJSON, State, BenchSessionID, IssuedOn) VALUES (:a, :y, :kind, :s, :t, :title, \'{}\', \'issued\', :b, :now)');
+		foreach(array(':a' => $account, ':kind' => $kind, ':y' => $system_id, ':s' => (int)$schedule['ScheduleID'], ':t' => (string)$trigger, ':title' => $title, ':b' => $session_id, ':now' => phoromatic_server::current_time()) as $k => $v)
 		{
 			$ins->bindValue($k, $v);
 		}
@@ -1106,7 +1114,7 @@ class phoromatic_api_v2
 	{
 		$bench = phoromatic_server::bench_state_for_system($account_id, $system_id);
 		$session = $bench && $bench['session'] !== null ? (int)$bench['session'] : null;
-		$stmt = phoromatic_server::$db->prepare('SELECT EndStatus, EndReason, RunEnded, UploadID FROM phoromatic_v2_jobs WHERE AccountID = :a AND SystemID = :y AND ScheduleID = :s AND Trigger = :t AND State = \'ended\'' . ($session !== null ? ' AND BenchSessionID = :b' : ''));
+		$stmt = phoromatic_server::$db->prepare('SELECT Kind, EndStatus, EndReason, RunEnded, UploadID FROM phoromatic_v2_jobs WHERE AccountID = :a AND SystemID = :y AND ScheduleID = :s AND Trigger = :t AND State = \'ended\'' . ($session !== null ? ' AND BenchSessionID = :b' : ''));
 		if($stmt === false)
 		{
 			return false;
@@ -1123,6 +1131,11 @@ class phoromatic_api_v2
 		$died = 0;
 		while($result && $row = $result->fetchArray(SQLITE3_ASSOC))
 		{
+			// a restart loop's start is answered once: started, refused, too late, or failed by an agent that doesn't know it
+			if($row['Kind'] === 'loop_start' && in_array($row['EndStatus'], array('loop_started', 'refused', 'not_started', 'failed'), true))
+			{
+				return true;
+			}
 			if(in_array($row['EndStatus'], array('ok', 'partial', 'failed'), true))
 			{
 				if((int)$row['RunEnded'] == 1 || $row['UploadID'] !== null)
@@ -1151,8 +1164,8 @@ class phoromatic_api_v2
 		$stmt->bindValue(':id', (int)$job_id);
 		$result = $stmt->execute();
 		$job = $result ? $result->fetchArray(SQLITE3_ASSOC) : false;
-		// Another account's job is a job that does not exist: ids must reveal nothing across accounts
-		if(!$job || $job['AccountID'] !== $ctx['account'])
+		// Another account's job is a job that does not exist: ids must reveal nothing across accounts. Nor does a loop start that was never issued (a note for the schedule's page).
+		if(!$job || $job['AccountID'] !== $ctx['account'] || $job['State'] === 'waiting' || $job['EndStatus'] === 'not_started')
 		{
 			self::fail(404, 'not_found', 'No such job.');
 		}
@@ -1301,9 +1314,31 @@ class phoromatic_api_v2
 		$body = self::json_body(self::MAX_JSON);
 		self::check_body($body, 'end_request');
 		self::$checking = false;
+		// B10 Phase 4: a restart loop's start ends 'loop_started' (with the loop's key) or 'refused' (with a reason code); no other job does
+		$reason = $body['reason'];
+		$loop_key = null;
+		if($body['status'] === 'loop_started' || $body['status'] === 'refused')
+		{
+			if($job['Kind'] !== 'loop_start')
+			{
+				self::fail(400, 'bad_request', 'Only a loop start ends that way.');
+			}
+			if($body['status'] === 'refused')
+			{
+				$reason = phoromatic_loops::reason_code($reason);
+			}
+			else
+			{
+				$loop_key = isset($body['loop']) ? (string)$body['loop'] : '';
+				if(preg_match('/^[0-9A-Za-z][0-9A-Za-z._-]{5,63}\z/', $loop_key) !== 1)
+				{
+					self::fail(400, 'bad_request', 'A started loop is named by its key.');
+				}
+			}
+		}
 		if($job['State'] !== 'ended')
 		{
-			$ended = self::end_job($job, $body['status'], $body['reason'], $body['run'], $body['status'] === 'deferred' && isset($body['deferred_kind']) ? $body['deferred_kind'] : null);
+			$ended = self::end_job($job, $body['status'], $reason, $body['run'], $body['status'] === 'deferred' && isset($body['deferred_kind']) ? $body['deferred_kind'] : null);
 			if($ended === 'busy')
 			{
 				// the database stayed locked for the whole busy timeout: not the end's fault, the agent should try again
@@ -1313,6 +1348,13 @@ class phoromatic_api_v2
 			{
 				// the update itself was refused (not a busy database: that would have waited): a retry would be refused too
 				self::fail(409, 'job_ended', 'The job could not be ended.');
+			}
+			if($loop_key !== null)
+			{
+				$k = phoromatic_server::$db->prepare('UPDATE phoromatic_v2_jobs SET LoopKey = COALESCE(LoopKey, :k) WHERE JobID = :id');
+				$k->bindValue(':k', $loop_key);
+				$k->bindValue(':id', (int)$job['JobID']);
+				@$k->execute();
 			}
 		}
 		// A repeat of the same end (or an end after the server marked the job lost) is answered the same way: ok
@@ -1548,7 +1590,7 @@ class phoromatic_api_v2
 	// ----- Baseline mode (B10)
 
 	// POST /api/v2/loops/<id>: the PC's phase report for one of its own loops (the loop id is the engine's; the account and system are the token's). Anything an approved system's token may do: it makes the loop's row and tells its
-	// phase, an iteration's outcome and a reason code from the fixed list; the server writes the sentences. The reply is {"cancel": false}.
+	// phase, an iteration's outcome and a reason code from the fixed list; the server writes the sentences. The reply is {"cancel": bool}: true once an administrator pressed Cancel loop.
 	protected static function loop_report($ctx, $key)
 	{
 		$body = self::json_body(phoromatic_loops::MAX_REPORT);

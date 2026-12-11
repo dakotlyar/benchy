@@ -53,7 +53,7 @@ class phoromatic_account_audit implements pts_webui_interface
 			'account_setting_set' => 'Account setting changed', 'account_env_set' => 'Test options for every run changed', 'client_script_set' => 'Client update script changed',
 			'member_level_changed' => 'Member\'s level changed', 'user_created' => 'User created', 'member_added' => 'Member added', 'member_removed' => 'Member removed',
 			'server_admin_joined_tenant' => 'Server administrator joined', 'server_admin_left_tenant' => 'Server administrator left', 'user_disabled' => 'User turned off',
-			'user_enabled' => 'User turned on', 'user_password_reset' => 'Password reset', 'sso_settings_set' => 'Company sign-in settings changed (server)', 'loop_marked' => 'Loop marked Without or With'
+			'user_enabled' => 'User turned on', 'user_password_reset' => 'Password reset', 'sso_settings_set' => 'Company sign-in settings changed (server)', 'loop_marked' => 'Loop marked Without or With', 'loop_cancelled' => 'Loop canceled'
 		);
 	}
 	protected static function subject_href($row, &$cache)

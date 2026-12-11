@@ -102,7 +102,7 @@ switch($_GET['type'])
 		$gate = phoromatic_catalog_sched::trigger_gate($user_row['AccountID'], (int)$schedule_row['ScheduleID'], $_GET['user']);
 		if(!$gate['allowed'])
 		{
-			echo 'An account administrator has to trigger this schedule, because it runs tests that need administrator rights.';
+			echo 'An account administrator has to trigger this schedule, because it runs tests that need administrator rights or restarts the PC.';
 			return;
 		}
 		if(!empty($gate['tests']) && !phoromatic_admin_audit::record($user_row['AccountID'], 'user', pts_strings::sanitize($_GET['user']), 'admin_schedule_changed', array('actor_detail' => 'trigger URL', 'source_ip' => isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null,

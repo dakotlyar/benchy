@@ -64,7 +64,7 @@ class phoromatic_loops_page implements pts_webui_interface
 			{
 				return array('bad', 'Stopped: 2 failures');
 			}
-			if($l['Reason'] === 'cancelled')
+			if($l['Reason'] === 'cancelled' || $l['Reason'] === 'cancelled_server')
 			{
 				return array('neutral', 'Canceled');
 			}
@@ -73,6 +73,18 @@ class phoromatic_loops_page implements pts_webui_interface
 				return array('bad', 'Stopped');
 			}
 			return $l['all_in'] ? array('good', 'Done') : array('warn', 'Waiting for results');
+		}
+		if($l['wait'] === 'expired')
+		{
+			return array('bad', 'Ran out of time');
+		}
+		if($l['CancelOn'] !== null)
+		{
+			return array('neutral', 'Cancel asked');
+		}
+		if($l['wait'] === 'signin')
+		{
+			return array('warn', 'Waiting for sign-in');
 		}
 		if($l['silent'])
 		{
@@ -140,6 +152,24 @@ class phoromatic_loops_page implements pts_webui_interface
 					$loop = phoromatic_loops::get($account, (int)$PATH[0]);
 				}
 			}
+			if($loop !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['loop_cancel']))
+			{
+				// Cancel loop: the same checks as marking one
+				if(!phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
+				{
+					$notice = phoromatic_ui::message('error', 'Nothing was changed: the form could not be verified (it may have been open too long). Open the loop again and retry.', '', null, false);
+				}
+				else if(!phoromatic_system_admin::admin_allowed())
+				{
+					$notice = phoromatic_ui::message('error', 'Only an account administrator can cancel a loop.', '', null, false);
+				}
+				else
+				{
+					$said = phoromatic_loops::cancel($account, (int)$loop['No'], isset($_SESSION['UserName']) ? $_SESSION['UserName'] : '?', 'UserID ' . (isset($_SESSION['UserID']) ? $_SESSION['UserID'] : '?'));
+					$notice = $said === null ? phoromatic_ui::message('ok', 'The loop is canceled. The PC stops it the next time it talks to this server.', '', null, false) : phoromatic_ui::message('error', self::h($said), '', null, false);
+					$loop = phoromatic_loops::get($account, (int)$PATH[0]);
+				}
+			}
 			$main = $loop === null ? self::missing() : self::one($loop, $now, $notice);
 		}
 		else
@@ -172,6 +202,10 @@ class phoromatic_loops_page implements pts_webui_interface
 			if($l['ended'])
 			{
 				$when = self::when($l['EndedOn'], $now);
+			}
+			else if($l['wait_text'] !== null)
+			{
+				$when = self::h($l['wait_text']);
 			}
 			else if($l['silent'])
 			{
@@ -224,6 +258,14 @@ class phoromatic_loops_page implements pts_webui_interface
 		{
 			$main .= phoromatic_ui::message('info', ($waiting > 0 ? '<strong>Still waiting for ' . $waiting . ' result' . ($waiting == 1 ? '' : 's') . '.</strong> They arrive from the PC when it is online. It is not safe to install or restore yet.' : '<strong>' . self::h($words) . '.</strong>'), '', null, false);
 		}
+		else if($l['wait_text'] !== null)
+		{
+			$main .= phoromatic_ui::message('warn', '<strong>' . self::h($l['wait_text']) . '</strong>', '', null, false);
+		}
+		else if($l['CancelOn'] !== null)
+		{
+			$main .= phoromatic_ui::message('info', '<strong>Canceled ' . self::when($l['CancelOn'], $now) . ' by ' . self::h($l['CancelBy']) . '.</strong> The PC stops the loop the next time it talks to this server.', '', null, false);
+		}
 		else if($l['silent'])
 		{
 			$main .= phoromatic_ui::message('warn', '<strong>No word since ' . self::when($l['LastHeardOn'], $now) . '.</strong> ' . ($l['last_iteration'] !== null ? 'The last result received was iteration ' . ($l['last_iteration'] == 0 ? 'practice' : (int)$l['last_iteration']) . '.' : 'No result has been received yet.') . ' The PC may be off, asleep or offline.', '', null, false);
@@ -235,6 +277,10 @@ class phoromatic_loops_page implements pts_webui_interface
 		if($l['ended'])
 		{
 			$main .= '<p><a class="bx-btn" href="?compare/' . (int)$l['No'] . '">Compare without and with</a></p>';
+		}
+		else if($l['CancelOn'] === null && phoromatic_system_admin::admin_allowed())
+		{
+			$main .= '<form action="?loops/' . (int)$l['No'] . '" method="post">' . write_token_in_form() . '<input type="hidden" name="loop_cancel" value="1" /><p><input type="submit" class="bx-btn" value="Cancel loop" onclick="return confirm(\'Cancel this loop? It cannot be undone.\');" /></p></form>';
 		}
 		// the iterations: the ones the server has, then the planned ones that have not started
 		$have = array();
@@ -284,8 +330,12 @@ class phoromatic_loops_page implements pts_webui_interface
 		}
 		$main .= '<div class="bx-cols2"><section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">Iterations</h2><span class="bx-sub">' . ($by_hand ? 'Done by hand, one after another' : 'Each one has its own restart') . '</span></div>' .
 			'<div class="bx-table-wrap" role="region" aria-label="Iterations" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Iteration</th><th>' . ($by_hand ? 'Started' : 'Restarted') . '</th><th>Result</th><th>Outcome</th></tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
+		$schedule = $l['ScheduleID'] === null ? null : phoromatic_native_admin::rows_of('SELECT Title FROM phoromatic_schedules WHERE AccountID = :a AND ScheduleID = :s', array(':a' => $l['AccountID'], ':s' => (int)$l['ScheduleID']));
+		$by = $l['ScheduleID'] === null ? ' at the PC' : (empty($schedule) ? ' by a schedule' : '');
 		$facts = '<dt>System</dt><dd>' . self::h($l['SystemTitle']) . '</dd><dt>Suite</dt><dd>' . self::h($l['SuiteTitle']) . '</dd><dt>Software</dt><dd>' . self::software($l) . '</dd>' .
-			'<dt>Started</dt><dd>' . self::when($l['StartedOn'], $now) . ($l['ScheduleID'] !== null ? ' by a schedule' : ' at the PC') . '</dd>' .
+			'<dt>Started</dt><dd>' . self::when($l['StartedOn'], $now) . $by . '</dd>' .
+			(empty($schedule) ? '' : '<dt>Schedule</dt><dd>Started from schedule <a href="?schedules/' . (int)$l['ScheduleID'] . '">' . self::h($schedule[0]['Title']) . '</a></dd>') .
+			($l['ScheduleID'] !== null && !$l['ended'] && $l['DeadlineOn'] !== null ? '<dt>Limit</dt><dd>Never runs past ' . self::when($l['DeadlineOn'], $now) . '</dd>' : '') .
 			'<dt>Restarts</dt><dd>' . ($by_hand ? 'By hand' : 'Automatic') . '</dd>';
 		if(!empty($env['os_build']))
 		{

@@ -451,6 +451,17 @@ class phoromatic_schedules implements pts_webui_interface
 			$out .= '</form></section>';
 		}
 
+		// B10 Phase 4: what became of each restart loop this schedule was to start
+		$starts = '';
+		foreach(phoromatic_loop_starts::page_rows($a, $row, $now) as $s)
+		{
+			$starts .= '<tr><td>' . $h(date('M j, g:i A', $s['at'])) . '</td><td class="bx-trunc">' . $h(phoromatic_server::system_id_to_name($s['system_id'])) . '</td><td>' . $h($s['text']) . ($s['loop'] !== null ? ' <a href="?loops/' . $s['loop'] . '">Loop ' . $s['loop'] . '</a>' : '') . '</td></tr>';
+		}
+		if($starts !== '')
+		{
+			$out .= '<section class="bx-card bx-card--flush" aria-labelledby="ls-h"><div class="bx-card__head"><h2 class="bx-h2" id="ls-h">Loop starts</h2></div><div class="bx-table-wrap" role="region" aria-labelledby="ls-h" tabindex="0"><table class="bx-table"><thead><tr><th>Due</th><th>System</th><th>What happened</th></tr></thead><tbody>' . $starts . '</tbody></table></div></section>';
+		}
+
 		$stmt = phoromatic_server::$db->prepare('SELECT Trigger, TriggeredOn FROM phoromatic_schedules_triggers WHERE AccountID = :account_id AND ScheduleID = :schedule_id ORDER BY TriggeredOn DESC LIMIT 10');
 		$stmt->bindValue(':account_id', $a);
 		$stmt->bindValue(':schedule_id', $sid);
