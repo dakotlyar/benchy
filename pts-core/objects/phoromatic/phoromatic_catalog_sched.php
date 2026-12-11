@@ -441,7 +441,7 @@ class phoromatic_catalog_sched
 		}
 		$name = 'Schedule "' . self::clean($schedule['Title'], 80) . '"';
 		// L. a schedule that starts a restart loop (B10 Phase 4) goes only to a PC that can take the start; this comes before the other rules, which such a PC can't act on yet
-		if(($plan = phoromatic_loop_starts::plan($account_id, (int)$schedule['ScheduleID'])) !== null && ($why = phoromatic_loop_starts::hold_reason($sys, $plan)) !== null)
+		if(($plan = phoromatic_loop_starts::plan($account_id, (int)$schedule['ScheduleID'])) !== null && ($why = phoromatic_loop_starts::hold_reason($account_id, $sys, $plan)) !== null)
 		{
 			return self::held('L', $name . ': ' . $why . '.');
 		}

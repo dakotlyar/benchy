@@ -29,6 +29,7 @@ class phoromatic_loops
 	const MAX_ITERATIONS = 20;
 	const MAX_LABEL = 200;      // characters; the engine refuses a longer one
 	const SILENCE_SECONDS = 1800;   // "No word since" after this long without a report or a result
+	const CANCEL_ENGINE = '0.19.3'; // the first engine that reads `cancel` in a report's reply
 	const SIGNIN_SECONDS = 600;     // a restarting loop not heard from for this long is waiting for someone to sign in
 	const MAX_REPORT = 8192;
 	const GRACE_SECONDS = 3600;     // a loop's deadline is at most this far past its start plus the engine's 24 hours
@@ -742,6 +743,11 @@ class phoromatic_loops
 		}
 		return null;
 	}
+	// Whether the loop's engine acts on a cancel from the server; an engine that did not say which it is gets the benefit of the doubt
+	public static function hears_cancel($loop)
+	{
+		return phoromatic_catalog_sched::compare((string)$loop['Engine'], self::CANCEL_ENGINE) !== -1;
+	}
 	// Cancel loop (B10 R13): one way, set once. The audit row is written first, in the same transaction; the PC hears it in the reply to its next report.
 	// null when the loop is now (or already was) canceled, else why nothing was changed.
 	public static function cancel($account_id, $loop_no, $actor, $actor_detail)
@@ -755,11 +761,16 @@ class phoromatic_loops
 		{
 			return 'The database is busy; nothing was changed.';
 		}
-		$r = self::rows('SELECT State, CancelOn FROM phoromatic_loops WHERE AccountID = :a AND LoopNo = :n', array(':a' => $account_id, ':n' => (int)$loop_no));
+		$r = self::rows('SELECT State, CancelOn, Engine FROM phoromatic_loops WHERE AccountID = :a AND LoopNo = :n', array(':a' => $account_id, ':n' => (int)$loop_no));
 		if(empty($r) || $r[0]['State'] === 'ended' || $r[0]['CancelOn'] !== null)
 		{
 			@$db->exec('ROLLBACK');
 			return empty($r) ? 'No such loop.' : ($r[0]['CancelOn'] !== null ? null : 'This loop has already ended.');
+		}
+		if(!self::hears_cancel($r[0]))
+		{
+			@$db->exec('ROLLBACK');
+			return 'Cancel this loop at the PC: its Benchy engine can\'t be canceled from the server. Nothing was changed.';
 		}
 		if(!phoromatic_admin_audit::record($account_id, 'user', $actor, 'loop_cancelled', array('actor_detail' => $actor_detail, 'subject_type' => 'loop', 'subject_id' => (string)(int)$loop_no, 'detail' => array('loop' => (int)$loop_no))))
 		{

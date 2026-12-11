@@ -17,6 +17,7 @@ import unittest
 import uuid
 
 from test_b10_loops import Base, get_loop, loop_id, loops_in, php, report, sql
+from bench_helpers import bench_of, open_session, promote
 from test_private_repo_http import AID
 from test_private_repo_tokens import sql_exec
 from test_private_repo_web import PASS, USER, Browser, make_user
@@ -184,6 +185,41 @@ class TestStartJob(Starts):
         self.assertIn('give the suite that restarts the PC a schedule of its own', hold)
 
 
+class TestBench(Starts):
+    def test_a_system_with_an_open_bench_session_is_held(self):
+        token, sid = self.pc('g2')
+        promote(self.admin, sid, source='new', cls='other')
+        bench = bench_of(sid)
+        self.addCleanup(sql_exec, "UPDATE phoromatic_systems SET BenchID=NULL WHERE SystemID='%s'" % sid)
+        self.assertIsNotNone(open_session(bench))
+        sched = self.schedule(sid, self.suite())
+        self.trigger(sched)
+        job, hold = self.poll(token, 'g2')
+        self.assertIsNone(job)
+        self.assertIn(': not on a test bench.', hold)
+        self.assertEqual([(j['State'], j['EndReason']) for j in jobs_of(sid)], [('waiting', 'not on a test bench')])
+
+
+class TestAttach(Starts):
+    def rows(self, sched):
+        return [r['Ref'] for r in sql("SELECT Ref FROM phoromatic_schedules_native_tests WHERE ScheduleID=%d ORDER BY Position" % sched)]
+
+    def post(self, sched, **fields):
+        return self.admin.post('/?schedules/%d' % sched, dict(fields, token_submit=self.admin.token('/?schedules/%d' % sched)))[2]
+
+    def test_a_restart_suite_and_anything_else_are_not_put_on_one_schedule(self):
+        token, sid = self.pc('g3')
+        restart, plain = self.suite(), self.suite(restart=False)
+        refusal = 'needs a schedule of its own'
+        loose = self.schedule(sid, loose=(('benchy/lz4', {}),))
+        self.assertIn(refusal, self.post(loose, native_suite_add=str(restart)))
+        self.assertEqual(self.rows(loose), ['benchy/lz4'])
+        alone = self.schedule(sid, restart)
+        self.assertIn(refusal, self.post(alone, native_suite_add=str(plain)))
+        self.assertIn(refusal, self.post(alone, native_test_add='benchy/c-ray'))
+        self.assertEqual(self.rows(alone), ['native:%d' % restart])
+
+
 class TestTheHour(Starts):
     def test_issued_at_59_minutes_and_never_at_61(self):
         token, sid = self.pc('h1')
@@ -274,7 +310,8 @@ class TestHowAStartEnds(Starts):
 
     def test_an_agent_that_does_not_know_the_job_fails_it_once(self):
         token, sid, sched, job = self.started('i5')
-        self.assertEqual(self.end(token, job, 'failed', 'the job names no test')[0], 200)
+        # the words shipped agents (0.19.1, 0.19.2) send: their own prefix, then what their job check said
+        self.assertEqual(self.end(token, job, 'failed', 'could not start the benchmark: the job names no test')[0], 200)
         self.assertEqual(page_rows(sched)[0]['text'], 'Not started: this PC needs a newer Benchy')
         self.assertIsNone(self.poll(token, 'i5')[0], 'it is not offered the same start again')
 
@@ -316,10 +353,10 @@ class TestTheLink(Starts):
 
 
 class TestCancel(Starts):
-    def open_loop(self, seed):
+    def open_loop(self, seed, **kw):
         token, sid = self.pc(seed)
         key = loop_id()
-        self.assertEqual(report(token, key, kind='restart')[0], 200)
+        self.assertEqual(report(token, key, kind='restart', **kw)[0], 200)
         no = loops_in(AID, sid)[0]['LoopNo']
         self.before = {}
         self.before = {no: len(self.audited(no))}
@@ -375,6 +412,15 @@ class TestCancel(Starts):
         self.assertEqual(report(token, key, kind='restart', phase='ended', reason='cancelled_server')[0], 200)
         view = get_loop(AID, no)
         self.assertEqual(view['reason_text'], 'Canceled from the server.')
+
+    def test_an_engine_that_cannot_hear_a_cancel_is_not_offered_one(self):
+        for seed, engine, hears in (('k6', '0.19.2', False), ('k7', '0.19.3', True)):
+            token, sid, key, no = self.open_loop(seed, engine=engine)
+            page = self.admin.get('/?loops/%d' % no)[2]
+            self.assertEqual(('value="Cancel loop"' in page, 'Cancel this loop at the PC' in page), (hears, not hears), engine)
+            body = self.press(self.admin, no)
+            self.assertIn('The loop is canceled.' if hears else 'Cancel this loop at the PC', body)
+            self.assertEqual((self.row(sid)[0] is not None, len(self.audited(no))), (hears, int(hears)), engine)
 
     def test_a_level_2_administrator_may_and_another_accounts_loop_is_not_reached(self):
         token, sid, key, no = self.open_loop('k5')

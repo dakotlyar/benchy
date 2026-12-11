@@ -2680,7 +2680,7 @@ class phoromatic_server
 	// A restart loop's start that is due but held: the reason is kept with the start, for after its hour (B10 Phase 4). Only the loop's own reasons: another hold ends with the default words.
 	protected static function loop_start_held($account_id, $sys_row, $schedule, $trigger, $at, $plan)
 	{
-		if(($why = phoromatic_loop_starts::hold_reason($sys_row, $plan)) !== null)
+		if(($why = phoromatic_loop_starts::hold_reason($account_id, $sys_row, $plan)) !== null)
 		{
 			phoromatic_loop_starts::held($account_id, $sys_row['SystemID'], $schedule, $trigger, $at, $why);
 		}

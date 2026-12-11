@@ -278,6 +278,10 @@ class phoromatic_loops_page implements pts_webui_interface
 		{
 			$main .= '<p><a class="bx-btn" href="?compare/' . (int)$l['No'] . '">Compare without and with</a></p>';
 		}
+		else if($l['CancelOn'] === null && !phoromatic_loops::hears_cancel($l))
+		{
+			$main .= '<p class="bx-sub">Cancel this loop at the PC: its Benchy engine can\'t be canceled from the server.</p>';
+		}
 		else if($l['CancelOn'] === null && phoromatic_system_admin::admin_allowed())
 		{
 			$main .= '<form action="?loops/' . (int)$l['No'] . '" method="post">' . write_token_in_form() . '<input type="hidden" name="loop_cancel" value="1" /><p><input type="submit" class="bx-btn" value="Cancel loop" onclick="return confirm(\'Cancel this loop? It cannot be undone.\');" /></p></form>';

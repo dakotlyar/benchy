@@ -655,6 +655,7 @@ class phoromatic_native_admin
 		ksort($options);
 		return $options;
 	}
+	const OWN_SCHEDULE = 'A suite that restarts the PC needs a schedule of its own.';
 	const NEEDS_ADMIN = 'An account administrator has to change this, because the schedule runs tests that need administrator rights or restarts the PC.';
 
 	// One audit row for a change to an administrator schedule (6.6 S3), in the caller's transaction when it has one. True when it was written.
@@ -752,6 +753,12 @@ class phoromatic_native_admin
 			return self::notice(self::NEEDS_ADMIN . ' Nothing was added.', true);
 		}
 		$gate['tests'] = array_values(array_unique(array_merge($gate['tests'], $suite_admin)));
+		// a restart suite and anything else never share a schedule: one start is one loop (the hold at issue is the backstop)
+		$others = self::one('SELECT COUNT(*) AS n FROM phoromatic_schedules_native_tests WHERE AccountID = :a AND ScheduleID = :s AND Ref != :r', array(':a' => $account_id, ':s' => $schedule_id, ':r' => 'native:' . (int)$suite['SuiteID']));
+		if($others['n'] > 0 && (($loop !== null && $loop['restart']) || phoromatic_loop_starts::plan($account_id, $schedule_id) !== null))
+		{
+			return self::notice(self::OWN_SCHEDULE . ' Nothing was added.', true);
+		}
 		$offer = phoromatic_native_suites::offer($account_id);
 		$rows = phoromatic_native_suites::expanded_rows($account_id, $schedule_id);
 		foreach($suite['members'] as $m)
@@ -838,6 +845,10 @@ class phoromatic_native_admin
 			if($admin_test && !phoromatic_catalog_sched::level_one())
 			{
 				return self::notice(self::NEEDS_ADMIN . ' Nothing was added.', true);
+			}
+			if(phoromatic_loop_starts::plan($account_id, $schedule_id) !== null)
+			{
+				return self::notice(self::OWN_SCHEDULE . ' Nothing was added.', true);
 			}
 			// the same test with the same options at another version, already in the schedule through a suite, is refused (one version of a test setting in a schedule)
 			if(phoromatic_native_suites::ready())

@@ -25,6 +25,7 @@
 class phoromatic_loop_starts
 {
 	const WINDOW = 3600;   // a start nobody takes within an hour of its trigger time is never issued
+	const OLD_AGENT = 'the job names no test';   // how the reason of an agent that doesn't know `loop_start` ends
 
 	protected static function rows($sql, $binds)
 	{
@@ -74,7 +75,7 @@ class phoromatic_loop_starts
 		return empty($suites) ? null : array('suite_id' => $suites[0]['id'], 'revision' => $suites[0]['revision'], 'title' => $suites[0]['title'], 'mixed' => $loose || count($suites) > 1);
 	}
 	// Why this system is not given the start, as the end of a sentence, or null when it can have it
-	public static function hold_reason($sys, $plan)
+	public static function hold_reason($account_id, $sys, $plan)
 	{
 		$has = function($word) use ($sys) { return phoromatic_catalog_sched::has_word($sys, $word); };
 		$desktop = 'needs the Benchy app\'s agent (desktop mode)';
@@ -83,6 +84,12 @@ class phoromatic_loop_starts
 		if($plan['mixed'])
 		{
 			return 'give the suite that restarts the PC a schedule of its own';
+		}
+		// a loop the PC starts is filed in no bench session
+		$bench = phoromatic_server::bench_state_for_system($account_id, $sys['SystemID']);
+		if($bench && $bench['session'] !== null)
+		{
+			return 'not on a test bench';
 		}
 		if($has('elevation_unattended'))
 		{
@@ -211,7 +218,8 @@ class phoromatic_loop_starts
 			case 'refused':
 				return array('Not started: ' . phoromatic_loops::reason_text($why), null);
 			case 'failed':
-				if($why === 'the job names no test')
+				// an agent that doesn't know the job says so behind its own words ("could not start the benchmark: ...")
+				if(substr($why, -strlen(self::OLD_AGENT)) === self::OLD_AGENT)
 				{
 					return array('Not started: this PC needs a newer Benchy', null);
 				}
