@@ -1,4 +1,4 @@
-# Benchy 0.23.1
+# Benchy 0.23.2
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pts-core/static/images/brand/benchy-phoromatic-dark.svg">
   <img alt="Benchy" src="pts-core/static/images/brand/benchy-phoromatic-light.svg" height="40">
@@ -6,7 +6,7 @@
 
 ## Start here
 
-Benchy is a benchmarking tool for your own computers, with a server that sends them scheduled work and collects the results. This is Benchy 0.23.1, with engine 0.19.1 and desktop client 0.20.1. The guides below are written for people, not as a command reference, and each one starts from nothing. Pick the one that matches what you are doing.
+Benchy is a benchmarking tool for your own computers, with a server that sends them scheduled work and collects the results. This is Benchy 0.23.2, with engine 0.19.2 and desktop client 0.20.2. The guides below are written for people, not as a command reference, and each one starts from nothing. Pick the one that matches what you are doing.
 
 | If you are | Start with |
 |---|---|

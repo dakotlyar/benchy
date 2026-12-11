@@ -2,7 +2,7 @@
 
 Benchy is a benchmarking tool for your own computers. You tell it which test you want, it downloads and builds the test, runs it a few times, and gives you a result you can look at, compare with other runs, and send to a central server. This guide is for someone who sits at a Linux or Windows desktop or laptop and wants to do that, and who is comfortable in a terminal but has never used Benchy, or the Phoronix Test Suite it is built on. By the end you will have installed Benchy, run a benchmark, read and compared results, paired the machine with your server so it can send results and take scheduled work on its own, and, if you like, uploaded results from the command line.
 
-This guide covers **Benchy 0.23.1**. It comes with **engine 0.19.1** and **desktop client 0.20.1**. It does not cover running the server itself, which is a job for an administrator (see the [administrator's guide](../admin-guide/index.md)), or writing your own tests (see the [application test guide](../app-test-guide/index.md)).
+This guide covers **Benchy 0.23.2**. It comes with **engine 0.19.2** and **desktop client 0.20.2**. It does not cover running the server itself, which is a job for an administrator (see the [administrator's guide](../admin-guide/index.md)), or writing your own tests (see the [application test guide](../app-test-guide/index.md)).
 
 ## What Benchy is
 

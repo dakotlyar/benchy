@@ -1,6 +1,6 @@
 # Look after the accounts on a Phoromatic server
 
-A Phoromatic server holds one or more accounts. Each account is a separate workspace with its own machines, schedules, results and private test repository, and nothing in one can be seen from another. This page is for the people who run the server: the server administrators. It shows how to make, rename, suspend, delete and purge accounts in the server console, how people come to belong to several accounts, how to turn a user off or set a new password, and how to read the audit. It covers **Benchy 0.23.1**. It assumes the server is already running; if it is not, start with [Set up a Phoromatic server on a new Ubuntu 26.04 machine](new-server.md).
+A Phoromatic server holds one or more accounts. Each account is a separate workspace with its own machines, schedules, results and private test repository, and nothing in one can be seen from another. This page is for the people who run the server: the server administrators. It shows how to make, rename, suspend, delete and purge accounts in the server console, how people come to belong to several accounts, how to turn a user off or set a new password, and how to read the audit. It covers **Benchy 0.23.2**. It assumes the server is already running; if it is not, start with [Set up a Phoromatic server on a new Ubuntu 26.04 machine](new-server.md).
 
 A server administrator does all of this in the browser, and the same actions have commands for working on the server itself.
 
