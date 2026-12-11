@@ -497,6 +497,10 @@
         "tests",
         "environment"
       ],
+      "oneOf": [
+        {"required": ["kind"], "properties": {"kind": {"const": "loop_start"}}},
+        {"properties": {"kind": {"const": "schedule"}, "tests": {"minItems": 1}}}
+      ],
       "properties": {
         "id": {
           "type": "integer",

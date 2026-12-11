@@ -10,7 +10,7 @@ This guide is for the person who installs and looks after a Benchy Phoromatic se
 4. [Company sign-in (SSO)](company-sign-in.md): letting people sign in with the account they already have at work, through any OpenID Connect provider, with Keycloak as the worked example, how people are linked to Benchy users, and what to do when someone leaves or the provider is down.
 5. [The signed test catalog](catalog.md): getting the signed catalog of tests onto the server, checking what it holds, pinning a schedule to a version, building suites from catalog tests, the free and non-free labels, and what happens to tests that need administrator rights.
 6. [Old versions](old-versions.md): the upgrade and going-back notes for releases 0.9.10 to 0.13.0, for a server that is a long way behind.
-7. [Baseline mode: suites, the Loops pages and Unattended PCs](baseline-mode.md): building a suite that runs in a loop, reading the loops on the server, and what a loop that restarts a PC does to the Unattended agent on it (engine 0.19.1).
+7. [Baseline mode: suites, the Loops pages and Unattended PCs](baseline-mode.md): building a suite that runs in a loop, reading the loops on the server, and what a loop that restarts a PC does to the Unattended agent on it (engine 0.19.0).
 
 ## Where to look next
 

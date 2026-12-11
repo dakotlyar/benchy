@@ -169,7 +169,7 @@ returns the first reply, so an agent can retry freely. A run that has no `ok` en
 is `422 result_invalid`; an agent stops retrying on a 422.
 
 **end.** The last call for every job, and safe to repeat. `status` is `ok`,
-`partial`, `failed`, `cancelled` or `deferred`. `deferred` means the agent never got
+`partial`, `failed`, `cancelled` or `deferred`; for a `loop_start` job (see "A restart loop the server starts" below) also `loop_started` or `refused`. `deferred` means the agent never got
 the machine (a local run won the race), or was stopped before it started the child: the
 server doesn't count the trigger as run. `cancelled` with reason `local_cancel` does count it, so a job a person stopped
 isn't started again a minute later. `lost` is a status only the server sets.
@@ -214,7 +214,7 @@ session as an ad-hoc upload.
 
 `runs[].ran_by` and each entry's `source` are what the machine reported. The server shows them as that, and checks a catalog claim against its own catalog without ever refusing a result for it.
 
-## Baseline mode loop reports (Benchy 0.23.1, engine 0.19.1, additive)
+## Baseline mode loop reports (Benchy 0.23.0, engine 0.19.0, additive)
 
 Baseline mode runs a suite several times on one PC so a person can compare the PC with and without some software. The engine on the PC runs the loop; the server keeps a record of it and holds scheduled jobs back while one is open. Two things cross this wire: a **phase report** the PC sends, and the `loop` object inside each result it uploads. The desktop client and the Unattended agent don't call the loop route; the engine does, with the token the PC already has.
 
@@ -224,7 +224,7 @@ Baseline mode runs a suite several times on one PC so a person can compare the P
 
 **Auth.** Bearer token, as every route after `enroll`. The system must be approved. An **upload-only** token (the one the person's own engine keeps on an Unattended PC) may call this route and `POST /api/v2/results`, and nothing else: on any other route it gets `403 wrong_token_scope`.
 
-**Request** (`loop_report_request`, at most 8192 bytes). Sent at each phase change and every minute while the loop is open (every 5 minutes before engine 0.20.0):
+**Request** (`loop_report_request`, at most 8192 bytes). Sent at each phase change, and again every minute while the loop's engine process is alive, for every loop whoever started it (every 5 minutes before engine 0.20.0):
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -239,10 +239,11 @@ Baseline mode runs a suite several times on one PC so a person can compare the P
 | `side` | `without`, `with` or null | the person's choice |
 | `label` | string or null, at most 200 characters | the person's own text. The server removes control and invisible characters and line breaks. It is user text: escape it wherever you print it |
 | `engine` | string or null | the engine version |
+| `start_job` | integer 1 to 2147483647, optional | engine 0.20.0, only for a loop the server started: the `id` of the `loop_start` job that started it. See "The loop and its schedule" below |
 
 Reason codes come from the engine's fixed list (see the engine's `spec/contract-v1/README.md`, "Baseline mode: commands, events and codes"). A code the server doesn't know is kept as `other`. The server writes every sentence itself and shows no free text from a PC.
 
-**Reply.** `200 {"api": 2, "server": "<version>", "cancel": false}`. `cancel` is true once an administrator canceled the loop on the server, and stays true. A canceled loop no longer holds jobs back. The first report makes the loop's row, so a loop shows up within seconds of Start. A loop that is already `ended` stays ended: a late report can still change its iterations.
+**Reply.** `200 {"api": 2, "server": "<version>", "cancel": false}`. `cancel` is true once an administrator canceled the loop on the server, and stays true. A canceled loop no longer holds jobs back, from the moment it is canceled. Only an engine from 0.20.0 reads the field, so the server refuses to cancel a loop whose engine reported an older version (see "Cancel loop" below). The first report makes the loop's row, so a loop shows up within seconds of Start. A loop that is already `ended` stays ended: a late report can still change its iterations.
 
 **Errors.**
 
@@ -269,7 +270,7 @@ The request body is `examples/loop_report_request.json` and the reply is `exampl
 
 ### The `loop` object in a result
 
-A result a PC uploads (`POST /api/v2/results`, or a job's result) may carry `runs[].loop`, beside `usage` (result-v1, engine 0.19.1). The server files the run under its loop in the same transaction as the upload: iteration 0 is the practice run, `left_out` names a run the engine threw away (a wake, a restart during the test). The same run again changes nothing, and a counted iteration keeps its first result. A `loop` object the server can't use (wrong shape, ids, sizes) is ignored: the result is stored, ungrouped. Deleting a result marks its iteration "result deleted".
+A result a PC uploads (`POST /api/v2/results`, or a job's result) may carry `runs[].loop`, beside `usage` (result-v1, engine 0.19.0). The server files the run under its loop in the same transaction as the upload: iteration 0 is the practice run, `left_out` names a run the engine threw away (a wake, a restart during the test). The same run again changes nothing, and a counted iteration keeps its first result. A `loop` object the server can't use (wrong shape, ids, sizes) is ignored: the result is stored, ungrouped. Deleting a result marks its iteration "result deleted".
 
 ### Suites: `GET /api/v2/suites`
 
@@ -304,6 +305,58 @@ about accounts or counts. All of it is a hint that anyone on the network can for
 certificate verification off, labels it unverified and keeps none of it as trust. More than 60 requests a minute from one
 address get `429 rate_limited`.
 
+## A restart loop the server starts (Benchy 0.24.0, engine 0.20.0, additive)
+
+A schedule that holds one Baseline mode suite **with restarts** starts the loop on the PC, instead of running the suite's tests once. The wire shape (the job, its end, the codes) is in the engine's `spec/protocol-v2/README.md`, "A restart loop the server starts"; this part is what the server decides. The agent runs no test for such a job. It checks the PC, hands four numbers to the desktop client's tray and answers within about two minutes. The server can ask; the PC decides.
+
+### Which schedules, and which PCs
+
+* A schedule is a **restart-loop schedule** when its native rows include a suite whose Baseline mode has `restart: true`. It must hold that one suite and nothing else: a second test or suite on the schedule would silently never run, so the server refuses to add anything else to one (and the other way round) and, as a backstop, holds one that got that way ("give the suite that restarts the PC a schedule of its own"). A Baseline suite **without** restarts keeps today's behavior: its tests run once as an ordinary job.
+* Such a schedule counts as an **administrator schedule**: attaching the suite, changing its systems, groups, days or time, enabling it and Run Now need account-administrator rights (level 1) and write an audit row each, as for a test that needs administrator rights.
+* A system is given the job only when its last hello had capabilities `baseline_loop_v1`, `elevation_desktop` and `server_loop_start_v1` and `may_restart: true` (the server stores `may_restart` only for a JSON `true`), and it isn't on a test bench. The loop-open hold (no job while a loop is open on the PC) comes first, as for every job. Otherwise the start is **held** and the poll's `hold` says why, in `Schedule "<title>": <sentence>.`:
+
+| Sentence | When |
+|---|---|
+| needs the Benchy app's agent (desktop mode) | the system reported `elevation_unattended`, or lacks `elevation_desktop` |
+| needs a newer Benchy app and engine | no `baseline_loop_v1`, or no `server_loop_start_v1` (an engine before 0.20.0, or a tray that can't take the start) |
+| switch on 'Benchy may restart this PC' at the PC | `may_restart` is false or absent |
+| not on a test bench | the system has an open bench session |
+| give the suite that restarts the PC a schedule of its own | the schedule holds more than the restart suite |
+
+### The one-hour window
+
+A `loop_start` job that isn't issued within **one hour of its trigger time** is never issued. The trigger time is the schedule's time on the day, or, for Run Now, the press. A schedule made or changed after the hour was over missed nothing and gets no row. The row for such a start reads "Not started: nobody was signed in at the PC within an hour of <time>" (or the held sentence above, if that was the reason). The window is the server's alone: an engine neither knows nor checks it.
+
+### The job's row
+
+Each start is one job row per system and trigger. A job that was never issued is `waiting` (held) or `not_started` (window over) and the agent never sees it. The schedule's page and the loop page show:
+
+| Row | Words |
+|---|---|
+| held, inside the hour | "Waiting: <held sentence>" |
+| issued, no answer yet | "Starting: waiting for the PC" |
+| `loop_started` | "Loop started" and a link to the loop |
+| `refused` | "Not started: <sentence for the code>" |
+| `not_started` or a held start past its hour | "Not started: nobody was signed in at the PC within an hour of <time>" |
+| `failed` with a reason ending "the job names no test" | "Not started: this PC needs a newer Benchy" (an agent before 0.20.0) |
+| any other end | "Not started: the PC did not finish taking the start" |
+
+### Ending a start
+
+`POST /api/v2/jobs/{id}/end` takes `loop_started` and `refused` for a job of kind `loop_start` only (`400 bad_request` "Only a loop start ends that way." for any other job). `loop_started` needs `loop`, the loop's key, matching `^[0-9A-Za-z][0-9A-Za-z._-]{5,63}$` (else `400 bad_request`). `refused` keeps `reason` if it is a code the server has a sentence for, otherwise files it as `other`. The sentences (`phoromatic_loops::REASONS`) cover the codes in the engine's table: `server_restarts_off`, `needs_desktop_agent`, `too_soon`, `busy`, `others_signed_in`, `bad_job`, `tray_gone`, `tray_too_old`, `no_answer`, `not_offered`, `suite_unknown`, `not_restart_suite`, `check_blocked`, `other`, and for a loop that paused or ended, `cancelled_server` and `others_signed_in`. Ending is safe to repeat.
+
+### The loop and its schedule
+
+A loop the server started carries `start_job` in every report. The first such report sets the loop's schedule from **the job's own row**, never from the report, and only when that job is this system's, of kind `loop_start`, was issued, wasn't refused or `not_started`, and isn't already linked to another loop. Anything else is ignored (the loop is still recorded, with no schedule). That link is what makes "Started from schedule <name>" and marking (a result against the loop's schedule) work for a scheduled loop.
+
+### Cancel loop
+
+The loop page has a **Cancel loop** button for a loop that hasn't ended. It is the same route and checks as marking a loop: POST only, a same-origin form with a valid token, and an account administrator (level 1 or 2) read from the database at that moment. The audit row `loop_cancelled` is written first, in the same transaction as the update; no audit row, no change. It sets `CancelOn` and `CancelBy` once (a second press changes nothing), and there is no un-cancel. From then on the reply to the loop's next report is `cancel: true` and the loop no longer holds the PC's jobs back, even before the engine has stopped. The engine stops the loop at its next check and ends it `cancelled_server`. It is refused, with nothing changed, for a loop whose engine reported a version before 0.20.0 ("Cancel this loop at the PC"). Because a cancel reaches the PC only in the reply to a report, a PC the server can't reach doesn't hear it: the loop carries on until its deadline or until someone cancels it at the PC.
+
+### Words on the page
+
+The loop list, the loop page and the schedule's job row say, worked out when the page is built and never written: for a restart loop in state `restarting` that the server hasn't heard from for more than 10 minutes, before its deadline, "Waiting for someone to sign in at <PC> since <time>. Ends by itself at <deadline>."; for a loop not ended and past its deadline, "Ran out of time: nobody signed in before <deadline>."
+
 ## Local changes in this copy (Benchy)
 
 This folder is the engine's `protocol-v2` plus the engine 0.7.0 fields that the engine's `main` doesn't carry yet (see `PIN`). They only add things and a reader ignores them when it doesn't know them:
@@ -317,5 +370,6 @@ This folder is the engine's `protocol-v2` plus the engine 0.7.0 fields that the 
 - `server_info` (a new definition, with `GET /api/v2/server` and `examples/server_info.json`): the reply described under "Who are you" above.
 - `enroll_request.join_code` (and `examples/enroll_request_join.json`): a join code in place of `code`; `code` is no longer required on its own, exactly one of the two is. See "Join codes" under `enroll`.
 - `GET /api/v2/suites` (account suites, a new definition `suites_response` and `examples/suites_response.json`), and the capability word `account_suites_v1` in `hello_request.engine.capabilities`.
-- `suites_response`'s suites gain `loop` (Baseline mode, B10): `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. `POST /api/v2/loops/{id}` (new definitions `loop_report_request` and `loop_report_response`, with examples): the loop's phase at each change and every 5 minutes, an iteration's outcome, with its own `outcome_reason` (a code from the engine's fixed list; `reason` is only the loop's phase), and a reason code for the phase. Reasons the server doesn't know are kept as `other`, and it writes every sentence itself. A saved run's `loop` object (engine 0.19.1, beside `usage`) files the result under its loop in the same transaction; the same run again changes nothing.
+- `suites_response`'s suites gain `loop` (Baseline mode, B10): `{v: 1, iterations, restart, settle_min, cooldown_min}` or `null`. `POST /api/v2/loops/{id}` (new definitions `loop_report_request` and `loop_report_response`, with examples): the loop's phase at each change and every minute (every 5 minutes from an engine before 0.20.0), an iteration's outcome, with its own `outcome_reason` (a code from the engine's fixed list; `reason` is only the loop's phase), and a reason code for the phase. Reasons the server doesn't know are kept as `other`, and it writes every sentence itself. A saved run's `loop` object (engine 0.19.0, beside `usage`) files the result under its loop in the same transaction; the same run again changes nothing.
 - `POST /api/v2/results` (local result upload, a new definition `local_result_response`, `examples/local_result_response.json`, the two error codes `local_results_off` and `run_conflict` and the section "Local results" below). The optional result-v1 fields `runs[].machine_id`, `runs[].ran_by` and `result_entry.source` that it reads are in `result-v1.schema.json`.
+- `hello_request.may_restart`, `end_request.loop`, the end statuses `loop_started` and `refused`, `loop_report_request.start_job`, the job kind `loop_start` with its `loop_start` object (and `tests` empty for that kind only: the `oneOf` in `$defs.job`), and the capability word `server_loop_start_v1` (engine 0.20.0, Benchy 0.24.0): see "A restart loop the server starts". `examples/poll_response__loop_start.json`, `examples/end_request__loop_started.json`, `examples/end_request__refused.json` and `examples/loop_report_request__server.json` are the engine's, byte for byte; `examples/hello_request.json` here carries `may_restart: false` and no more.
