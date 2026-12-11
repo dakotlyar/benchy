@@ -38,6 +38,11 @@ def tearDownModule():
     assert not problems, 'PHP complained while serving: %s' % problems
 
 
+def hexed(seed):
+    """A test's short name for a PC, as the hex a machine id is made from"""
+    return seed.encode().hex()
+
+
 def stamp(ago):
     """The server's own clock, `ago` seconds back, as it stores times"""
     return php('echo json_encode(date("Y-m-d H:i:s", time() - %d));' % ago)
@@ -91,7 +96,7 @@ class Starts(Base):
         return name
 
     def hello(self, token, seed, caps=CAN, may=True):
-        body = hello_body(seed)
+        body = hello_body(hexed(seed))
         body['engine']['capabilities'] = list(caps)
         if may is not None:
             body['may_restart'] = may
@@ -101,14 +106,14 @@ class Starts(Base):
     def pc(self, seed, **kw):
         """A fresh PC of the account (token, system id) that has said hello"""
         from test_lu1_local_results import enroll_in
-        token, sid = enroll_in(AID, seed, 'b10-start-' + seed)
+        token, sid = enroll_in(AID, hexed(seed), 'b10-start-' + seed)
         for t in ('phoromatic_v2_jobs', 'phoromatic_loops', 'phoromatic_loop_iterations'):
             self.addCleanup(sql_exec, "DELETE FROM %s WHERE SystemID='%s'" % (t, sid))
         self.hello(token, seed, **kw)
         return token, sid
 
     def poll(self, token, seed):
-        job, body = get_job(token, seed=seed)
+        job, body = get_job(token, seed=hexed(seed))
         return job, body['hold']
 
     def started(self, seed):
@@ -135,7 +140,7 @@ class TestStartJob(Starts):
         self.assertEqual((job['kind'], job['tests'], job['loop_start'], job['schedule'], job['environment']), ('loop_start', [], {'suite_id': suite, 'revision': 2}, {'id': sched, 'trigger': trig}, {}))
         self.assertEqual(check('job', job), [])
         self.assertEqual([(j['Kind'], j['State'], j['ScheduleID']) for j in jobs_of(sid)], [('loop_start', 'issued', sched)])
-        again, _ = get_job(token, current={'id': job['id'], 'run': None}, seed='f1')
+        again, _ = get_job(token, current={'id': job['id'], 'run': None}, seed=hexed('f1'))
         self.assertEqual((again['id'], again['kind'], again['loop_start']), (job['id'], 'loop_start', job['loop_start']), 'a job the agent holds is sent again as it was')
 
     def test_a_pc_that_cannot_take_it_is_held_with_one_sentence(self):
