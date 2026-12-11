@@ -67,12 +67,12 @@ class Starts(Base):
             make_user(cls.admin, name, level)
             cls.users[level] = Browser().login(name, 'qcpass123')
 
-    def suite(self, restart=True):
+    def suite(self, restart=True, ref='benchy/stream'):
         """A suite of one built-in test, with Baseline mode on"""
         sid = 5000 + int(uuid.uuid4().int % 100000)
         loop = json.dumps({'v': 1, 'iterations': 3, 'restart': restart, 'settle_min': 10, 'cooldown_min': 1})
         self.assertEqual(sql_exec("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy, LoopJSON) VALUES ('%s', %d, 'Loop suite %d', '', 2, 'now', 'qc', '%s')" % (AID, sid, sid, loop)), 'ok')
-        self.assertEqual(sql_exec("INSERT INTO phoromatic_native_suite_members (AccountID, SuiteID, Position, Ref, Version, OptionsJSON) VALUES ('%s', %d, 0, 'benchy/stream', NULL, '{}')" % (AID, sid)), 'ok')
+        self.assertEqual(sql_exec("INSERT INTO phoromatic_native_suite_members (AccountID, SuiteID, Position, Ref, Version, OptionsJSON) VALUES ('%s', %d, 0, '%s', NULL, '{}')" % (AID, sid, ref)), 'ok')
         self.addCleanup(sql_exec, "DELETE FROM phoromatic_native_suites WHERE SuiteID=%d" % sid)
         self.addCleanup(sql_exec, "DELETE FROM phoromatic_native_suite_members WHERE SuiteID=%d" % sid)
         return sid
@@ -95,9 +95,11 @@ class Starts(Base):
         self.assertEqual(sql_exec("INSERT INTO phoromatic_schedules_triggers (AccountID, ScheduleID, Trigger, TriggeredOn) VALUES ('%s', %d, '%s', '%s')" % (AID, sched, name, stamp(ago))), 'ok')
         return name
 
-    def hello(self, token, seed, caps=CAN, may=True):
+    def hello(self, token, seed, caps=CAN, may=True, os_name=None):
         body = hello_body(hexed(seed))
         body['engine']['capabilities'] = list(caps)
+        if os_name:
+            body['system_info']['os']['name'] = os_name
         if may is not None:
             body['may_restart'] = may
         status, reply, _ = call('/api/v2/agent/hello', body, token=token)
@@ -318,7 +320,10 @@ class TestCancel(Starts):
         token, sid = self.pc(seed)
         key = loop_id()
         self.assertEqual(report(token, key, kind='restart')[0], 200)
-        return token, sid, key, loops_in(AID, sid)[0]['LoopNo']
+        no = loops_in(AID, sid)[0]['LoopNo']
+        self.before = {}
+        self.before = {no: len(self.audited(no))}
+        return token, sid, key, no
 
     def press(self, browser, no, token='auto', headers=None):
         fields = {'loop_cancel': '1'}
@@ -333,7 +338,7 @@ class TestCancel(Starts):
         return r['CancelOn'], r['CancelBy']
 
     def audited(self, no):
-        return sql("SELECT * FROM phoromatic_admin_audit WHERE AccountID='%s' AND Action='loop_cancelled' AND SubjectID='%d'" % (AID, no))
+        return sql("SELECT * FROM phoromatic_admin_audit WHERE AccountID='%s' AND Action='loop_cancelled' AND SubjectID='%d'" % (AID, no))[self.before.get(no, 0):]
 
     def test_get_does_nothing(self):
         token, sid, key, no = self.open_loop('k1')
@@ -423,10 +428,11 @@ class TestAdministratorSchedules(Starts):
 
     def test_turning_restarts_on_or_off_for_a_scheduled_suite_is_audited(self):
         token, sid = self.pc('l3')
-        suite = self.suite(restart=False)
+        self.hello(token, 'l3', os_name='Windows 11 Pro')   # restarts need Windows, and the PC reports the test the suite holds
+        suite = self.suite(restart=False, ref='benchy/c-ray')
         sched = self.schedule(sid, suite)
         def save(restart):
-            data = {'native_suite_save': '1', 'ns_title': 'Loop suite %d' % suite, 'ns_description': '', 'ns_id': str(suite), 'm[0][ref]': 'benchy/stream', 'm[0][version]': '',
+            data = {'native_suite_save': '1', 'ns_title': 'Loop suite %d' % suite, 'ns_description': '', 'ns_id': str(suite), 'm[0][ref]': 'benchy/c-ray', 'm[0][version]': '',
                     'loop_on': '1', 'loop_iterations': '3', 'token_submit': self.admin.token('/?build_suite')}
             if restart:
                 data['loop_restart'] = '1'
