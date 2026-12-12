@@ -10,6 +10,7 @@ ini_set('display_errors', '1');
 define('PTS_PATH', realpath(__DIR__ . '/../..') . '/');
 require __DIR__ . '/lib.php';
 require_once PTS_PATH . 'pts-core/objects/phoromatic/phoromatic_catalog_import.php';
+require_once PTS_PATH . 'pts-core/objects/phoromatic/phoromatic_server_update.php';   // DB_SCHEMA, the final schema step (lib.php loads only the catalog classes)
 
 $TREE = '/tmp/tree/';
 exec('mkdir -p /tmp/tree /tmp/b && cp -a ' . escapeshellarg(PTS_PATH) . '. /tmp/tree/ 2>&1', $o, $rc);
