@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 12,
-  "signed_sha256": "dfb71e7d1a4a9fe8fc4e73379f3da7b4127bcfc03003213ef4bf7948c74a5912",
+  "sequence": 13,
+  "signed_sha256": "4b89c6865e400c285190d2af9c7fb9ff030006973a7768c47fa1b9b16296bb2d",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.23.2",
+          "version": "0.24.0",
           "artifact": {
-            "file": "benchy-tree-0.23.2.zip",
-            "size": 16151722,
-            "sha256": "4d2211215407d8ddc3dfc9e37e139db6450f4bf8749c9f10536c13ec8888156f"
+            "file": "benchy-tree-0.24.0.zip",
+            "size": 16177098,
+            "sha256": "c202446f888c7ec6792af7172d21c07cc2e396ff3c641ac995991bcaa3abfdc4"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.23.2: ships engine 0.19.2 (the settle wait counts from sign-in) and client 0.20.2.",
+          "notes": "Benchy 0.24.0: the server starts Baseline mode restart loops from a schedule. Ships engine 0.20.0 and client 0.21.0.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.20.2",
+          "version": "0.21.0",
           "artifact": {
-            "file": "BenchyClient-0.20.2-windows-x64.zip",
-            "size": 41044867,
-            "sha256": "a9f41fb4d69479676d6cc785c47df29bf2cd9cba689667ae89c967f1033fd6c6"
+            "file": "BenchyClient-0.21.0-windows-x64.zip",
+            "size": 41065223,
+            "sha256": "e95ba5979f2f51ee515275f7a5c21318ed7626ce944c31edd31a5a38b82aea3b"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.20.2",
-            "sha256": "a9f41fb4d69479676d6cc785c47df29bf2cd9cba689667ae89c967f1033fd6c6"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.21.0",
+            "sha256": "e95ba5979f2f51ee515275f7a5c21318ed7626ce944c31edd31a5a38b82aea3b"
           },
-          "notes": "Desktop client 0.20.2: Baseline mode says when it is waiting because you just signed in."
+          "notes": "Desktop client 0.21.0: scheduled Baseline mode loops, if the person at the PC switches them on in Settings."
         }
       },
       "default_track": "0"
