@@ -391,6 +391,11 @@ class phoromatic_catalog_sched
 		$ids = array();
 		foreach($tests as $t)
 		{
+			if((string)$t['version'] === '')
+			{
+				// the version is unknown (an unpinned test the system has not reported): no command to print, the tray names it
+				return 'Review and accept it at the machine: the tray offers this.';
+			}
 			$ids[] = $t['ref'] . '@' . $t['version'];
 		}
 		return 'Review and accept it at the machine: the tray offers this, or run `benchy-engine machine-accept ' . implode(' / ', array_slice($ids, 0, 3)) . '`.';

@@ -282,6 +282,19 @@ class phoromatic_api_v2
 				self::end($ctx, $job);
 		}
 	}
+	// The job's title is the engine's result name, and the engine refuses one over 126 characters (the schedule title is not capped, so a long one failed
+	// every job). The schedule title is cut by characters, never in the middle of a multi-byte one, so the trigger at the end stays.
+	const RESULT_NAME_MAX = 126;
+	public static function job_title($schedule_title, $trigger, $session_tail = '')
+	{
+		$suffix = ' - ' . $trigger . $session_tail;
+		$room = self::RESULT_NAME_MAX - pts_strings::char_length($suffix);
+		if($room < 1)
+		{
+			return pts_strings::char_prefix($schedule_title . $suffix, self::RESULT_NAME_MAX);
+		}
+		return pts_strings::char_prefix($schedule_title, $room) . $suffix;
+	}
 	public static function allow_http()
 	{
 		phoromatic_server::init_settings_store();
@@ -940,16 +953,15 @@ class phoromatic_api_v2
 			return null;
 		}
 		$trigger = isset($schedule['Trigger']) ? $schedule['Trigger'] : date('Y-m-d');
-		$title = $schedule['Title'] . ' - ' . $trigger;
 		$bench = null;
 		$session_id = null;
 		if($issue !== null && $issue['session'])
 		{
 			$s = $issue['session'];
 			$session_id = (int)$s['SessionID'];
-			$title .= ' - S' . $session_id;
 			$bench = array('session' => $session_id, 'component' => array('label' => $s['PrimaryLabel'], 'class' => $s['Class']), 'bench' => array('id' => (int)$issue['bench']['BenchID'], 'title' => $issue['bench']['Title']));
 		}
+		$title = self::job_title($schedule['Title'], $trigger, $session_id === null ? '' : ' - S' . $session_id);
 		// B10 Phase 4: a restart-loop schedule starts the loop at the PC and names no test, so an agent that doesn't know the job fails it without running anything
 		$loop_plan = phoromatic_loop_starts::plan($account, (int)$schedule['ScheduleID']);
 		$tests = array();
