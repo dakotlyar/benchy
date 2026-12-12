@@ -23,6 +23,8 @@ PW = 'tnpass12345'
 ROOT_PW = 'tnrootpass1'
 STORAGE = '/var/lib/benchy/phoromatic'
 CORE = '10860'
+# The schema a database ends at: phoromatic_server_update::DB_SCHEMA, the number the server says it migrates to (tests/server-update checks it against the highest migrate_step)
+FINAL_SCHEMA = int(re.search(r'^\s*const DB_SCHEMA = (\d+);', open(os.path.join(HERE, '..', '..', 'pts-core', 'objects', 'phoromatic', 'phoromatic_server_update.php')).read(), re.M).group(1))
 LEVELS = (1, 2, 3, 10)
 # Ids both accounts share on purpose, to catch queries that forget AccountID
 SHARED_SCHEDULE = 5001

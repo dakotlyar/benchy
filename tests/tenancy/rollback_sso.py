@@ -61,7 +61,7 @@ def old_first():
 
 def new_first():
     st = tn.state()
-    check('the first request on this checkout runs the steps: schema 70 (69 is the sign-in links, 70 the Baseline mode loops after it)', tn.Browser().get('/')[0] == 200 and version() == 70, version())
+    check('the first request on this checkout runs the steps: schema 70 (69 is the sign-in links, 70 the Baseline mode loops after it)', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA, version())
     cols = [c['name'] for c in tn.sql('PRAGMA table_info(phoromatic_sso_links)')]
     check('the links table has its columns', cols == ['UserID', 'Issuer', 'Subject', 'Email', 'LinkedBy', 'LinkedOn', 'LastUsedOn'], cols)
     check('  and refuses a second user for one (issuer, subject)', 'UNIQUE (Issuer, Subject)' in tn.sql("SELECT sql FROM sqlite_master WHERE name='phoromatic_sso_links'")[0]['sql'])
@@ -84,13 +84,13 @@ def new_first():
     before = tables()
     tn.sql_exec('PRAGMA user_version = 68')
     time.sleep(1.1)
-    check('the step run again after a version put back: schema 70, the link and every table as they were', tn.Browser().get('/')[0] == 200 and version() == 70 and tables()['phoromatic_sso_links'] == before['phoromatic_sso_links'], version())
+    check('the step run again after a version put back: schema 70, the link and every table as they were', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA and tables()['phoromatic_sso_links'] == before['phoromatic_sso_links'], version())
     tn.save_state({**st, 'snap': tables(), 'setting': setting('sso')})
 
 
 def old_again():
     st = tn.state()
-    check('the release before B6 starts on the schema 70 database and leaves the schema number alone', tn.Browser().get('/')[0] == 200 and version() == 70, version())
+    check('the release before B6 starts on the schema 70 database and leaves the schema number alone', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA, version())
     check('it signs both users in with a password', all(tn.Browser().login(u) is not None for u in ('ssoadmin', 'ssoother')))
     stamped = ('phoromatic_users', 'phoromatic_memberships')   # (a sign-in stamps LastLogin, LastIP and LastUsedOn)
     now = tables()
@@ -104,7 +104,7 @@ def old_again():
 
 def new_again():
     st = tn.state()
-    check('this checkout again: schema 70, no new migration, the link and the setting as they were', tn.Browser().get('/')[0] == 200 and version() == 70 and setting('sso') == st['setting']
+    check('this checkout again: schema 70, no new migration, the link and the setting as they were', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA and setting('sso') == st['setting']
           and tables()['phoromatic_sso_links'] == st['snap2']['phoromatic_sso_links'], version())
     check('  one migration audit row to 69 only', len(tn.sql("SELECT 1 FROM phoromatic_server_audit WHERE Action = 'migration' AND Detail LIKE '%\"to\":69%'")) <= 2)
     link = php('echo json_encode(phoromatic_sso::link_for("https://idp.example", "sub-1"));')
