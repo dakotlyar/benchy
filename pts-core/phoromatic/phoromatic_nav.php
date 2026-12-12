@@ -125,7 +125,7 @@ class phoromatic_nav
 	{
 		// The health line: array(tone, html). Cheap, already-known facts only: the version, the served engine from the stored state (a JSON read, no signature check),
 		// whether HTTPS is on and whether the storage folder is fine. Everything that goes in is escaped here.
-		$h = 'Benchy ' . phoromatic_ui::h(PTS_VERSION);
+		$h = 'Benchy ' . phoromatic_ui::h(PTS_VERSION) . (PTS_RELEASE_LABEL != '' ? ' (' . phoromatic_ui::h(PTS_RELEASE_LABEL) . ')' : '');
 		$tone = 'good';
 		$catalog = isset($_SESSION['AdminLevel']) && $_SESSION['AdminLevel'] == -40 ? '?admin_config#test-catalog' : '?server_catalog';
 		try
