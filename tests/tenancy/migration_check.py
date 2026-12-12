@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import tn
@@ -33,10 +34,11 @@ failures = []
 STORAGE = tn.STORAGE
 COLUMNS = ('State', 'StateChangedOn', 'StateChangedBy', 'StateReason', 'DeletedOn', 'PurgedOn', 'CreatedBy')
 FORM = 'name="client_phone_home"'
-# The last schema step of the release: read from the source, not written here again (named catalogs, NC3, is the last). Tenancy T1 is step 59, T2 (the account settings and server
-# settings that only move toward closed) step 60, T5 (memberships) step 61, T6 (password hashes) step 62, the catalog 63, join codes 64, native suites 65, local results 66, the legacy hash drop 67,
-# named catalogs 68; a 58 database takes all
-FINAL = int(re.search(r'const GRANTS_STEP = (\d+);', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pts-core', 'objects', 'phoromatic', 'phoromatic_catalog.php')).read()).group(1))
+# The last schema step of the release: phoromatic_server_update::DB_SCHEMA, the number the server says it migrates a database to (tests/server-update checks it against the highest
+# migrate_step, so it cannot lag behind the steps the way a single feature's constant did). Tenancy T1 is step 59, T2 step 60, T5 (memberships) 61, T6 (password hashes) 62, and so on up; a 58 database takes all
+FINAL = int(re.search(r'^\s*const DB_SCHEMA = (\d+);', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pts-core', 'objects', 'phoromatic', 'phoromatic_server_update.php')).read(), re.M).group(1))
+# The named catalogs step (NC3) on its own, for the checks of that one step's audit row: it is no longer the last step
+GRANTS_STEP = int(re.search(r'const GRANTS_STEP = (\d+);', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pts-core', 'objects', 'phoromatic', 'phoromatic_catalog.php')).read()).group(1))
 
 
 def check(ok, what):
@@ -50,7 +52,15 @@ def version():
 
 
 def first_request():
-    return tn.Browser().get('/')[0]
+    # a server just started with several workers can drop the first connection (reset by peer) before it is ready; the shell side retries the same way (migration.sh first_request).
+    # Only a lost connection is retried: a status that is not 200 still comes back to the check as it is
+    for attempt in range(10):
+        try:
+            return tn.Browser().get('/')[0]
+        except (ConnectionError, urllib.error.URLError, socket.timeout):
+            if attempt == 9:
+                raise
+            time.sleep(0.5)
 
 
 def backups(to=59):
@@ -671,8 +681,8 @@ def phase_sixty():
     mig66 = [json.loads(r['Detail']) for r in audit('migration') if json.loads(r['Detail']).get('to') == 67]
     check(len(mig66) == 1 and mig66[0]['from'] == 66 and mig66[0]['backup'].startswith('phoromatic-pre-61-') and mig66[0]['kept_modern'] == 0 and mig66[0]['wrapped'] == len(st['passwords']) and 'Password' not in json.dumps(mig66),
           'one migration row for the drop, counts only (nobody had a modern hash: every user wrapped), the request\'s one backup %s' % mig66)
-    mig68 = [json.loads(r['Detail']) for r in audit('migration') if json.loads(r['Detail']).get('to') == FINAL]
-    check(len(mig68) == 1 and mig68[0]['from'] == FINAL - 1 and mig68[0]['backup'].startswith('phoromatic-pre-61-') and mig68[0]['catalogs_kept'] == 0 and mig68[0]['private_granted'] == 2, 'one migration row for the named catalog step: no catalog to keep, private granted to the two accounts that are not purged %s' % mig68)
+    mig68 = [json.loads(r['Detail']) for r in audit('migration') if json.loads(r['Detail']).get('to') == GRANTS_STEP]
+    check(len(mig68) == 1 and mig68[0]['from'] == GRANTS_STEP - 1 and mig68[0]['backup'].startswith('phoromatic-pre-61-') and mig68[0]['catalogs_kept'] == 0 and mig68[0]['private_granted'] == 2, 'one migration row for the named catalog step: no catalog to keep, private granted to the two accounts that are not purged %s' % mig68)
     check(len(mig62) == 1 and mig62[0]['from'] == 61 and mig62[0]['backup'].startswith('phoromatic-pre-61-'), 'one migration row for the password step, with the request\'s one backup %s' % mig62)
     check(len(mig) == 1 and mig[0]['from'] == 60 and mig[0]['memberships_made'] == 6 and mig[0]['server_roles_removed'] == ['mggamma'] and mig[0]['backup'].startswith('phoromatic-pre-61-'), 'one migration row for the step %s' % mig)
     bk = backups(61)
