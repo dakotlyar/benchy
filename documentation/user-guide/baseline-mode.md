@@ -67,6 +67,8 @@ If the PC restarted within the last hour and nothing from Benchy has run since, 
 
 If the PC has not been restarted lately, you get **Restart this PC first.** instead. Choose **Restart** in the Start menu. Do not choose **Shut down**: Windows often keeps part of the PC asleep across a shutdown and a power-on, and the next start-up is then not a fresh one. After you sign in, open Benchy and start again. You can also press **Start without a restart**. The loop then runs, and you see its numbers, but it does not count toward the comparison.
 
+![The Restart this PC first message, with Start without a restart](images/client/loop-restart-first.png)
+
 When a by-hand loop finishes, the last panel lists what to do next, including "Sign in and open Benchy within an hour", and says that doing the next loop on another day is even better, because it shows how much the PC changes by itself.
 
 ## What happens during a loop
@@ -209,9 +211,9 @@ Some findings do not stop you but are shown as notes under the sides: less than 
 
 ## When the loop ends
 
-A loop that finishes shows **The loop is done**, with how many iterations count, for example "8 of 8 count".
+A loop that finishes shows **The loop is done**, with how many iterations count, for example "8 of 8 count". If the PC was not freshly restarted when the loop started, the badge says "no verdict" instead, and the panel adds that the results are on the server but "won't count toward a verdict". The picture shows that case.
 
-![The finished panel](images/baseline/finished.png)
+![The finished loop window, for a loop that did not start from a fresh restart](images/baseline/finished.png)
 
 It also says "All results are in. Safe to install or restore." once every result has reached the server. That is your cue to install the software, or take it off again. If some are still waiting because the server could not be reached, it says so, and they are sent the next time the server answers.
 
