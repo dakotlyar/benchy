@@ -39,15 +39,17 @@ You need a paired computer, and a suite that has Baseline mode switched on. Such
 5. Type a **Label** if you want one. Use it for the software and its version, for example "Acme Agent 4.2". It can be up to 200 characters. The label is how the server later tells the loops of one piece of software from another.
 6. Press **Start**.
 
+![The loop start dialog for a loop with automatic restarts](images/client/loop-start-dialog.png)
+
 The dialog also tells you how long it expects the loop to take ("Should end"), the latest it can run ("Never runs past", always 24 hours from now), and, for a loop that restarts the PC, how to stop it. Read the box at the top: it says how many times the PC will restart and that the first restart comes one minute after you press **Start**.
 
 **Save your work before you press Start.** A loop with automatic restarts restarts the PC once for the practice run and once for every iteration. A loop of 8 iterations restarts it 9 times.
 
 ### Record what the PC is doing
 
-Under the sides there is a box, **Record what the PC is doing (CPU, memory, disk, network)**. Tick it to have Benchy's usage meter record those numbers during the tests, so that the comparison can show what the software costs the machine as well as how the tests score. The box remembers your choice on this PC.
+Under the sides there is a box, **Record what the PC is doing (CPU, memory, disk, network)**. Turn it on to have Benchy's usage meter record those numbers during the tests, so that the comparison can show what the software costs the machine as well as how the tests score. The box remembers your choice on this PC.
 
-Ticking it opens a space for **Programs to watch, one per line**. Write each program as `service:` and a Windows service name, or `name:` and a program file name:
+Turning it on opens a space for **Programs to watch, one per line**. Write each program as `service:` and a Windows service name, or `name:` and a program file name:
 
     service:AcmeAgent
     name:acmescan.exe
@@ -66,7 +68,11 @@ When a by-hand loop finishes, the last panel lists what to do next, including "S
 
 ## What happens during a loop
 
-Once you press **Start**, Benchy gets every test in the suite ready ("Getting the tests ready (2 of 3)…"), saves its place, and gets on with it. A small panel on the **Run tests** page, and a separate small window, show where the loop is. Along the top a row of boxes marks the practice run (**P**) and each iteration, filled in as they finish.
+Once you press **Start**, Benchy gets every test in the suite ready ("Getting the tests ready (2 of 3)…"), saves its place, and gets on with it. A panel on the **Run tests** page, the **Loop** page in the rail, and a separate small window all show where the loop is.
+
+![The Loop page while a loop is open](images/client/loop-page.png)
+
+The picture shows the page just after someone touched the mouse during a countdown. The loop window, the small window on top, says the same. Along the top a row of boxes marks the practice run (**P**) and each iteration, filled in as they finish.
 
 For each iteration Benchy goes through the same steps:
 
@@ -106,11 +112,15 @@ Even when the countdown runs out, a program on your own session that has unsaved
 
 ### Signing back in
 
-After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when the first restart comes, or the loop waits until you unlock it. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
+After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Before the restart, the loop window says "This PC is restarting" and "Benchy carries on when you sign in."
+
+![The loop window while the PC waits to restart and for you to sign in](images/client/loop-restarting-sign-in.png) Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when the first restart comes, or the loop waits until you unlock it. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
 
 The moment your account signs in, Windows starts Benchy again, and a small window, **Benchy: Baseline mode**, opens by itself: "Carrying on", then "You just signed in. Waiting for Windows to settle". It is a small window, not the whole Benchy.
 
-![The loop window after sign-in](images/baseline/loop-window-after-sign-in.png)
+![The loop window carrying on after the PC came back](images/baseline/loop-window-after-sign-in.png)
+
+The picture was taken after the PC woke up from sleep, so the line says "This PC woke up. Waiting for it to settle." After a sign-in the same window reads "You just signed in. Waiting for Windows to settle."
 
 If you have Benchy set to start at sign-in and it lives in the tray, that copy carries the loop on and you will not see two of them. You can close the loop window; the loop keeps going. If you close the main Benchy window while a loop is open, a question comes up:
 
@@ -137,11 +147,13 @@ An administrator can put a suite with automatic restarts on a schedule on the se
 
 ### Allow it, or don't
 
-Open **Settings**, then **Server agent**. Under **Scheduled loops** there is a box, **Benchy may restart this PC for scheduled loops**, with the note "Lets your Benchy server start a Baseline mode loop here while you are signed in. A window opens first, and you can cancel." It is **off** until you tick it. It can only be changed at the PC's own screen: over Remote Desktop, from another Windows session, or by a job from the server, it is refused. The message reads "This can only be changed at this PC's own screen, not over Remote Desktop or from another session." The box is not shown on a PC whose agent runs Unattended, because scheduled restart loops are not offered to those PCs. See [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md#unattended-pcs).
+Open **Settings**, then **Server agent**. Under **Scheduled loops** there is a box, **Benchy may restart this PC for scheduled loops**, with the note "Lets your Benchy server start a Baseline mode loop here while you are signed in. A window opens first, and you can cancel." It is **off** until you switch it on. It can only be changed at the PC's own screen: over Remote Desktop, from another Windows session, or by a job from the server, it is refused. The message reads "This can only be changed at this PC's own screen, not over Remote Desktop or from another session." The box is not shown on a PC whose agent runs Unattended, because scheduled restart loops are not offered to those PCs. See [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md#unattended-pcs).
 
 ### What you see
 
-A loop started this way needs you signed in, with the Benchy app running. Its small window, **Benchy: Baseline mode**, opens first and says "Started from the server. Benchy restarts this PC in a minute unless you cancel." That is your chance to say no: press **Cancel loop**, or let the countdown run only if you are ready. After that it is an ordinary loop, and the restarts and sign-ins work as described in [Loops that restart the PC](#loops-that-restart-the-pc). Save your work first, as for any restart.
+A loop started this way needs you signed in, with the Benchy app running. Its small window, **Benchy: Baseline mode**, opens first and says "Started from the server. Benchy restarts this PC in a minute unless you cancel." That is your chance to say no: press **Cancel loop**, or let the countdown run only if you are ready.
+
+![The loop window of a loop started from the server](images/client/loop-window-server-started.png) After that it is an ordinary loop, and the restarts and sign-ins work as described in [Loops that restart the PC](#loops-that-restart-the-pc). Save your work first, as for any restart.
 
 ### What it will not do
 
@@ -154,7 +166,7 @@ An administrator can also cancel the loop from the server. That reaches your PC 
 
 ## Pause, continue and cancel
 
-**Pause** holds a loop, and **Continue** lets it go on. You can find both on the **Run tests** page and in the loop window. A loop that is paused waits until the 24-hour limit and then ends by itself: "The loop ends by itself Tomorrow, about 8:30 PM if nobody does." The loop pauses by itself when it needs you:
+**Pause** holds a loop, and **Continue** lets it go on. You can find both on the **Run tests** page, on the **Loop** page and in the loop window. A loop that is paused waits until the 24-hour limit and then ends by itself: "The loop ends by itself Tomorrow, about 8:30 PM if nobody does." The loop pauses by itself when it needs you:
 
 | What you see | What to do |
 |---|---|

@@ -63,7 +63,7 @@ A schedule page lists each PC it could not give the start to, as "*schedule name
 | not on a test bench | The PC is in a bench session. Finish the session first. |
 | needs the Benchy app's agent (desktop mode) | The PC's agent runs Unattended, or the Benchy app isn't running its agent. Scheduled restart loops need a desk PC. |
 | needs a newer Benchy app and engine | Update the PC to engine 0.20.0 or newer and the client to 0.21.0 or newer. |
-| switch on 'Benchy may restart this PC' at the PC | Ask the person at the PC to tick the box in Settings, Server agent. |
+| switch on 'Benchy may restart this PC' at the PC | Ask the person at the PC to switch the box on in Settings, Server agent. |
 
 ### What the schedule page tells you afterwards
 

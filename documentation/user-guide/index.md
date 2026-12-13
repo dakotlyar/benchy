@@ -27,7 +27,7 @@ A few words you will meet:
 3. [Finding and running tests](finding-and-running-tests.md): searching the catalog, running several tests, running without questions.
 4. [Reading and comparing results](results.md): looking at a result, comparing runs, exporting.
 5. [Pair this machine and let it take scheduled work](pair-this-machine.md): finding your server, pairing with a join code, the tray icon, approving scheduled tests that need administrator rights, running them unattended, sending your own results, start at login, quitting, and forgetting the server before you retire a machine.
-6. [The Settings window, and fixing "paired twice"](settings.md): the client's Settings pages, the alert band that asks for approval, and the repair for a computer paired twice.
+6. [Settings, and fixing "paired twice"](settings.md): the client's Settings pages, the alert band that asks for approval, and the repair for a computer paired twice.
 7. [Resetting and uninstalling](reset-and-uninstall.md): putting a Windows machine back to a clean state, the uninstaller and what it keeps.
 8. [Things worth knowing](good-to-know.md): what Benchy does and does not send out, the run lock, JSON mode, and test benches.
 9. [When something goes wrong](troubleshooting.md): messages people hit and what to do about them.

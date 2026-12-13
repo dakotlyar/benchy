@@ -29,8 +29,10 @@ With a pairing string the server's **CA fingerprint** is normally part of it. Th
 
 ## Pair a machine (desktop client)
 
-1. Open Benchy from the Start menu (Windows) or run the AppImage (Linux; see [Installing Benchy](install.md#the-linux-desktop-client)). The top bar has a small chip at the right that says **Not paired**.
-2. Click that chip. It opens the Settings window on the **Server agent** page. On a machine that is not paired, the pairing form is already on that page, under **Pairing**, with the line "Pair this computer with a Benchy server so it can take jobs from it." (You can also start Benchy with `BenchyClient --settings` to open Settings on that page.)
+1. Open Benchy from the Start menu (Windows) or run the AppImage (Linux; see [Installing Benchy](install.md#the-linux-desktop-client)). The status bar along the bottom of the window shows **Server agent** with a small chip beside it that says **Not paired**.
+2. Click that chip. It opens **Settings**, a page of the Benchy window itself, on the **Server agent** page. (**Settings** in the rail at the left does the same, and you can also start Benchy with `BenchyClient --settings` to open that page.) On a machine that is not paired, the pairing form is already there, under **Pairing**, with the line "Pair this computer with a Benchy server so it can take jobs from it."
+
+   ![The Server agent page of a computer that is not paired, with the pairing form](images/client/pairing-form.png)
 
    Give Benchy a few seconds after it starts before you use the form. At first the form shows only the box, with the hint `benchy-enroll:https://…`, and that box accepts only a pairing string. Once the engine has finished its start-up check (3 to 10 seconds on Windows), the **Servers on your network** section appears and the hint changes to "Join code or pairing string". If you do not see **Find servers** yet, wait a moment, or paste the pairing string, which works either way. If the old PHP Benchy is installed too and Settings, Engines shows it as the active engine, that does not matter: pairing always uses the native engine.
 
@@ -41,7 +43,7 @@ With a pairing string the server's **CA fingerprint** is normally part of it. Th
 
 5. Click **Pair**. If the server's certificate is not one this machine already trusts and the string carried no fingerprint, the page says "`<server>`'s certificate isn't trusted by this computer. If the server uses its own certificate authority, paste the CA fingerprint shown in the server's Enroll box." A smaller line under it, starting "The engine said:", gives the technical reason. Paste the fingerprint and click **Pair with this fingerprint**. Benchy fetches the server's certificate authority, checks it against what you typed and trusts it for that server only.
 
-6. When it works the page says "Paired with `<server>` as `<system name>` (account `<account>`)." Click **Done**. The agent starts by itself, and the chip in the top bar changes from "Not paired" to "Server: idle".
+6. When it works the page says "Paired with `<server>` as `<system name>` (account `<account>`)." Click **Done**. The agent starts by itself, and the chip in the status bar changes from "Not paired" to "Server: idle".
 
 On the first start of a machine that is not paired, Benchy may also show a card at the top of the **Run tests** page: "Benchy found a server on your network: `<name>` (`<address>`)." with **Pair with it…**, **Not now** and **Use this computer on its own**. **Pair with it…** opens Settings on the Server agent page with that server picked; it still asks for a code. **Use this computer on its own** stops the card from coming back.
 
@@ -76,7 +78,7 @@ On a paired machine the first line reads "Server agent: idle · `<server>`" and 
 | (status line) | The current state, in words. Not clickable. |
 | Start server agent / Stop server agent | Starts the agent or stops it. Stopping while it is running a job asks first, because it cancels the job (tests that had finished are uploaded). |
 | Cancel server job | Only shown while a server job is running. Cancels it; the server will not restart it for that trigger. |
-| Settings… | Opens the Settings window (it opens Settings on the **Server agent** page). |
+| Settings… | Brings the Benchy window forward on the Settings page, **Server agent**. |
 | Approve scheduled run… / Review and accept… | Only shown when a run is waiting for approval or a test is waiting to be accepted. |
 | Open Benchy | Opens the window. |
 | Start when I log in | A check mark: see below. |
@@ -104,7 +106,9 @@ A few tests in the signed catalog install a product for every user of the comput
 
 ### Asking you at the desk
 
-This is how every paired machine works until someone sets up the other way. When a scheduled run holds an administrator test, the tray tells you "A scheduled benchmark needs administrator approval", the top bar chip says "Server: needs approval", and a band under the top bar says the same, with a countdown, whether or not the tray icon is showing ([The Settings window](settings.md#the-alert-band) describes it). If the window was hidden it comes forward behind whatever you are using, and the taskbar button flashes; it never takes the keyboard focus. The **Approval** dialog opens (the tray menu has **Approve scheduled run…** if you closed it). It is titled "A scheduled benchmark needs your approval" and lists the tests it will run, how many times, and how many Windows prompts to expect: once to install the product, once for the run, or both. It also says how many minutes are left to answer.
+This is how every paired machine works until someone sets up the other way. When a scheduled run holds an administrator test, the tray tells you "A scheduled benchmark needs administrator approval", the chip in the status bar says "Server: needs approval", and a band across the top of the page says the same, with a countdown, whether or not the tray icon is showing ([Settings](settings.md#the-alert-band) describes it). If the window was hidden it comes forward behind whatever you are using, and the taskbar button flashes; it never takes the keyboard focus. The **Approval** dialog opens (the tray menu has **Approve scheduled run…** if you closed it). It is titled "A scheduled benchmark needs your approval". It names the test and how many trials it will run, shows a line that starts "Schedule:" with the name of the schedule it came from, and says how many Windows prompts to expect: once to install the product, once for the run, or both. It also says how many minutes are left to answer.
+
+![The approval band at the top of the page and the Approval dialog](images/client/approval-band.png)
 
 - **Approve** starts the run. Windows then shows its own administrator prompt. If the prompt does not come to the front, look for its blinking button on the taskbar. Say yes, and the run goes ahead; the agent keeps using the machine until it is done.
 - **Not now** puts the run off and nothing runs. It is offered again later. When it is ready again the dialog is titled "Ready to run a scheduled benchmark now?" and shows each waiting run with a **Ready** mark, and you press **Approve** when you are ready to be interrupted.
@@ -139,7 +143,7 @@ If a machine says "This computer isn't set up to run administrator tests without
 
 ## Sending your own results to the server
 
-The desktop client can send the results of your own runs to the server you are paired with. After a run, **Upload last result** on the **Run tests** page sends it, and **Saved results** (the **Results** button in the top bar) lists every native result on this computer, with its state:
+The desktop client can send the results of your own runs to the server you are paired with. After a run, **Upload last result** on the **Run tests** page sends it, and **Saved results** (**Results** in the rail at the left) lists every native result on this computer, with its state:
 
 | State shown | What it means |
 |---|---|
@@ -159,7 +163,7 @@ On a machine that runs unattended, Benchy says "This computer's server agent run
 
 ## Running your own tests while the agent is paired
 
-You can use the Benchy window as before. If a server job is running when you press **Run**, Benchy says "Busy with server job `<job>` (test 2 of 5)" and offers to cancel the server job so you can go first. The tests of that job that had already finished are uploaded. If you start your own run when nothing else is going on, the agent shows "Paused while tests run on this computer" until you finish.
+You can use the Benchy window as before. If a server job is running when you press **Run queue**, Benchy says "Busy with server job `<job>` (test 2 of 5)" and offers to cancel the server job so you can go first. The tests of that job that had already finished are uploaded. If you start your own run when nothing else is going on, the agent shows "Paused while tests run on this computer" until you finish.
 
 Only one Benchy run can use a machine at a time. See [the run lock](good-to-know.md#one-run-at-a-time-the-run-lock).
 

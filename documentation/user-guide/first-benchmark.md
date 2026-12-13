@@ -141,11 +141,14 @@ The next chapter, [Finding and running tests](finding-and-running-tests.md), sho
 
 On Windows the desktop client is the friendly way in, and it needs no terminal. A new install starts on the native engine, which runs the tests in Benchy's own catalog. We use `benchy/compress-7zip`, which runs 7-Zip's built-in benchmark. Its definition says it is for Windows only and free; it downloads 7-Zip (about 2 MB) the first time, runs for about four minutes, and runs as you, not as an administrator. The steps below follow the client's screens. Windows machines that are locked down can stop a step; see [On a work PC](install.md#on-a-work-pc).
 
-1. Open **Benchy** from the Start menu. The window opens on the **Run tests** page. The top bar shows the name Benchy, the engine in use (the engine chip), the server chip ("Not paired" for now), **Results** and a gear for Settings. If a card at the top says "Benchy found a server on your network", you can press **Not now**, or **Use this computer on its own**, for the moment; pairing is the subject of [Pair this machine](pair-this-machine.md).
-2. A table of tests fills most of the page. Type `7-Zip` in **Search tests**. The row **7-Zip Compression** appears, with the repository `benchy` and the platform Windows. If the table is empty and a line says no tests are listed, press **Refresh** above it.
-3. Click the row. The **Options** panel on the right shows the test's name and says "This test has no options." A test that installs a product for all users, or runs as administrator, says so here in plain lines. This one says nothing of the kind, because it needs no administrator rights.
+1. Open **Benchy** from the Start menu. The window opens on the **Run tests** page. A narrow rail down the left edge holds **Run**, **Loop**, **Results** and, at the bottom, **Settings** and a moon button that switches between the light and dark look. A strip along the bottom, the status bar, shows the **Server agent** (a small chip that reads "Not paired" for now), the engine in use (**Benchy native**) and the client's version. If a card at the top says "Benchy found a server on your network", you can press **Not now**, or **Use this computer on its own**, for the moment; pairing is the subject of [Pair this machine](pair-this-machine.md).
+
+   ![The Run tests page with 7-Zip Compression selected and in the queue](images/client/run-tests.png)
+
+2. A table of tests fills most of the page. Type `7-Zip` in **Search tests**. The row **7-Zip Compression** appears, with the repository `benchy` and the platform Windows. The round buttons above the table (**All tests**, **Free tests**, **Suites** and the categories) narrow the list further. If the table is empty and a line says no tests are listed, press **Refresh** at the top right.
+3. Click the row. The card on the right shows the test's name, a **Version** menu and the line "This test has no options." A test that installs a product for all users, or runs as administrator, says so here in plain lines. This one says nothing of the kind, because it needs no administrator rights.
 4. Press **Add to queue**. The test appears under **Queue**.
-5. Press **Run** in the toolbar. The **Run the queue** box shows how many tests, about how many minutes, and how much will be downloaded. It also asks for:
+5. Press **Run queue**. The **Run the queue** box shows how many tests, about how many minutes, and how much will be downloaded. It also asks for:
 
    | Field | What to type |
    |---|---|
@@ -153,12 +156,20 @@ On Windows the desktop client is the friendly way in, and it needs no terminal. 
    | Identifier | A label for this particular run, such as `stock-settings`. Leave it blank for Benchy's default, which is the computer's name. |
    | Description | Optional free text. |
 
-   Leave **Don't save results** unticked. **Upload to the server when done** is unavailable until the computer is paired, and says "Pair with a server first". Press **Start**.
-6. Benchy installs the test, then runs it. The **Running** panel shows each test with "trial 1 of 3" and so on, and a log. The first run downloads and unpacks 7-Zip, so expect a minute or two more than the estimate. Leave the computer alone while it runs; other work spoils the numbers.
-7. When it ends, the **Finished** panel says "Saved as" followed by your result name, and lists each measurement: **Compression Rating** and **Decompression Rating**, in MIPS (millions of instructions per second), with an up arrow because higher is better, and an "SD" figure that says how much the three trials disagreed. A small SD, under a few percent, is healthy. **Copy as text** copies the table; **Back to the queue** returns to the table.
+   Leave **Don't save results** switched off. **Upload to the server when done** is unavailable until the computer is paired, and says "Pair with a server first". Press **Start**.
 
-Your result is saved on this computer. **Results** in the top bar opens **Saved results**, which lists it with **Open**. After you pair the machine, the same list has an **Upload** button for results that have not been sent, and "Upload to ... when done" in the Run box does it for you. If you see "Pair with a server to upload…" on the Finished panel, that is why.
+   ![The Run the queue box](images/client/run-dialog.png)
 
-If a step fails, the Finished panel names the test and gives the reason, with **Open log**. The usual causes on a work PC are a blocked download (the test fetches two small files from github.com) or security software stopping a script; [On a work PC](install.md#on-a-work-pc) and [When something goes wrong](troubleshooting.md#windows) cover them. If a test you pick on Windows is a `pts/` test, it runs on the older PHP engine, which needs Cygwin; the client offers to set it up, and Windows asks for approval once. Only about a hundred Phoronix tests have Windows versions.
+6. Benchy installs the test, then runs it. The top of the page turns into a progress card: a ring with the overall percentage, "Running", "Trial 1 of 3" and so on, and a **Stop** button. Under it, the queue and a **This run** card list each trial as it finishes. The **Activity** strip at the bottom of the window is the engine's log; press it to open it. The first run downloads and unpacks 7-Zip, so expect a minute or two more than the estimate. Leave the computer alone while it runs; other work spoils the numbers.
+
+   ![A run in progress](images/client/running.png)
+
+7. When it ends, the **Finished** card on the right shows a green "ok", your result name and the time, and lists each measurement: **Compression Rating** and **Decompression Rating**, in MIPS (millions of instructions per second), with an up arrow because higher is better, and an "SD" figure that says how much the three trials disagreed. A small SD, under a few percent, is healthy. **Copy as text** copies the table; **Back to the queue** returns to the table. If Benchy had to simplify the name you typed, the card also says "Saved as" followed by the name it used.
+
+   ![The Finished card](images/client/finished-panel.png)
+
+Your result is saved on this computer. **Results** in the rail opens **Saved results**, which lists it with **Open**. After you pair the machine, the same list has an **Upload** button for results that have not been sent, and "Upload to ... when done" in the Run box does it for you. If you see "Pair with a server to upload…" on the Finished card, that is why.
+
+If a step fails, the Finished card names the test and gives the reason, with **Open log**. The usual causes on a work PC are a blocked download (the test fetches two small files from github.com) or security software stopping a script; [On a work PC](install.md#on-a-work-pc) and [When something goes wrong](troubleshooting.md#windows) cover them. If a test you pick on Windows is a `pts/` test, it runs on the older PHP engine, which needs Cygwin; the client offers to set it up, and Windows asks for approval once. Only about a hundred Phoronix tests have Windows versions.
 
 The next chapter, [Finding and running tests](finding-and-running-tests.md), shows how to pick tests, and [Reading and comparing results](results.md) shows how to add a second run to a result and compare.

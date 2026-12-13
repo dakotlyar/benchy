@@ -313,11 +313,11 @@ You pressed **No** on Windows' own prompt while accepting a test or approving a 
 
 ### ... has not been accepted on this computer
 
-You pressed **Run** on a test that runs as administrator or installs for all users, such as PassMark, and the run stopped with this message. That is how desktop client 0.18.0 and older behave; update Benchy (Windows: run the current installer, or **Settings**, **Updates**, **Update all**). Client 0.18.1 and newer open an **Accept a test on this computer** dialog instead; see [Running a test that needs administrator rights](finding-and-running-tests.md#running-a-test-that-needs-administrator-rights). If you pressed **Don't accept**, the Run page says "Not run: ... wasn't accepted on this computer." and nothing was changed.
+You pressed **Run queue** on a test that runs as administrator or installs for all users, such as PassMark, and the run stopped with this message. That is how desktop client 0.18.0 and older behave; update Benchy (Windows: run the current installer, or **Settings**, **Updates**, **Update all**). Client 0.18.1 and newer open an **Accept a test on this computer** dialog instead; see [Running a test that needs administrator rights](finding-and-running-tests.md#running-a-test-that-needs-administrator-rights). If you pressed **Don't accept**, the Run page says "Not run: ... wasn't accepted on this computer." and nothing was changed.
 
 ### Busy with server job ...
 
-You pressed **Run** while a server job was using the machine. Benchy offers to cancel the server job; the tests that had finished are uploaded. Otherwise wait for it, and see [the run lock](good-to-know.md#one-run-at-a-time-the-run-lock).
+You pressed **Run queue** while a server job was using the machine. Benchy offers to cancel the server job; the tests that had finished are uploaded. Otherwise wait for it, and see [the run lock](good-to-know.md#one-run-at-a-time-the-run-lock).
 
 ### Benchy was started in a way that may stop the server agent when Benchy closes. Start Benchy from the Start menu to avoid this.
 
@@ -363,9 +363,9 @@ You said no to, or did not answer, Windows' prompt during a reset or the paired-
 ### Some of it couldn't be removed. / The server agent didn't stop in time, or a test is running.
 
 The first is a reset that left something behind. Settings lists each item with the reason, and anything queued for the next restart is marked "removed at the next restart"; restart Windows, then open Reset and uninstall to check. The second means the agent is still finishing an upload or a test; try again in a moment. 
-### The Engine chip says the engine didn't answer within 30 seconds 
+### The engine check says the engine didn't answer within 30 seconds 
 
-The desktop client waits up to 30 seconds for Benchy to say hello when it starts. If nothing comes, the **Engine** chip fails with "The engine didn't answer within 30 seconds." and a **Try again** button appears. Press it; the check starts over. Once Benchy has said hello the client waits as long as it takes, so a Benchy installing Cygwin for the first time is not cut off. If it keeps failing, run `benchy --json hello` in a terminal and see whether it answers.
+The desktop client waits up to 30 seconds for Benchy to say hello when it starts. If nothing comes, the engine check fails with "The engine didn't answer within 30 seconds." and a **Try again** button appears. Press it; the check starts over. Once Benchy has said hello the client waits as long as it takes, so a Benchy installing Cygwin for the first time is not cut off. If it keeps failing, run `benchy --json hello` in a terminal and see whether it answers.
 
 ### Cygwin isn't set up yet, so tests can't run 
 
