@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 13,
-  "signed_sha256": "4b89c6865e400c285190d2af9c7fb9ff030006973a7768c47fa1b9b16296bb2d",
+  "sequence": 14,
+  "signed_sha256": "e2fb57e57831c7e69616d182076961233409dec99c9212336006e3a113c0f18a",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.24.0",
+          "version": "0.25.0",
           "artifact": {
-            "file": "benchy-tree-0.24.0.zip",
-            "size": 16177098,
-            "sha256": "c202446f888c7ec6792af7172d21c07cc2e396ff3c641ac995991bcaa3abfdc4"
+            "file": "benchy-tree-0.25.0.zip",
+            "size": 18246420,
+            "sha256": "3b00e8dd0a06b29c5ebcfff0ec05be1f96605fde734bada934f146e254e4e3cc"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.24.0: the server starts Baseline mode restart loops from a schedule. Ships engine 0.20.0 and client 0.21.0.",
+          "notes": "Benchy 0.25.0, 1.0.0 release candidate 1: long schedule titles no longer fail jobs; a clearer approval hint. Ships engine 0.21.0 and client 0.22.0.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.21.0",
+          "version": "0.22.0",
           "artifact": {
-            "file": "BenchyClient-0.21.0-windows-x64.zip",
-            "size": 41065223,
-            "sha256": "e95ba5979f2f51ee515275f7a5c21318ed7626ce944c31edd31a5a38b82aea3b"
+            "file": "BenchyClient-0.22.0-windows-x64.zip",
+            "size": 41615015,
+            "sha256": "b4f6603e08218b4d34ba1d74d61dbdef211b9ef6a10cf35f1a47a964bf27eae5"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.21.0",
-            "sha256": "e95ba5979f2f51ee515275f7a5c21318ed7626ce944c31edd31a5a38b82aea3b"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.22.0",
+            "sha256": "b4f6603e08218b4d34ba1d74d61dbdef211b9ef6a10cf35f1a47a964bf27eae5"
           },
-          "notes": "Desktop client 0.21.0: scheduled Baseline mode loops, if the person at the PC switches them on in Settings."
+          "notes": "Desktop client 0.22.0: a new look and layout, light and dark themes, a rebuilt Run page, a Loop page and a Schedule line in the approval dialog."
         }
       },
       "default_track": "0"
