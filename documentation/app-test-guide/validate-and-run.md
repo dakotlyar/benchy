@@ -4,7 +4,7 @@ With the files in place, you check the test, run it once to see whether it works
 
 ## Validate
 
-Open the **...** menu at the top right of the editor and choose **Validate now**. The editor also checks as you work, but this runs every check and shows the list in the problems panel. The same check is available from a terminal, in the test's folder:
+Open the **More** menu, the small arrow beside **Publish…** at the top right of the editor, and choose **Validate now**. The editor also checks as you work, but this runs every check and shows the list in the problems panel. The same check is available from a terminal, in the test's folder:
 
     benchy-engine test validate .
 

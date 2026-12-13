@@ -33,6 +33,9 @@ Which kind you get is decided by the suite, which an administrator builds on the
 You need a paired computer, and a suite that has Baseline mode switched on. Such a suite shows a **Baseline mode** pill in the list on the **Run tests** page.
 
 1. Open **Run tests** and select the suite. In the options panel on the right a **Baseline mode** box says how it runs, for example "8 iterations, each after an automatic restart. Plus one practice run. About 5 h 42 min." or "3 iterations, no automatic restarts. Restart this PC by hand first."
+
+   ![A suite with Baseline mode selected on the Run tests page, with the Baseline mode box and Set up the loop](images/client/run-suite-baseline.png)
+
 2. Press **Set up the loop…**. If you only want to run the suite once, press **Run once** instead. That is an ordinary run and not a loop.
 3. Benchy checks the PC. This takes a moment, and the dialog says "Checking this PC…". If something has to be fixed first, the dialog lists it under **Fix these before you start:**. See [When Benchy won't start a loop](#when-benchy-wont-start-a-loop).
 4. Under **What is this loop?** choose a side. **No side is chosen for you**, and **Start** stays off until you pick one, so you cannot record the wrong side by accident.
@@ -72,7 +75,7 @@ Once you press **Start**, Benchy gets every test in the suite ready ("Getting th
 
 ![The Loop page while a loop is open](images/client/loop-page.png)
 
-The picture shows the page just after someone touched the mouse during a countdown. The loop window, the small window on top, says the same. Along the top a row of boxes marks the practice run (**P**) and each iteration, filled in as they finish.
+The picture shows the Loop page during the practice run. The small loop window says the same. Along the top a row of boxes marks the practice run (**P**) and each iteration, filled in as they finish.
 
 For each iteration Benchy goes through the same steps:
 
@@ -112,15 +115,13 @@ Even when the countdown runs out, a program on your own session that has unsaved
 
 ### Signing back in
 
-After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Before the restart, the loop window says "This PC is restarting" and "Benchy carries on when you sign in."
+After every restart the PC comes back to the sign-in screen and the loop waits there until someone signs in. Before the restart, the loop window says "This PC is restarting" and "Benchy carries on when you sign in." Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when the first restart comes, or the loop waits until you unlock it. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
 
-![The loop window while the PC waits to restart and for you to sign in](images/client/loop-restarting-sign-in.png) Benchy never signs in for you and never stores or asks for your password, so plan to be at the PC for every restart: the practice run and each iteration. The very first restart also needs the PC to be unlocked when the first restart comes, or the loop waits until you unlock it. The waiting is allowed to last until the loop's 24-hour limit, and after that the loop ends itself. However long you take to sign in, a restart the loop asked for still counts, and the settle wait before testing counts from the moment you sign in.
+![The loop window while the PC restarts and waits for you to sign in](images/client/loop-restarting-sign-in.png)
 
 The moment your account signs in, Windows starts Benchy again, and a small window, **Benchy: Baseline mode**, opens by itself: "Carrying on", then "You just signed in. Waiting for Windows to settle". It is a small window, not the whole Benchy.
 
 ![The loop window carrying on after the PC came back](images/baseline/loop-window-after-sign-in.png)
-
-The picture was taken after the PC woke up from sleep, so the line says "This PC woke up. Waiting for it to settle." After a sign-in the same window reads "You just signed in. Waiting for Windows to settle."
 
 If you have Benchy set to start at sign-in and it lives in the tray, that copy carries the loop on and you will not see two of them. You can close the loop window; the loop keeps going. If you close the main Benchy window while a loop is open, a question comes up:
 
@@ -153,7 +154,9 @@ Open **Settings**, then **Server agent**. Under **Scheduled loops** there is a b
 
 A loop started this way needs you signed in, with the Benchy app running. Its small window, **Benchy: Baseline mode**, opens first and says "Started from the server. Benchy restarts this PC in a minute unless you cancel." That is your chance to say no: press **Cancel loop**, or let the countdown run only if you are ready.
 
-![The loop window of a loop started from the server](images/client/loop-window-server-started.png) After that it is an ordinary loop, and the restarts and sign-ins work as described in [Loops that restart the PC](#loops-that-restart-the-pc). Save your work first, as for any restart.
+![The loop window of a loop started from the server](images/client/loop-window-server-started.png)
+
+After that it is an ordinary loop, and the restarts and sign-ins work as described in [Loops that restart the PC](#loops-that-restart-the-pc). Save your work first, as for any restart.
 
 ### What it will not do
 
@@ -177,6 +180,12 @@ An administrator can also cancel the loop from the server. That reaches your PC 
 | This PC is locked | Unlock it. The loop carries on. |
 
 **Cancel loop** asks "Cancel the loop?" and tells you that the iterations that finished stay on the server and that this PC will not restart again. A cancelled loop is final. Cancelling during the 60 seconds before a restart means the restart does not happen.
+
+![The question that Cancel loop asks](images/client/loop-cancel-confirm.png)
+
+When the loop is cancelled before any iteration has finished, the window says "The loop was cancelled" and "Nothing was counted. This PC won't restart again." It offers **Close** and **Start a new loop…**.
+
+![The loop window after a cancel](images/client/loop-cancelled.png)
 
 ## When Benchy won't start a loop
 

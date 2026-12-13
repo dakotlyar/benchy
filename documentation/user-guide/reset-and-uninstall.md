@@ -24,6 +24,9 @@ Before either one, read [Forget the server before you retire a machine](pair-thi
 ## See what Benchy has on this computer
 
 1. Open **Settings** (at the bottom of the rail) and choose **Reset and uninstall**.
+
+   ![The Reset and uninstall page, with the table of what Benchy has on this computer](images/client/settings-reset.png)
+
 2. Read the table under **What Benchy has on this computer**. Each row is something Benchy put here, with where it is and what it holds. The **Reset** and **Uninstall** columns say whether that button keeps or removes it ("kept", "removed", "your choice" for results and installed tests). A computer with nothing set up shows a short table.
 
 The table is built from what is really on the machine. A row is missing when that thing is not there. If it says "Update Benchy to use this", the engine on this computer is too old to list what is installed, and the page can only show a short fixed table.

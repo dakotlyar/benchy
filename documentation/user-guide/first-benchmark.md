@@ -145,6 +145,10 @@ On Windows the desktop client is the friendly way in, and it needs no terminal. 
 
    ![The Run tests page with 7-Zip Compression selected and in the queue](images/client/run-tests.png)
 
+   The rail at the left, from the top: the Benchy logo (it opens the About box), **Run**, **Loop**, **Results**, and at the bottom **Settings** and the light and dark button.
+
+   ![The rail](images/client/rail.png)
+
 2. A table of tests fills most of the page. Type `7-Zip` in **Search tests**. The row **7-Zip Compression** appears, with the repository `benchy` and the platform Windows. The round buttons above the table (**All tests**, **Free tests**, **Suites** and the categories) narrow the list further. If the table is empty and a line says no tests are listed, press **Refresh** at the top right.
 3. Click the row. The card on the right shows the test's name, a **Version** menu and the line "This test has no options." A test that installs a product for all users, or runs as administrator, says so here in plain lines. This one says nothing of the kind, because it needs no administrator rights.
 4. Press **Add to queue**. The test appears under **Queue**.
@@ -168,7 +172,7 @@ On Windows the desktop client is the friendly way in, and it needs no terminal. 
 
    ![The Finished card](images/client/finished-panel.png)
 
-Your result is saved on this computer. **Results** in the rail opens **Saved results**, which lists it with **Open**. After you pair the machine, the same list has an **Upload** button for results that have not been sent, and "Upload to ... when done" in the Run box does it for you. If you see "Pair with a server to upload…" on the Finished card, that is why.
+Your result is saved on this computer. **Results** in the rail opens **Saved results**, which lists it with **Open**. (The **Results** item is only there while the native engine is the one in use.) After you pair the machine, the same list has an **Upload** button for results that have not been sent, and "Upload to ... when done" in the Run box does it for you. If you see "Pair with a server to upload…" on the Finished card, that is why.
 
 If a step fails, the Finished card names the test and gives the reason, with **Open log**. The usual causes on a work PC are a blocked download (the test fetches two small files from github.com) or security software stopping a script; [On a work PC](install.md#on-a-work-pc) and [When something goes wrong](troubleshooting.md#windows) cover them. If a test you pick on Windows is a `pts/` test, it runs on the older PHP engine, which needs Cygwin; the client offers to set it up, and Windows asks for approval once. Only about a hundred Phoronix tests have Windows versions.
 

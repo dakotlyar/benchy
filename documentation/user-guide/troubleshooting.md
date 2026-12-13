@@ -365,7 +365,7 @@ You said no to, or did not answer, Windows' prompt during a reset or the paired-
 The first is a reset that left something behind. Settings lists each item with the reason, and anything queued for the next restart is marked "removed at the next restart"; restart Windows, then open Reset and uninstall to check. The second means the agent is still finishing an upload or a test; try again in a moment. 
 ### The engine check says the engine didn't answer within 30 seconds 
 
-The desktop client waits up to 30 seconds for Benchy to say hello when it starts. If nothing comes, the engine check fails with "The engine didn't answer within 30 seconds." and a **Try again** button appears. Press it; the check starts over. Once Benchy has said hello the client waits as long as it takes, so a Benchy installing Cygwin for the first time is not cut off. If it keeps failing, run `benchy --json hello` in a terminal and see whether it answers.
+The desktop client waits up to 30 seconds for Benchy to say hello when it starts. If nothing comes, a box titled **Benchy engines** opens over the window and says, in red, the engine's name followed by "The engine didn't answer within 30 seconds." A **Try again** button appears in it, and the same button is on the engine's row under Settings, Updates. Press it; the check starts over. Once Benchy has said hello the client waits as long as it takes, so a Benchy installing Cygwin for the first time is not cut off. If it keeps failing, run `benchy --json hello` in a terminal and see whether it answers.
 
 ### Cygwin isn't set up yet, so tests can't run 
 

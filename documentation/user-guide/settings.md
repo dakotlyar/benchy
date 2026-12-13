@@ -53,6 +53,8 @@ If the engine on this computer cannot run the server agent, the page says "This 
 
 ### Updates
 
+![The Updates page, with the two engines and the Engine updates card](images/client/settings-updates.png)
+
 Benchy has two engines, the native one and the older PHP one. This page shows both, whether each is ready, and where each is, and lets you choose which one runs tests from the Benchy window. **Check both again** looks again. Switching while tests are queued asks first, because the queue belongs to the engine that built it. The page also says that the server agent always uses the native engine, and that switching here does not touch it or its pairing.
 
 The page also has an **Engine updates** section. When the server you are paired with has been given a signed engine that is newer than yours, it says so and offers **Update to ...**; **Update all** also brings up the other parts Benchy relies on, and **Update after this run** waits for a running test to finish first. **Check for a newer engine** asks the server again. Nothing is changed while a test is running.
@@ -82,6 +84,8 @@ With the native engine chosen, the **Signed test catalog** section shows the cat
 
 ### Results and uploads
 
+![The Results and uploads page](images/client/settings-results.png)
+
 **Saved results** shows how many native results are saved and when the oldest is from, with **Open results...** and **Show the folder**. **After a run here** has one box, **Upload to `<server>` when a run finishes**, which sets what the Run dialog starts with; you can still change it for a single run. **Waiting to upload** lists results that have not been sent, each with the reason, and **Upload now** (or **Upload all now**) sends them. **Naming** sets the default identifier for a run; blank uses the computer name. Runs the server agent does for a schedule always upload, whatever is set here.
 
 ### Reset and uninstall
@@ -98,7 +102,7 @@ When the server agent is waiting on you, a band appears across the top of the pa
 | A scheduled benchmark needs you to accept a test once | A schedule is held until you accept a test version on this computer. | **Later**, **Review and accept...** |
 | This computer is paired twice | See [below](#fix-a-computer-that-is-paired-twice). | **Fix in Settings...** |
 | The server agent stopped on its own | The agent stopped and nobody asked it to. | **Start**, **Pair again...** |
-| A scheduled benchmark was put off | You did not answer an approval in time. | **Dismiss**, **Ready to run now...** |
+| A scheduled benchmark was put off | You did not answer an approval in time. **Ready to run now...** lets the next run of that schedule go straight to Windows' prompt, for one run. | **Dismiss**, **Ready to run now...** |
 
 The approval band counts down the minutes you have left, in red under five minutes. **Review and approve...** opens the Approval dialog described in [Pair this machine](pair-this-machine.md#asking-you-at-the-desk). **Not now** declines at once, and the server holds the run for later.
 

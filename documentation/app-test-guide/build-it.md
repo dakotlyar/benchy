@@ -6,7 +6,7 @@ One thing to know before you look at the screenshots. They were taken while the 
 
 ## Start the wizard
 
-Open Benchy and click **Build** at the top right. The start page offers **New test...** and **Open a test folder...**, and says "No drafts or recent tests yet" if you have none.
+Open Benchy and click **Build** in the rail at the left. (If **Build** is not there, open **Settings**, then **General**, and turn on **Show test authoring (Build in the sidebar)**. It is off until you do.) The start page offers **New test...** and **Open a test folder...**, and says "No drafts or recent tests yet" if you have none.
 
 ![The Build mode start page with New test and Open a test folder buttons.](images/w-build-start-page.png)
 
