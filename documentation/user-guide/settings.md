@@ -1,6 +1,6 @@
 # Settings, and fixing "paired twice"
 
-Benchy's desktop client has a Settings page where how the app looks, the server agent, the engines, uploads and clean-up live. This page is for someone at a Windows desktop who has paired the machine with a Benchy server and wants to change how it behaves, answer a scheduled test that is waiting for approval, or repair a machine that Benchy says is paired twice. By the end you will know what each Settings page does, what the band at the top of the Benchy window means, and how to fix a double pairing. It covers desktop client 0.22.0 and engine 0.21.0, the versions in the Windows installer that goes with Benchy 0.25.0.
+Benchy's desktop client has a Settings page where how the app looks, the server agent, the engines, uploads and clean-up live. This page is for someone at a Windows desktop who has paired the machine with a Benchy server and wants to change how it behaves, answer a scheduled test that is waiting for approval, or repair a machine that Benchy says is paired twice. By the end you will know what each Settings page does, what the band at the top of the Benchy window means, and how to fix a double pairing. It covers desktop client 0.22.0 and engine 0.21.1, the versions in the Windows installer that goes with Benchy 0.25.1.
 
 If you have not paired the machine yet, start with [Pair this machine](pair-this-machine.md). The pairing form is on the Server agent page of Settings.
 
@@ -11,7 +11,7 @@ Settings is a page of the main Benchy window, not a window of its own. The rail 
 - Click **Settings** at the bottom of the rail.
 - Right-click the tray icon and choose **Settings...**. That opens the **Server agent** page.
 - Click the server chip in the status bar along the bottom (it reads "Not paired", "Server: idle" and so on), or **Details** beside it. Either opens the **Server agent** page.
-- Click the engine at the right of the status bar (for example "Benchy native 0.21.0"). That opens the **Updates** page.
+- Click the engine at the right of the status bar (for example "Benchy native 0.21.1"). That opens the **Updates** page.
 
 ![The status bar along the bottom of the window](images/client/status-bar.png)
 
