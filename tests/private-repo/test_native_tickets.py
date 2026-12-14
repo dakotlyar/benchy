@@ -50,7 +50,7 @@ class Base(WebBase):
     def agent(self, seed='a'):
         token, reply = enroll(machine_seed=seed, hostname='qc-ticket-' + seed)
         items = [{'test': {'ref': 'benchy/stream', 'version': '1.0.0'}, 'title': 'STREAM', 'description': None, 'category': None, 'options': []},
-                 {'test': {'ref': ELEVATED, 'version': '1.0.0'}, 'title': 'Elevated', 'description': None, 'category': None, 'options': [], 'admin': {'elevated_run': True, 'machine_install': None}}]
+                 {'test': {'ref': ELEVATED, 'version': '1.0.0'}, 'title': 'Elevated', 'description': None, 'category': None, 'options': [], 'admin': {'elevated_run': True, 'machine_install': False}}]
         status, body, _ = call('/api/v2/agent/hello', hello_body(seed, catalogue=items), token=token)
         self.assertEqual(status, 200, body)
         return token, reply['system']['id']
@@ -142,7 +142,7 @@ class TestTickets(Base):
         self.assertEqual(row()[0]['State'], 0)
         self.action(ticket, 'repeat')
         self.assertEqual(row()[0]['State'], 1)
-        self.assertGreater(row()[0]['TicketIssueTime'], 1700000000)
+        self.assertGreater(int(row()[0]['TicketIssueTime']), 1700000000)
         self.action(ticket, 'remove')
         self.assertEqual(row(), [])
 
