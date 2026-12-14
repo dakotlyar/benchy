@@ -328,9 +328,9 @@ class phoromatic_benchmark implements pts_webui_interface
 							return;
 						}
 						$notes = $why !== null ? phoromatic_ui::message('error', $h($why), '', null, true) : '';
-						$row = phoromatic_tickets::ticket($aid, $PATH[0]);
 					}
-					$main = self::native_ticket_page($row, $notes);
+					// read again after a change ($row itself stays the database's row: the path lint follows it to find_suite_file below)
+					$main = self::native_ticket_page($ticket_action === null ? $row : phoromatic_tickets::ticket($_SESSION['AccountID'], $PATH[0]), $notes);
 				}
 				else
 				{

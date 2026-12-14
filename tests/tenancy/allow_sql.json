@@ -359,9 +359,9 @@
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
   "snippet": "SELECT COUNT(UploadID) AS ResultCount FROM phoromatic_results"
  },
- "pts-core/phoromatic/pages/phoromatic_admin.php::phoromatic_schedules::947ba11a13": {
+ "pts-core/phoromatic/pages/phoromatic_admin.php::phoromatic_schedules::67d1b0533e": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
-  "snippet": "SELECT COUNT(Title) AS ScheduleCount FROM phoromatic_schedules WHERE State >= 1"
+  "snippet": "SELECT COUNT(Title) AS ScheduleCount FROM phoromatic_schedules WHERE State >= 1?"
  },
  "pts-core/phoromatic/pages/phoromatic_admin.php::phoromatic_systems::fcf57f53cf": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
@@ -391,9 +391,9 @@
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
   "snippet": "SELECT * FROM phoromatic_results WHERE PPRID = :pprid LIMIT 1"
  },
- "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules::934caabd69": {
+ "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules::1779af8347": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
-  "snippet": "SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE ? ORDER BY Title ASC"
+  "snippet": "SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE ?? ORDER BY Title ASC"
  },
  "pts-core/phoromatic/pages/phoromatic_admin_data.php::phoromatic_schedules_triggers::e6a147e4c8": {
   "reason": "Root-only page (the router sends any other login away); it lists and acts on every account by design",
