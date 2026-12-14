@@ -2509,6 +2509,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
@@ -2590,6 +2594,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
@@ -2726,6 +2734,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
@@ -2777,6 +2789,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
