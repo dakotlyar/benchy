@@ -391,6 +391,10 @@ class phoromatic_native_admin
 			{
 				return self::notice('Switching to the native engine has to be confirmed; nothing was changed.', true);
 			}
+			if($to === 'pts' && ($row = self::one('SELECT CoreVersion FROM phoromatic_systems WHERE AccountID = :a AND SystemID = :y', array(':a' => $account_id, ':y' => $system_id))) && !self::offers_pts($row))
+			{
+				return self::notice('The Phoronix client has never run on this system, so it is not switched to the PTS engine. A server administrator can change that under Server settings.', true);
+			}
 			$error = self::set_policy($account_id, $system_id, $to, $actor, $detail);
 			return $error === null ? self::notice($to === 'native' ? 'This system now takes its work from the native engine.' : 'This system is back on the PTS engine.') : self::notice($error, true);
 		}
@@ -409,6 +413,11 @@ class phoromatic_native_admin
 	protected static function form($body, $action_query)
 	{
 		return '<form action="?' . self::h($action_query) . '" method="post" style="display: inline;">' . write_token_in_form() . $body . '</form>';
+	}
+	// The PTS engine is frozen: a system goes back to it when the PHP client has run there (only that client reports CoreVersion), or the server offers it
+	protected static function offers_pts($row)
+	{
+		return !empty($row['CoreVersion']) || phoromatic_server::pts_engine_offered();
 	}
 	// The "Native Engine" section of a system page
 	public static function system_section($row, $admin)
@@ -457,7 +466,7 @@ class phoromatic_native_admin
 		if($admin)
 		{
 			$html .= '<p>';
-			$html .= $native ? self::form('<input type="hidden" name="native_policy" value="pts" /><input type="submit" value="Switch back to the PTS engine" />', $q) :
+			$html .= $native ? (self::offers_pts($row) ? self::form('<input type="hidden" name="native_policy" value="pts" /><input type="submit" value="Switch back to the PTS engine" />', $q) : '') :
 				'<a href="?' . self::h($q) . '/engine">Switch to the native engine&hellip;</a>';
 			$html .= '</p>';
 			// With the switch ticked the system's work moves to the native engine, so the same list as on the Switch page sits next to the box

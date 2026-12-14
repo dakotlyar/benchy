@@ -124,6 +124,8 @@ def phase_a():
         tn.make_user(admin, users[str(lvl)], lvl)
     # A download cache for the caches page to write into
     tn.srv_sh('mkdir -p /var/cache/benchy/download-cache && echo \'{"phoronix-test-suite":{"download-cache":{}}}\' > /var/cache/benchy/download-cache/pts-download-cache.json')
+    # these tests are about tenancy on the Phoronix pages, so the server offers that engine for new work (R1 hides it by default)
+    tn.php_boot("phoromatic_server::init_settings_store(); phoromatic_server::save_setting('pts_engine', 'offered');")
     tn.save_state({'users': {'T1': users}, 'T1': {'aid': T1}})
 
 

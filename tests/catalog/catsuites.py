@@ -1279,6 +1279,8 @@ def loop_pages(l1, l2, viewer, lb):
 def main():
     setup()
     schema()
+    # the Phoronix half of these pages is what some checks look at, so the server offers that engine for new work (R1 hides it by default)
+    tn.php_boot("phoromatic_server::init_settings_store(); phoromatic_server::save_setting('pts_engine', 'offered');")
     l1 = tn.Browser().login('csadmin')
     tn.make_user(l1, 'csl2', 2)
     tn.make_user(l1, 'csview', 10)

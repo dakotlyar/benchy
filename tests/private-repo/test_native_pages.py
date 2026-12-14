@@ -47,6 +47,7 @@ def post(browser, path, fields, token='auto', headers=None):
 class Pages(WebBase):
     def new_native_candidate(self, title=None):
         msi, sid = new_system(title=title)
+        sql_exec("UPDATE phoromatic_systems SET CoreVersion=10860 WHERE SystemID='%s'" % sid)   # the Phoronix client has run here, so it can be switched back
         return msi, sid
 
 

@@ -92,6 +92,15 @@ class phoromatic_build_suite implements pts_webui_interface
 		return $out;
 	}
 	// The Phoronix engine's offer: the server's local/ profiles ("Private repository") and OpenBenchmarking.org, with a title and description only where the index cache already has them
+	// ?build_suite/<folder> of a Phoronix suite that exists: saving it under another version makes a new folder and is still an edit
+	protected static function editing_pts_suite($path)
+	{
+		if(!isset($path[0]) || $path[0] === 'native' || ($folder = phoromatic_tenant_path::uri_segment($path[0], 255)) === false)
+		{
+			return false;
+		}
+		return is_file(phoromatic_server::phoromatic_account_suite_path($_SESSION['AccountID'], $folder) . '/suite-definition.xml');
+	}
 	protected static function pts_items()
 	{
 		$meta = array();
@@ -373,8 +382,15 @@ class phoromatic_build_suite implements pts_webui_interface
 				//		$version_bump++;
 				//	}
 				//	while(is_dir($suite_dir));
-					pts_file_io::mkdir($suite_dir);
 					$save_to = $suite_dir . '/suite-definition.xml';
+					// The Phoronix engine is frozen: a suite that exists is still saved (a new version of it too), a new one only when the server offers it
+					if(!phoromatic_server::pts_engine_offered() && phoromatic_native_suites::ready() && !is_file($save_to) && !self::editing_pts_suite($PATH))
+					{
+						$pts_notes .= phoromatic_ui::message('error', 'New Phoronix suites are no longer offered; nothing was saved. A server administrator can change that under Server settings.', '', null, true);
+					}
+					else
+					{
+					pts_file_io::mkdir($suite_dir);
 
 					$new_suite->set_title($_POST['suite_title']);
 					$new_suite->set_version($suite_version); // $suite_version
@@ -390,6 +406,7 @@ class phoromatic_build_suite implements pts_webui_interface
 					$new_suite->save_xml(null, $save_to);
 					$pts_notes .= phoromatic_ui::message('ok', 'Saved As ' . phoromatic_ui::h($suite_id), '', null, true);
 					phoromatic_add_activity_stream_event('suite', $suite_id, 'added');
+					}
 					}
 			}
 		}
@@ -432,8 +449,9 @@ class phoromatic_build_suite implements pts_webui_interface
 			$kind = 'pts';
 		}
 
+		$pts_offered = !$native_ready || $pts_file !== null || phoromatic_server::pts_engine_offered();
 		$offer = $native_ready ? phoromatic_native_suites::offer($account_id) : array('catalog' => array(), 'reported' => array(), 'has_catalog' => false);
-		$data = array('kind' => $kind, 'nativeReady' => $native_ready, 'hasCatalog' => $offer['has_catalog'], 'native' => self::native_items($account_id, $offer), 'pts' => self::pts_items(), 'taxonomy' => phoromatic_native_taxonomy::lists(), 'editing' => $native_suite !== null || $pts_file !== null,
+		$data = array('kind' => $kind, 'nativeReady' => $native_ready, 'hasCatalog' => $offer['has_catalog'], 'native' => self::native_items($account_id, $offer), 'pts' => $pts_offered ? self::pts_items() : array(), 'taxonomy' => phoromatic_native_taxonomy::lists(), 'editing' => $native_suite !== null || $pts_file !== null,
 			'draft' => null, 'confirmation' => null, 'error' => $native_error, 'saved' => $draft === null ? null : $native_message, 'updates' => array(), 'revision' => null, 'usedBy' => array());
 		if($draft !== null)
 		{
@@ -457,6 +475,7 @@ class phoromatic_build_suite implements pts_webui_interface
 			$data['confirmation'] = phoromatic_native_suites::confirmation_text($account_id, $native_suite);
 			$data['usedBy'] = array_values(phoromatic_native_suites::used_by($account_id, (int)$native_suite['SuiteID']));
 		}
+		$data['ptsOffered'] = $pts_offered;
 		$data['catalogText'] = 'This server has no signed catalog yet. A server administrator imports it on the Test catalog page.';
 		$data['updateToken'] = isset($_SESSION['Token']) && is_string($_SESSION['Token']) ? $_SESSION['Token'] : '';
 		$data['action'] = $_SERVER['REQUEST_URI'];
@@ -469,7 +488,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		}
 		// the Baseline mode box: what was posted when the builder comes back with a draft, else the suite being edited; none where the server has no loop tables
 		$loop_box = $native_ready && phoromatic_loops::ready() ? self::loop_box(self::loop_form($draft !== null && isset($_POST['native_suite_save']) ? self::loop_post() : null, $native_suite)) : '';
-		$main .= self::markup($suite, $native_ready, $loop_box);
+		$main .= self::markup($suite, $native_ready, $loop_box, $pts_offered);
 		$main .= '<script type="application/json" id="bs-data">' . self::json($data) . '</script>';
 		$main .= '<script type="text/javascript">' . self::script() . '</script>';
 		echo phoromatic_webui_bare($main);
@@ -555,7 +574,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		$html .= '</form><script type="text/javascript">(function(){var c=document.getElementById("fc-confirm"),b=document.getElementById("fc-save");if(!c||!b){return;}function s(){b.disabled=!c.checked;}c.addEventListener("change",s);s();})();</script></section>';
 		return $html;
 	}
-	protected static function markup($suite, $native_ready, $loop_box = '')
+	protected static function markup($suite, $native_ready, $loop_box = '', $pts_offered = true)
 	{
 		$h = function($t) { return htmlspecialchars((string)$t, ENT_QUOTES); };
 		$pts_script = '';
@@ -566,7 +585,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		$html = '<div id="bs">';
 		$html .= '<div class="bs-kind" role="group" aria-labelledby="bs-kind-label"><h3 id="bs-kind-label" class="bs-sr">Engine</h3><div class="bs-seg">' .
 			'<input type="radio" name="bs_kind" id="bs-kind-native" value="native"' . ($native_ready ? '' : ' disabled="disabled"') . ' /><label for="bs-kind-native">Native engine</label>' .
-			'<input type="radio" name="bs_kind" id="bs-kind-pts" value="pts" /><label for="bs-kind-pts">Phoronix engine</label></div>' .
+			'<input type="radio" name="bs_kind" id="bs-kind-pts" value="pts"' . ($pts_offered ? '' : ' style="display: none;" disabled="disabled"') . ' /><label for="bs-kind-pts"' . ($pts_offered ? '' : ' style="display: none;"') . '>Phoronix engine</label></div>' .
 			'<p class="bs-kind-text" id="bs-kind-text"></p><p class="bs-kind-lock" id="bs-kind-lock" hidden="hidden"></p></div>';
 		$html .= '<div class="bs-layout"><section aria-labelledby="bs-find-h"><h2 id="bs-find-h" class="bs-sr">Find tests</h2>' .
 			'<div class="bs-searchbar"><label for="bs-q" class="bs-sr">Search tests</label><input type="search" id="bs-q" placeholder="Search by name, ref, platform or what it measures" autocomplete="off" /></div>' .
@@ -713,7 +732,7 @@ class phoromatic_build_suite implements pts_webui_interface
     $("bs-kind-text").textContent = KIND_TEXT[S.kind];
     var lk = locked();
     if (D.nativeReady) { $("bs-kind-native").disabled = lk && S.kind !== "native"; }
-    $("bs-kind-pts").disabled = lk && S.kind !== "pts";
+    $("bs-kind-pts").disabled = D.ptsOffered ? lk && S.kind !== "pts" : true;
     var lock = $("bs-kind-lock");
     lock.hidden = !lk;
     if (lk) lock.textContent = S.kind === "native"
