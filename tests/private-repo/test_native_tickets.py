@@ -87,8 +87,13 @@ class TestTickets(Base):
         # a PHP client that polls for the same system is handed no native ticket
         msi, pts = new_system()
         sql_exec("UPDATE phoromatic_benchmark_tickets SET RunTargetSystems='%s,%s' WHERE TicketID=%d" % (sid, pts, ticket['TicketID']))
-        status, _, reply = req(msi, 'start')
-        self.assertNotIn(title, reply)
+        sql_exec("UPDATE phoromatic_benchmark_tickets SET TicketIssueTime=TicketIssueTime-60 WHERE TicketID=%d" % ticket['TicketID'])
+        for_php = lambda: srv_php('$s = array("SystemID" => "%s", "Groups" => ""); $t = phoromatic_server::system_check_for_open_benchmark_ticket("%s", "%s", $s); echo $t ? "T:" . $t["Title"] : "none";' % (pts, AID, pts))
+        self.assertEqual(for_php(), 'none')
+        sql_exec("UPDATE phoromatic_benchmark_tickets SET Engine=NULL WHERE TicketID=%d" % ticket['TicketID'])
+        self.assertEqual(for_php(), 'T:' + title, 'the same row as a PHP ticket is found, so it is the engine that hides it')
+        sql_exec("UPDATE phoromatic_benchmark_tickets SET Engine='native' WHERE TicketID=%d" % ticket['TicketID'])
+        req(msi, 'start')
 
         job, _ = get_job(token)
         self.assertIsNotNone(job, 'the ticket is issued')
@@ -211,7 +216,7 @@ class TestTickets(Base):
         token, sid = self.agent()
         suite = 40000 + int(uuid.uuid4().int % 1000)
         title = 'qcsuite' + uuid.uuid4().hex[:6]
-        self.assertEqual(sql_exec("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy, ModifiedOn, ModifiedBy) VALUES ('%s', %d, '%s', '', 1, 'now', 'qc', 'now', 'qc')" % (AID, suite, title)), 'ok')
+        self.assertEqual(sql_exec("INSERT INTO phoromatic_native_suites (AccountID, SuiteID, Title, Description, Revision, CreatedOn, CreatedBy) VALUES ('%s', %d, '%s', '', 1, 'now', 'qc')" % (AID, suite, title)), 'ok')
         sql_exec("INSERT INTO phoromatic_native_suite_members (AccountID, SuiteID, Position, Ref, OptionsJSON) VALUES ('%s', %d, 0, '%s', '{}')" % (AID, suite, ELEVATED))
         for t in ('phoromatic_native_suites', 'phoromatic_native_suite_members'):
             self.addCleanup(sql_exec, "DELETE FROM %s WHERE AccountID='%s' AND SuiteID=%d" % (t, AID, suite))
