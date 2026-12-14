@@ -212,7 +212,7 @@ class phoromatic_catalog_sched
 		};
 		// the schedules the list shows in its withdrawn group: switched on (a switched-off one is in Inactive), by the rows it would issue, a suite's members included
 		$held = array();
-		foreach(phoromatic_native_admin::rows_of('SELECT ScheduleID, Title FROM phoromatic_schedules WHERE AccountID = :a AND State = 1 ORDER BY Title COLLATE NOCASE, ScheduleID', array(':a' => $account_id)) as $sch)
+		foreach(phoromatic_native_admin::rows_of('SELECT ScheduleID, Title FROM phoromatic_schedules WHERE AccountID = :a AND State = 1' . phoromatic_tickets::not_backing() . ' ORDER BY Title COLLATE NOCASE, ScheduleID', array(':a' => $account_id)) as $sch)
 		{
 			foreach(phoromatic_native_suites::expanded_rows($account_id, (int)$sch['ScheduleID']) as $r)
 			{

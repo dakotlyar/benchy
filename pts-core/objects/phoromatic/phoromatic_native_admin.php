@@ -175,7 +175,7 @@ class phoromatic_native_admin
 		{
 			return $lines;
 		}
-		$tickets = self::all('SELECT Title, RunTargetSystems, RunTargetGroups FROM phoromatic_benchmark_tickets WHERE AccountID = :a AND State = 1', array(':a' => $account_id));
+		$tickets = self::all('SELECT Title, RunTargetSystems, RunTargetGroups FROM phoromatic_benchmark_tickets WHERE AccountID = :a AND State = 1' . phoromatic_tickets::pts_only(), array(':a' => $account_id));
 		foreach($tickets as $t)
 		{
 			$aimed = in_array($system_row['SystemID'], explode(',', (string)$t['RunTargetSystems']), true);
@@ -818,6 +818,10 @@ class phoromatic_native_admin
 		{
 			return self::notice('The form expired or was not submitted from this site; nothing was changed. Please try again.', true);
 		}
+		if(($backing = phoromatic_tickets::backing_of($account_id, $schedule_id)) !== null)
+		{
+			return self::notice(strip_tags(phoromatic_tickets::refusal($backing)), true);
+		}
 		list($actor, $detail) = self::actor();
 		$db = phoromatic_server::$db;
 		$posted_version = isset($_POST['native_test_version']) && is_string($_POST['native_test_version']) ? $_POST['native_test_version'] : null;
@@ -1055,6 +1059,10 @@ class phoromatic_native_admin
 		else if(!self::posted_ok())
 		{
 			$text = 'The form expired or was not submitted from this site; nothing was changed. Please try again.';
+		}
+		else if(($backing = phoromatic_tickets::backing_of($account_id, $schedule_id)) !== null)
+		{
+			$text = strip_tags(phoromatic_tickets::refusal($backing));
 		}
 		else
 		{

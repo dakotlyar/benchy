@@ -96,12 +96,16 @@ class TestPtsHidden(WebBase):
         made = lambda: [r['TicketID'] for r in sql("SELECT TicketID FROM phoromatic_benchmark_tickets WHERE AccountID='%s' AND Title='%s'" % (AID, title))]
         self.addCleanup(sql_exec, "DELETE FROM phoromatic_benchmark_tickets WHERE AccountID='%s' AND Title='%s'" % (AID, title))
         page = self.admin.get('/?benchmark')[2]
+        self.assertIn('name="ticket_engine" value="native"', page)
+        self.assertNotIn('Classic (PHP)', page)
+        page = self.admin.get('/?benchmark/classic')[2]
         self.assertIn('which is hidden on this server', page)
         self.assertNotIn('name="run_benchmark"', page)
         self.assertIn('which is hidden on this server', post(self.admin, '/?benchmark', fields, token=tok(self.admin, '/?systems')))
         self.assertEqual(made(), [], 'the post is refused too')
         self.offer('offered')
-        self.assertNotIn('which is hidden on this server', self.admin.get('/?benchmark')[2])
+        self.assertIn('Classic (PHP)', self.admin.get('/?benchmark')[2])
+        self.assertNotIn('which is hidden on this server', self.admin.get('/?benchmark/classic')[2])
         post(self.admin, '/?benchmark', fields, token=tok(self.admin, '/?systems'))
         self.assertEqual(len(made()), 1)
         self.offer('hidden')

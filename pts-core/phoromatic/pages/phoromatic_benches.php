@@ -984,7 +984,7 @@ class phoromatic_benches implements pts_webui_interface
 				$all = $all && $did;
 				$ran[] = self::h($m['Title']) . ': ' . ($did ? 'yes' : 'no');
 			}
-			$requested = $open ? phoromatic_bench::rerun_requested(self::$aid, $t['TicketID'], $open['SessionID']) : false;
+			$requested = !$open ? false : (phoromatic_tickets::is_native($t) ? phoromatic_tickets::bench_rerun_requested(self::$aid, $t, $open['SessionID']) : phoromatic_bench::rerun_requested(self::$aid, $t['TicketID'], $open['SessionID']));
 			$button = '';
 			if(!$open || $bench['RetiredOn'] !== null)
 			{

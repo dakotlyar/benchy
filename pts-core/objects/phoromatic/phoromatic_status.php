@@ -404,7 +404,7 @@ class phoromatic_status
 			$last[(int)$r['ScheduleID']] = $r;
 		}
 
-		$stmt = phoromatic_server::$db->prepare('SELECT s.*, (SELECT COUNT(*) FROM phoromatic_schedules_tests t WHERE t.AccountID = s.AccountID AND t.ScheduleID = s.ScheduleID) AS TestCount FROM phoromatic_schedules s WHERE s.AccountID = :a ORDER BY s.RunAt ASC, s.ScheduleID ASC');
+		$stmt = phoromatic_server::$db->prepare('SELECT s.*, (SELECT COUNT(*) FROM phoromatic_schedules_tests t WHERE t.AccountID = s.AccountID AND t.ScheduleID = s.ScheduleID) AS TestCount FROM phoromatic_schedules s WHERE s.AccountID = :a' . phoromatic_tickets::not_backing('s.') . ' ORDER BY s.RunAt ASC, s.ScheduleID ASC');
 		$stmt->bindValue(':a', $account_id);
 		$result = $stmt->execute();
 		$band = array('active' => 0, 'running_now' => 0, 'next_run_minutes' => null, 'next_run_ts' => null, 'needs_acceptance' => 0, 'inactive' => 0);

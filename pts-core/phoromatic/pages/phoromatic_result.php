@@ -438,7 +438,7 @@ class phoromatic_result implements pts_webui_interface
 
 			if(!empty($row))
 			{
-				$right .= '<h2 class="bx-h2"><a href="?schedules/' . (int)$row['ScheduleID'] . '">' . phoromatic_ui::h($row['Title']) . '</a></h2>';
+				$right .= '<h2 class="bx-h2"><a href="?' . (phoromatic_tickets::is_backing($row) ? 'benchmark/' . (int)$row['TicketID'] : 'schedules/' . (int)$row['ScheduleID']) . '">' . phoromatic_ui::h($row['Title']) . '</a></h2>';
 
 				if(!empty($row['ActiveOn']))
 				{

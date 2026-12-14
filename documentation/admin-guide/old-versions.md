@@ -145,6 +145,12 @@ If a rolled-back server writes old hashes again (see the next section), the serv
 
 0.13.0 adds the pieces that let the server hand engine updates to the machines paired with it. The upgrade steps above apply as usual, and the database is unchanged. Nothing changes for your machines until you import a signed engine bundle with `benchy server-engine-import`, as described in [The signed test catalog](catalog.md#engine-updates-from-the-server); until then the server offers no engine and everything runs as before. 0.13.0 is the last release whose Windows installer you have to run by hand on every machine: after it, engines come from the server.
 
+## Going back to 0.25.x: end native tickets first
+
+**End any native tickets before rolling back to 0.25.x.** Do it while the newer server is still running: open each ticket marked **Native** in the list of past benchmark tickets (`?benchmark/all`) and press **End Ticket**. A job that is already running finishes.
+
+0.25.x does not know what a native ticket is. It treats one as a Phoronix ticket, and it lists the hidden schedule behind it among the ordinary schedules. Ending the ticket on the older server is not enough, because it leaves that schedule active.
+
 ## Going back from 0.10.0
 
 Going back from 0.10.0 to 0.9.15 or older is code only, as the other steps are, with one exception: **no password works afterwards.** 0.9.15 and older can only check the old hash, and 0.10.0 removed it. After the rollback:

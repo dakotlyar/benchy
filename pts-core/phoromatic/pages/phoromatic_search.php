@@ -89,7 +89,7 @@ class phoromatic_search implements pts_webui_interface
 	}
 	protected static function search_test_schedules($q)
 	{
-		$stmt = phoromatic_server::$db->prepare('SELECT Title, Description, ScheduleID FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1');
+		$stmt = phoromatic_server::$db->prepare('SELECT Title, Description, ScheduleID FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1' . phoromatic_tickets::not_backing());
 		$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 		$result = $stmt->execute();
 		$ret = null;

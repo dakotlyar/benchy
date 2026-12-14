@@ -1465,7 +1465,8 @@ class phoromatic_bench
 		{
 			return self::refuse('No active ticket with that ID targets this bench.');
 		}
-		if(self::rerun_requested($account_id, $ticket['TicketID'], $open['SessionID']))
+		$native = phoromatic_tickets::is_native($ticket);
+		if($native ? phoromatic_tickets::bench_rerun_requested($account_id, $ticket, $open['SessionID']) : self::rerun_requested($account_id, $ticket['TicketID'], $open['SessionID']))
 		{
 			return self::refuse('A rerun of this ticket was already requested for S' . (int)$open['SessionID'] . '.');
 		}
@@ -1485,7 +1486,19 @@ class phoromatic_bench
 		{
 			return self::audit_failed();
 		}
-		if(!self::exec_sql('INSERT INTO phoromatic_bench_ticket_reruns (AccountID, TicketID, BenchID, SessionID, RequestedOn, RequestedBy) VALUES (:a, :t, :b, :s, :now, :by)', array(':a' => $account_id, ':t' => (int)$ticket['TicketID'], ':b' => (int)$bench['BenchID'], ':s' => (int)$open['SessionID'], ':now' => phoromatic_server::current_time(), ':by' => (string)$actor)) || !self::commit())
+		// a native ticket is issued by triggers, one aimed at each pending member alone
+		if($native)
+		{
+			if(($why = phoromatic_tickets::bench_rerun($account_id, $ticket, $open['SessionID'], $pending)) !== null)
+			{
+				return self::refuse($why);
+			}
+			if(!self::commit())
+			{
+				return self::db_failed('rerun request');
+			}
+		}
+		else if(!self::exec_sql('INSERT INTO phoromatic_bench_ticket_reruns (AccountID, TicketID, BenchID, SessionID, RequestedOn, RequestedBy) VALUES (:a, :t, :b, :s, :now, :by)', array(':a' => $account_id, ':t' => (int)$ticket['TicketID'], ':b' => (int)$bench['BenchID'], ':s' => (int)$open['SessionID'], ':now' => phoromatic_server::current_time(), ':by' => (string)$actor)) || !self::commit())
 		{
 			return self::db_failed('rerun request');
 		}

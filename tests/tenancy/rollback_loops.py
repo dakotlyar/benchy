@@ -85,7 +85,7 @@ def old_first():
 
 def new_first():
     st = tn.state()
-    check('the first request on this checkout runs the step: schema 70', tn.Browser().get('/')[0] == 200 and version() == 70, version())
+    check('the first request on this checkout runs the step: the current schema', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA, version())
     cols = {t: [c['name'] for c in tn.sql('PRAGMA table_info(%s)' % t)] for t in ('phoromatic_loops', 'phoromatic_loop_iterations', 'phoromatic_native_suites', 'phoromatic_v2_jobs')}
     check('the loops table has its columns', cols['phoromatic_loops'] == ['AccountID', 'SystemID', 'LoopKey', 'LoopNo', 'SuiteID', 'SuiteTitle', 'TestsHash', 'Kind', 'Planned', 'State', 'Reason', 'Side', 'Label', 'Engine', 'ScheduleID',
                                                                          'StartedOn', 'LastHeardOn', 'DeadlineOn', 'EndedOn', 'CancelOn', 'CancelBy'], cols['phoromatic_loops'])
@@ -127,14 +127,14 @@ def new_first():
     before = tables()
     tn.sql_exec('PRAGMA user_version = 69')
     time.sleep(1.1)
-    check('the step run again after a version put back: schema 70, the loop and every table as they were', tn.Browser().get('/')[0] == 200 and version() == 70 and tables()['phoromatic_loops'] == before['phoromatic_loops']
+    check('the step run again after a version put back: the current schema, the loop and every table as they were', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA and tables()['phoromatic_loops'] == before['phoromatic_loops']
           and tables()['phoromatic_loop_iterations'] == before['phoromatic_loop_iterations'], version())
     tn.save_state({**st, 'snap': tables()})
 
 
 def old_again():
     st = tn.state()
-    check('the release before B10 starts on the schema 70 database and leaves the schema number alone', tn.Browser().get('/')[0] == 200 and version() == 70, version())
+    check('the release before B10 starts on the upgraded database and leaves the schema number alone', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA, version())
     check('it signs both users in with a password', all(tn.Browser().login(u) is not None for u in ('loopadmin', 'loopother')))
     stamped = ('phoromatic_users', 'phoromatic_memberships')   # (a sign-in stamps LastLogin, LastIP and LastUsedOn)
     now = tables()
@@ -145,7 +145,7 @@ def old_again():
 
 def new_again():
     st = tn.state()
-    check('this checkout again: schema 70, no new migration, the loop as it was', tn.Browser().get('/')[0] == 200 and version() == 70 and tables()['phoromatic_loops'] == st['snap2']['phoromatic_loops']
+    check('this checkout again: the current schema, no new migration, the loop as it was', tn.Browser().get('/')[0] == 200 and version() == tn.FINAL_SCHEMA and tables()['phoromatic_loops'] == st['snap2']['phoromatic_loops']
           and tables()['phoromatic_loop_iterations'] == st['snap2']['phoromatic_loop_iterations'], version())
     check('  one migration audit row to 70 only', len(tn.sql("SELECT 1 FROM phoromatic_server_audit WHERE Action = 'migration' AND Detail LIKE '%\"to\":70%'")) <= 2)
     # the late result of iteration 2 lands: the loop reads "All results are in"

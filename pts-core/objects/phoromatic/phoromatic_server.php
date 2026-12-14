@@ -1416,6 +1416,29 @@ class phoromatic_server
 			return $ok;
 		});
 	}
+	protected static function migrate_tickets_schema($fresh_database)
+	{
+		// Schema 70 to 71 (R1b; phoromatic_tickets::SCHEMA_STEP): a ticket's engine and backing schedule, a schedule's ticket. Additive and repeatable; a release that
+		// does not know the columns would hand a native ticket to a PHP client, so native tickets are ended before going back to one.
+		self::migrate_step(phoromatic_tickets::SCHEMA_STEP, $fresh_database, function($backup) use ($fresh_database)
+		{
+			$ok = true;
+			foreach(phoromatic_tickets::added_columns() as $table => $columns)
+			{
+				$have = self::table_columns($table);
+				foreach($columns as $column => $definition)
+				{
+					if(!in_array($column, $have))
+					{
+						$ok = $ok && self::$db->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $column . ' ' . $definition);
+					}
+				}
+			}
+			$ok = $ok && ($fresh_database || phoromatic_server_audit::record(null, 'migration', 'migration', 'migration', array('subject_type' => 'schema', 'subject_id' => (string)phoromatic_tickets::SCHEMA_STEP,
+				'detail' => array('from' => phoromatic_tickets::SCHEMA_STEP - 1, 'to' => phoromatic_tickets::SCHEMA_STEP, 'note' => 'Native benchmark tickets: the engine and backing schedule of a ticket', 'backup' => $backup))));
+			return $ok;
+		});
+	}
 	protected static function migrate_loops_schema($fresh_database)
 	{
 		// Schema 69 to 70 (B10, Baseline mode; phoromatic_loops::SCHEMA_STEP is the same number): the two tables of loops and their iterations, the suite's LoopJSON settings and the job's LoopKey and
@@ -2018,6 +2041,13 @@ class phoromatic_server
 					self::$tenancy_ready = true;
 					self::migrate_loops_schema($start_version === 0);
 				}
+			case 70:
+				// Native benchmark tickets (R1b): see migrate_tickets_schema(). Needs the server audit (schema 59) and the steps before it.
+				if(self::read_database_version() >= 70)
+				{
+					self::$tenancy_ready = true;
+					self::migrate_tickets_schema($start_version === 0);
+				}
 		}
 		if(!$read_only && self::read_database_version() >= 58 && !self::$db->querySingle('SELECT 1 FROM sqlite_master WHERE type = \'table\' AND name = \'phoromatic_v2_failures\''))
 		{
@@ -2533,7 +2563,7 @@ class phoromatic_server
 	public static function schedules_that_run_on_system($account_id, $system_id)
 	{
 		$schedules = array();
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 ORDER BY TITLE ASC');
+		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1' . phoromatic_tickets::not_backing() . ' ORDER BY TITLE ASC');
 		$stmt->bindValue(':account_id', $account_id);
 		$result = $stmt->execute();
 
@@ -2556,6 +2586,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
@@ -2637,6 +2671,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
@@ -2752,7 +2790,7 @@ class phoromatic_server
 		// current component"), for 24 hours after the request; whether it already ran is then decided per session as always
 		$bench = !empty($sys_row['BenchID']) ? self::bench_state_for_system($account_id, $system_id) : false;
 		$rerun = $bench && $bench['session'] !== null;
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND State = 1 AND TicketIssueTime < :current_time AND (TicketIssueTime > :yesterday' . ($rerun ? ' OR TicketID IN (SELECT TicketID FROM phoromatic_bench_ticket_reruns WHERE AccountID = :account_id AND BenchID = :rerun_bench AND SessionID = :rerun_session AND RequestedOn >= :rerun_since)' : '') . ') ORDER BY TicketIssueTime ASC');
+		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND State = 1' . phoromatic_tickets::pts_only() . ' AND TicketIssueTime < :current_time AND (TicketIssueTime > :yesterday' . ($rerun ? ' OR TicketID IN (SELECT TicketID FROM phoromatic_bench_ticket_reruns WHERE AccountID = :account_id AND BenchID = :rerun_bench AND SessionID = :rerun_session AND RequestedOn >= :rerun_since)' : '') . ') ORDER BY TicketIssueTime ASC');
 		//echo phoromatic_server::$db->lastErrorMsg();
 		if($rerun)
 		{
@@ -2773,6 +2811,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;
@@ -2824,6 +2866,10 @@ class phoromatic_server
 				$matches_to_group = false;
 				foreach(explode(',', (string)$row['RunTargetGroups']) as $group)
 				{
+					// no groups is one empty name here, and its '##' is in the Groups of every system that has two or more
+					if($group === '')
+						continue;
+
 					if(stripos((string)$sys_row['Groups'], '#' . $group . '#') !== false)
 					{
 						$matches_to_group = true;

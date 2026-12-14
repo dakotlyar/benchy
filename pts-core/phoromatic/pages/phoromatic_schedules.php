@@ -550,6 +550,11 @@ class phoromatic_schedules implements pts_webui_interface
 			{
 				$main = '<div class="bx-empty"><h1 class="bx-empty__title">Schedule not found</h1><p><a href="?schedules">All schedules</a></p></div>';
 			}
+			else if(phoromatic_tickets::is_backing($row))
+			{
+				// a ticket's schedule is changed only on the ticket's page: every POST of this page is refused with it
+				$main = '<div class="bx-empty"><p>' . phoromatic_tickets::refusal($row) . '</p></div>';
+			}
 			else
 			{
 				$notes = '';

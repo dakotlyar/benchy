@@ -373,10 +373,10 @@ class phoromatic_native_suites
 		{
 			return $out;
 		}
-		foreach(self::rows('SELECT s.ScheduleID, s.Title FROM phoromatic_schedules s WHERE s.AccountID = :a AND EXISTS (SELECT 1 FROM phoromatic_schedules_native_tests n WHERE n.AccountID = s.AccountID AND n.ScheduleID = s.ScheduleID AND n.Kind = \'suite\' AND n.Ref = :r) ORDER BY s.Title',
+		foreach(self::rows('SELECT s.* FROM phoromatic_schedules s WHERE s.AccountID = :a AND EXISTS (SELECT 1 FROM phoromatic_schedules_native_tests n WHERE n.AccountID = s.AccountID AND n.ScheduleID = s.ScheduleID AND n.Kind = \'suite\' AND n.Ref = :r) ORDER BY s.Title',
 			array(':a' => $account_id, ':r' => 'native:' . (int)$suite_id)) as $r)
 		{
-			$out[(int)$r['ScheduleID']] = $r['Title'];
+			$out[(int)$r['ScheduleID']] = phoromatic_tickets::is_backing($r) ? 'ticket "' . $r['Title'] . '"' : $r['Title'];
 		}
 		return $out;
 	}

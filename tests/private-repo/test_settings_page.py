@@ -205,7 +205,7 @@ class TestSettingsPage(WebBase):
         suite_dir = '/var/lib/benchy/phoromatic/accounts/%s/suites/qcsuite%s' % (AID, self.suffix)
         srv_sh("mkdir -p %s && printf '%%s' '%s' > %s/suite-definition.xml" % (suite_dir, SUITE_XML % {'title': 'QC Suite', 'version': '1.0.0', 'tests': '<Execute><Test>pts/idle</Test></Execute>'}, suite_dir))
         self.addCleanup(srv_sh, 'rm -rf ' + suite_dir)
-        for path in ('/?sched', '/?benchmark'):
+        for path in ('/?sched', '/?benchmark/classic'):
             body = self.admin.get(path + '/&' + var + '=%22%20qcinject%3D1%20x%3D%22')[2]
             self.assertIn('env_var_options', body, path + ' was served and drew the options')
             self.assertNotIn('" qcinject', body, path)   # (the encoded text in a form action's URL is harmless)
@@ -316,12 +316,12 @@ class TestSettingsPage(WebBase):
         srv_sh("mkdir -p %s && printf '%%s' '%s' > %s/suite-definition.xml" % (suite_dir, SUITE_XML % {'title': 'QC Suite', 'version': '1.0.0', 'tests': '<Execute><Test>pts/idle</Test></Execute>'}, suite_dir))
         self.addCleanup(srv_sh, 'rm -rf ' + suite_dir)
         ticket = lambda value, name: {'benchmark_title': title + name, 'benchmark_identifier': 'qc-ident', 'suite_to_run': 'qcinj' + self.suffix, 'PTS_CONCURRENT_TEST_RUNS': '', 'TOTAL_LOOP_TIME': '',
-                                      self.INJECT: value, 'token_submit': tok(p3, '/?benchmark')}
-        body = p3.post('/?benchmark', ticket('3;TEST_EXEC_PREPEND=/bin/qc-evil', 'c'))[2]
+                                      self.INJECT: value, 'token_submit': tok(p3, '/?benchmark/classic')}
+        body = p3.post('/?benchmark/classic', ticket('3;TEST_EXEC_PREPEND=/bin/qc-evil', 'c'))[2]
         self.assertIn('cannot contain a semicolon', body)
         count = lambda name: sql("SELECT COUNT(*) AS n FROM phoromatic_benchmark_tickets WHERE AccountID='%s' AND Title='%s%s'" % (AID, title, name))[0]['n']
         self.assertEqual(count('c'), 0)
-        p3.post('/?benchmark', ticket('3', 'd'))
+        p3.post('/?benchmark/classic', ticket('3', 'd'))
         self.assertEqual(count('d'), 1)
         self.assertEqual(sql("SELECT EnvironmentVariables AS e FROM phoromatic_benchmark_tickets WHERE AccountID='%s' AND Title='%sd'" % (AID, title))[0]['e'], 'FORCE_TIMES_TO_RUN=3')
 

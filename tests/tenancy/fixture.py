@@ -32,6 +32,8 @@ function put($d, $table, $aid, $vals, $canary) {
 		$n = $c['name'];
 		if(array_key_exists($n, $vals)) { $v = $vals[$n]; }
 		else if($n == 'AccountID') { $v = $aid; }
+		// added by schema 71 and empty on every row an upgrade leaves behind: filled in, a schedule would back a ticket and a ticket would be a native one
+		else if(($table == 'phoromatic_schedules' && $n == 'TicketID') || ($table == 'phoromatic_benchmark_tickets' && ($n == 'Engine' || $n == 'ScheduleID'))) { $v = null; }
 		else if(stripos($c['type'], 'INT') !== false) { if($c['pk'] && $npk == 1 && stripos($c['type'], 'INTEGER') !== false) { continue; } $v = 1; }
 		else { $v = $canary ? "CANARY_T2_{$table}_{$n}" : "tn1_{$table}_{$n}"; if(in_array($n, array('TokenHash', 'CodeHash', 'IPAddress', 'NetworkMAC', 'PPRID')) && $aid != 'TNBBBB' && $aid != 'TNAAAA') { $v .= "_$aid"; } }
 		$names[] = $n; $binds[] = $v;
