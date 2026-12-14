@@ -57,6 +57,114 @@ class phoromatic_benchmark implements pts_webui_interface
 		}
 		return $html . '<div class="bx-table-wrap" role="region" aria-labelledby="tr-h" tabindex="0"><table class="bx-table"><thead><tr><th>' . ($results > 3 ? '<input type="checkbox" id="global_checkbox" onclick="javascript:phoromatic_toggle_checkboxes_on_page(this);" onchange="return false;" aria-label="Select all results" />' : '<span class="bx-vh">Select</span>') . '</th><th>Result</th><th>System</th><th>Uploaded</th><th>Viewed</th></tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
 	}
+	// The head of a native ticket, its payload and what each target has done
+	protected static function native_ticket_page($row, $notes)
+	{
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$account_id = $_SESSION['AccountID'];
+		$tid = (int)$row['TicketID'];
+		$out = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?benchmark/all">Benchmark tickets</a><span aria-current="page">' . $h($row['Title']) . '</span></nav>';
+		$actions = '';
+		if(!PHOROMATIC_USER_IS_VIEWER)
+		{
+			$actions = '<div class="bx-actions">' . phoromatic_post_button('/?benchmark/' . $tid, 'Repeat Ticket', array('ticket_action' => 'repeat')) . phoromatic_post_button('/?benchmark/' . $tid, 'Remove Ticket', array('ticket_action' => 'remove')) . ($row['State'] > 0 ? phoromatic_post_button('/?benchmark/' . $tid, 'End Ticket', array('ticket_action' => 'disable')) : '') . '</div>';
+		}
+		$modified = strtotime((string)$row['LastModifiedOn']);
+		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . $h($row['Title']) . ' ' . phoromatic_ui::pill($row['State'] > 0 ? 'info' : 'na', $row['State'] > 0 ? 'Active' : 'Ended') . ' ' . phoromatic_ui::pill('neutral', 'Native') . '</h1>' . ((string)$row['Description'] !== '' ? '<p class="bx-lede">' . $h($row['Description']) . '</p>' : '') . '</div>' . $actions . '</div>' . $notes;
+		$out .= '<section class="bx-card" aria-labelledby="bt-h"><div class="bx-card__head"><h2 class="bx-h2" id="bt-h">Ticket</h2></div><dl class="bx-facts">' .
+			'<dt>Created</dt><dd>' . ($modified !== false && !empty($row['LastModifiedOn']) ? $h(date('j F Y \a\t H:i', $modified)) . ' by <strong>' . $h($row['LastModifiedBy']) . '</strong>' : '<span class="bx-muted">not recorded</span>') . '</dd>' .
+			'<dt>Last issued</dt><dd>' . $h(date('j F Y \a\t H:i', (int)$row['TicketIssueTime'])) . '</dd>' .
+			((string)$row['SuiteToRun'] !== '' ? '<dt>Suite</dt><dd><strong>' . $h($row['SuiteToRun']) . '</strong></dd>' : '') . '</dl></section>';
+
+		$offer = phoromatic_native_suites::offer($account_id);
+		$payload = '';
+		foreach(phoromatic_native_suites::expanded_rows($account_id, (int)$row['ScheduleID']) as $r)
+		{
+			$payload .= '<li><strong>' . $h(phoromatic_native_suites::title_of($offer, $r['Ref'])) . '</strong> <span class="bx-mono">[' . $h($r['Ref']) . ']</span> <span class="bx-muted">' . ((string)$r['Version'] !== '' ? 'version ' . $h($r['Version']) : 'newest version') . '</span></li>';
+		}
+		$out .= '<section class="bx-card" aria-labelledby="bp-h"><div class="bx-card__head"><h2 class="bx-h2" id="bp-h">Ticket Payload</h2></div>' . ($payload === '' ? '<p class="bx-muted">No tests: the suite is empty or gone.</p>' : '<ul class="bx-list bx-scroll">' . $payload . '</ul>') . '</section>';
+
+		$targets = '';
+		foreach(phoromatic_tickets::statuses($account_id, $row) as $system_id => $s)
+		{
+			$targets .= '<tr><td><a href="?systems/' . $h($system_id) . '">' . $h($s['title']) . '</a></td><td>' . phoromatic_ui::pill($s['tone'], $h($s['text']), false, true) . '</td><td>' . ($s['result'] !== null ? '<a href="?result/' . $h(rawurlencode($s['result'])) . '">Result</a>' : '') . '</td></tr>';
+		}
+		$out .= '<section class="bx-card bx-card--flush" aria-labelledby="bs-h"><div class="bx-card__head"><h2 class="bx-h2" id="bs-h">Systems</h2></div>' . ($targets === '' ? '<p class="bx-muted">No system is targeted now (the groups may be empty).</p>' : '<div class="bx-table-wrap" role="region" aria-labelledby="bs-h" tabindex="0"><table class="bx-table"><thead><tr><th>System</th><th>Latest request</th><th></th></tr></thead><tbody>' . $targets . '</tbody></table></div>') . '</section>';
+		return $out . '<p class="bx-help">End stops new work; a job that is already running finishes. To run something different, remove this ticket and make a new one.</p>' . self::results_table($tid, time());
+	}
+	// ?benchmark: a new native ticket. $posted is what a refused save sent, so it stays on the form
+	protected static function native_form($classic_offered, $error)
+	{
+		$h = function($t) { return phoromatic_ui::h($t); };
+		$account_id = $_SESSION['AccountID'];
+		$text = function($k) use ($h) { return isset($_POST[$k]) && is_string($_POST[$k]) ? $h($_POST[$k]) : ''; };
+		$ticked = function($k, $v) { return isset($_POST[$k]) && is_array($_POST[$k]) && in_array($v, $_POST[$k], true) ? ' checked="checked"' : ''; };
+		$check = function($name, $value, $label, $extra = '', $off = false) use ($h, $ticked)
+		{
+			return '<label class="bx-check"><input type="checkbox" name="' . $name . '[]" value="' . $h($value) . '"' . ($off ? ' disabled="disabled"' : $ticked($name, $value)) . ' /> ' . $label . $extra . '</label>';
+		};
+		$out = '<div class="bx-pagehead"><div><h1 class="bx-title">Run A Benchmark</h1><p class="bx-lede">Runs a suite or some tests on the systems you pick, the next time each of them checks in. For work on a timetable use <a href="?schedules">benchmark schedules</a>.</p></div></div>';
+		if($classic_offered)
+		{
+			$out .= '<p>Engine: <strong>Native (default)</strong> &middot; <a href="?benchmark/classic">Classic (PHP)</a></p>';
+		}
+		if($error !== null)
+		{
+			$out .= phoromatic_ui::message('error', $h($error), '', null, true);
+		}
+		$out .= '<form action="/?benchmark" method="post" class="bx-form">' . write_token_in_form() . '<input type="hidden" name="ticket_engine" value="native" />';
+		$out .= '<section class="bx-card" aria-labelledby="b-name-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-name-h">Name</h2></div>' .
+			'<div class="bx-field"><label for="benchmark_title">Title</label><p class="bx-help">The name of the result.</p><input type="text" name="benchmark_title" id="benchmark_title" required="required" maxlength="120" value="' . $text('benchmark_title') . '" /></div>' .
+			'<div class="bx-field"><label for="benchmark_description">Description <span class="bx-sub">(optional)</span></label><textarea name="benchmark_description" id="benchmark_description" cols="50" rows="3">' . $text('benchmark_description') . '</textarea></div></section>';
+
+		$suites = '';
+		foreach(phoromatic_native_suites::all($account_id) as $s)
+		{
+			$suites .= '<option value="' . (int)$s['SuiteID'] . '"' . ($text('native_suite') === (string)(int)$s['SuiteID'] ? ' selected="selected"' : '') . '>' . $h($s['Title']) . ' (' . (int)$s['MemberCount'] . ')</option>';
+		}
+		$offer = phoromatic_native_suites::offer($account_id);
+		$by_category = array();
+		foreach(array_merge($offer['catalog'], $offer['reported']) as $ref => $t)
+		{
+			$extra = ' <span class="bx-muted">' . $h(implode(', ', isset($t['versions']) ? $t['versions'][$t['order'][0]]['platforms'] : $t['platforms'])) . '</span>' .
+				($t['admin'] ? ' ' . phoromatic_ui::pill('warn', 'Needs administrator', true) : '') . ($t['block'] !== null ? ' <span class="bx-muted">' . $h($t['block']) . '</span>' : '');
+			$by_category[$t['cat']][] = $check('native_tests', $t['ref'], $h($t['title']), $extra, $t['block'] !== null);
+		}
+		$tests = '';
+		foreach(phoromatic_native_taxonomy::$categories as $key => $label)
+		{
+			if(isset($by_category[$key]))
+			{
+				$tests .= '<fieldset class="bx-fieldset"><legend>' . $h($label) . '</legend><div class="bx-checks">' . implode('', $by_category[$key]) . '</div></fieldset>';
+			}
+		}
+		$out .= '<section class="bx-card" aria-labelledby="b-what-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-what-h">What To Run</h2></div><p class="bx-help">Pick a suite, or tick tests. Ticked tests run their newest version with default options; for other options or a pinned version, <a href="?local_suites">build a suite</a>.</p>';
+		$out .= '<div class="bx-field"><label for="native_suite">Suite</label><select name="native_suite" id="native_suite"><option value="">(none: pick tests below)</option>' . $suites . '</select></div>';
+		$out .= ($tests === '' ? '<p class="bx-muted">No tests are available yet: none has been imported from a catalog or reported by a system.</p>' : $tests) . '</section>';
+
+		$systems = '';
+		$stmt = phoromatic_server::$db->prepare('SELECT Title, SystemID, EnginePolicy, LastCommunication FROM phoromatic_systems WHERE AccountID = :a AND State >= 0 AND DeletedOn IS NULL ORDER BY Title ASC');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		while($result && $row = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			$seen = strtotime((string)$row['LastCommunication']);
+			$extra = ' <span class="bx-muted">last seen ' . phoromatic_ui::age($seen === false ? null : time() - $seen) . '</span>' . ($row['EnginePolicy'] !== 'native' ? ' ' . phoromatic_ui::pill('warn', 'On the PHP engine, won\'t run this', true) : '');
+			$systems .= $check('run_on_systems', $row['SystemID'], $h($row['Title']), $extra);
+		}
+		$groups = '';
+		$stmt = phoromatic_server::$db->prepare('SELECT GroupName FROM phoromatic_groups WHERE AccountID = :a ORDER BY GroupName ASC');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		while($result && $row = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			$groups .= $check('run_on_groups', $row['GroupName'], $h($row['GroupName']));
+		}
+		$out .= '<section class="bx-card" aria-labelledby="b-targets-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-targets-h">System Targets</h2></div>' .
+			($systems === '' ? '<p class="bx-muted">There are no systems yet. <a href="?systems">Add a system</a> first, then come back to pick it.</p>' : '<fieldset class="bx-fieldset"><legend>Systems</legend><div class="bx-checks">' . $systems . '</div></fieldset>') .
+			($groups === '' ? '' : '<fieldset class="bx-fieldset"><legend>Groups</legend><div class="bx-checks">' . $groups . '</div></fieldset>') . '</section>';
+		return $out . '<div class="bx-actions"><a class="bx-btn" href="?schedules">Cancel</a><input type="submit" value="Run Benchmark" class="bx-btn bx-btn--primary" /></div></form>';
+	}
 	protected static function ticket_page($PATH, $row, $notes)
 	{
 		$now = time();
@@ -206,6 +314,26 @@ class phoromatic_benchmark implements pts_webui_interface
 			else
 			{
 				$ticket_action = isset($_POST['ticket_action']) && is_string($_POST['ticket_action']) ? $_POST['ticket_action'] : null;
+				if(phoromatic_tickets::is_native($row))
+				{
+					$notes = '';
+					if($ticket_action !== null && phoromatic_post_allowed())
+					{
+						$aid = $_SESSION['AccountID'];
+						$why = $ticket_action === 'repeat' ? phoromatic_tickets::repeat($aid, $PATH[0]) : ($ticket_action === 'disable' ? phoromatic_tickets::end($aid, $PATH[0]) : ($ticket_action === 'remove' ? phoromatic_tickets::remove($aid, $PATH[0]) : 'Unknown action.'));
+						if($why === null && $ticket_action === 'remove')
+						{
+							phoromatic_ui::flash('ok', 'Benchmark removed.');
+							header('Location: /?benchmark');
+							return;
+						}
+						$notes = $why !== null ? phoromatic_ui::message('error', $h($why), '', null, true) : '';
+						$row = phoromatic_tickets::ticket($aid, $PATH[0]);
+					}
+					$main = self::native_ticket_page($row, $notes);
+				}
+				else
+				{
 				if($ticket_action === 'remove' && phoromatic_post_allowed())
 				{
 					$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND TicketID = :ticket_id');
@@ -235,13 +363,29 @@ class phoromatic_benchmark implements pts_webui_interface
 
 
 				$main = self::ticket_page($PATH, $row, '');
+				}
 			}
 		}
 		else
 		{
 			// A ticket runs a Phoronix suite, so a new one is new work for that engine (R1): none is made while the server hides it. Old tickets are untouched.
 			$pts_offered = phoromatic_server::pts_engine_offered();
-			if($pts_offered && isset($_POST['benchmark_title']) && !empty($_POST['benchmark_title']))
+			$native_posted = isset($_POST['ticket_engine']) && $_POST['ticket_engine'] === 'native';
+			$native_error = null;
+			if($native_posted && phoromatic_post_allowed())
+			{
+				$made = phoromatic_tickets::create($_SESSION['AccountID'], $_POST);
+				if(isset($made['ticket']))
+				{
+					phoromatic_ui::flash('ok', 'Benchmark started.');
+					header('Location: ?benchmark/' . $made['ticket']);
+					return;
+				}
+				$native_error = $made['error'];
+			}
+			// the PHP form is at ?benchmark/classic; its posts are the ones that carry a suite_to_run
+			$classic = !$native_posted && ((isset($PATH[0]) && $PATH[0] === 'classic') || isset($_POST['suite_to_run']));
+			if(!$native_posted && $pts_offered && isset($_POST['benchmark_title']) && !empty($_POST['benchmark_title']))
 			{
 				$title = phoromatic_get_posted_var('benchmark_title');
 				$description = phoromatic_get_posted_var('benchmark_description');
@@ -347,7 +491,11 @@ class phoromatic_benchmark implements pts_webui_interface
 			}
 			$official_suites = pts_test_suites::suites_on_disk(false, true);
 
-			if(!$pts_offered)
+			if(!$classic)
+			{
+				$main = self::native_form($pts_offered, $native_error);
+			}
+			else if(!$pts_offered)
 			{
 				$main .= '<section class="bx-card"><p>New benchmark tickets use the PHP (Phoronix) engine, which is hidden on this server. A server administrator can turn it on under Server settings, <strong>Phoronix (PHP) engine</strong>: &ldquo;Offer it for new work too&rdquo;.</p></section>';
 			}

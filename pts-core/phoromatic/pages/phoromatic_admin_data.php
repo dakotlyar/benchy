@@ -136,6 +136,14 @@ class phoromatic_admin_data implements pts_webui_interface
 							$notice = phoromatic_ui::message($outcome['ok'] ? 'ok' : 'error', '<strong>' . phoromatic_ui::h($outcome['message']) . '</strong>', '', null, true);
 						}
 					}
+					else if($PATH[1] == 'ticket' && ($t = phoromatic_tickets::ready() ? phoromatic_tickets::ticket($PATH[2], $PATH[3]) : null) && phoromatic_tickets::is_native($t))
+					{
+						// a native ticket goes with its schedule and triggers, or they would keep running it
+						if($_SERVER['REQUEST_METHOD'] == 'POST' && verify_submission_token() && phoromatic_private_repo_web::origin_ok())
+						{
+							phoromatic_tickets::remove($PATH[2], $PATH[3], false);
+						}
+					}
 					else if($PATH[1] == 'ticket')
 					{
 						$stmt = phoromatic_server::$db->prepare('DELETE FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND TicketID = :ticket_id');
@@ -196,7 +204,7 @@ class phoromatic_admin_data implements pts_webui_interface
 		foreach(array(array('ad-sched', 'Active Test Schedules', 'State >= 1'), array('ad-sched-off', 'Inactive Test Schedules', 'State < 1')) as $def)
 		{
 			$rows = array();
-			$stmt = phoromatic_server::$db->prepare('SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE ' . $def[2] . ' ORDER BY Title ASC');
+			$stmt = phoromatic_server::$db->prepare('SELECT Title, ScheduleID, Description, RunTargetSystems, RunTargetGroups, RunAt, ActiveOn, AccountID FROM phoromatic_schedules WHERE ' . $def[2] . phoromatic_tickets::not_backing() . ' ORDER BY Title ASC');
 			$result = $stmt->execute();
 			while($row = $result->fetchArray())
 			{

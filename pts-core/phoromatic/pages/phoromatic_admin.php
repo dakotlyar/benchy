@@ -74,7 +74,7 @@ class phoromatic_admin implements pts_webui_interface
 		$result = $stmt->execute();
 		$row = $result->fetchArray();
 		$stats['Total System Count'] = $row['SystemCount'];
-		$stmt = phoromatic_server::$db->prepare('SELECT COUNT(Title) AS ScheduleCount FROM phoromatic_schedules WHERE State >= 1');
+		$stmt = phoromatic_server::$db->prepare('SELECT COUNT(Title) AS ScheduleCount FROM phoromatic_schedules WHERE State >= 1' . phoromatic_tickets::not_backing());
 		$result = $stmt->execute();
 		$row = $result->fetchArray();
 		$stats['Total Schedule Count'] = $row['ScheduleCount'];

@@ -49,6 +49,14 @@ class phoromatic_sched implements pts_webui_interface
 			$stmt->bindValue(':schedule_id', $PATH[0]);
 			$result = $stmt->execute();
 			$e_schedule = $result->fetchArray();
+			if(!empty($e_schedule) && phoromatic_tickets::is_backing($e_schedule))
+			{
+				// a ticket's schedule is changed only on the ticket's page: neither the form nor its save
+				echo phoromatic_webui_header_logged_in();
+				echo '<div class="bx-page"><div class="bx-empty"><p>' . phoromatic_tickets::refusal($e_schedule) . '</p></div></div>';
+				echo phoromatic_webui_footer();
+				return;
+			}
 
 			if(!empty($e_schedule))
 			{

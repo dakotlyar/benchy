@@ -996,8 +996,10 @@ class phoromatic_api_v2
 			$job['loop_start'] = array('suite_id' => $loop_plan['suite_id'], 'revision' => $loop_plan['revision']);
 			phoromatic_loop_starts::forget_waiting($account, $system_id, $schedule['ScheduleID'], $trigger);
 		}
-		$ins = $db->prepare('INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, Trigger, Title, PayloadJSON, State, BenchSessionID, IssuedOn) VALUES (:a, :y, :kind, :s, :t, :title, \'{}\', \'issued\', :b, :now)');
-		foreach(array(':a' => $account, ':kind' => $kind, ':y' => $system_id, ':s' => (int)$schedule['ScheduleID'], ':t' => (string)$trigger, ':title' => $title, ':b' => $session_id, ':now' => phoromatic_server::current_time()) as $k => $v)
+		// a backing schedule's job carries its ticket, so the result is filed under it
+		$ticket_id = phoromatic_tickets::is_backing($schedule) ? (int)$schedule['TicketID'] : null;
+		$ins = $db->prepare('INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, TicketID, Trigger, Title, PayloadJSON, State, BenchSessionID, IssuedOn) VALUES (:a, :y, :kind, :s, :tid, :t, :title, \'{}\', \'issued\', :b, :now)');
+		foreach(array(':a' => $account, ':kind' => $kind, ':y' => $system_id, ':s' => (int)$schedule['ScheduleID'], ':tid' => $ticket_id, ':t' => (string)$trigger, ':title' => $title, ':b' => $session_id, ':now' => phoromatic_server::current_time()) as $k => $v)
 		{
 			$ins->bindValue($k, $v);
 		}
@@ -1534,7 +1536,7 @@ class phoromatic_api_v2
 				self::reply(200, self::envelope(self::result_reply($job['AccountID'], (int)$local['UploadID'])));
 			}
 		}
-		$stored = phoromatic_result_ingest::store($job['AccountID'], $job['SystemID'], $converted['xml'], $job['ScheduleID'], null, $job['Trigger'], $elapsed, false, null, $job['BenchSessionID'] === null ? null : (int)$job['BenchSessionID'], is_array($payload) && array_key_exists('_deviation', $payload) && is_array($payload['_deviation']) ? $payload['_deviation'] : false);
+		$stored = phoromatic_result_ingest::store($job['AccountID'], $job['SystemID'], $converted['xml'], $job['ScheduleID'], empty($job['TicketID']) ? null : (int)$job['TicketID'], $job['Trigger'], $elapsed, false, null, $job['BenchSessionID'] === null ? null : (int)$job['BenchSessionID'], is_array($payload) && array_key_exists('_deviation', $payload) && is_array($payload['_deviation']) ? $payload['_deviation'] : false);
 		$ok = $stored['ok'];
 		if($ok)
 		{
