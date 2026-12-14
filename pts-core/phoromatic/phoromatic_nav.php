@@ -28,7 +28,7 @@ class phoromatic_nav
 		'systems' => array('systems', 'systems'), 'dashboard' => array('systems', 'dashboard'), 'maintenance_table' => array('systems', 'maintenance_table'),
 		'component_table' => array('systems', 'component_table'), 'system_claim' => array('systems', null),
 		'benches' => array('benches', null),
-		'tests' => array('tests', 'tests'), 'build_suite' => array('tests', 'build_suite'), 'local_suites' => array('tests', 'local_suites'),
+		'tests' => array('tests', 'tests'), 'tests_classic' => array('tests', null), 'build_suite' => array('tests', 'build_suite'), 'local_suites' => array('tests', 'local_suites'),
 		'private_repository' => array('tests', 'private_repository'), 'create_test' => array('tests', null),
 		'testing' => array('testing', null), 'schedules' => array('testing', 'schedules'), 'sched' => array('testing', 'sched'), 'benchmark' => array('testing', 'benchmark'),
 		'results' => array('results', 'results'), 'tracker' => array('results', 'tracker'), 'loops' => array('results', 'loops'), 'compare' => array('results', 'loops'), 'result' => array('results', null), 'logs' => array('results', null), 'search' => array('results', null),
@@ -60,7 +60,7 @@ class phoromatic_nav
 
 		$systems = array(array('systems', 'Systems', '?systems'), array('dashboard', 'Dashboard', '?dashboard'), array('maintenance_table', 'Maintenance table', '?maintenance_table'), array('component_table', 'Component table', '?component_table'));
 
-		$tests = array(array('tests', 'Test profiles', '?tests'));
+		$tests = array(array('tests', 'Tests', '?tests'));
 		if(!$viewer)
 		{
 			$tests[] = array('build_suite', 'Build a suite', '?build_suite');
