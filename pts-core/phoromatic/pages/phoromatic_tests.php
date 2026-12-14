@@ -165,7 +165,7 @@ class phoromatic_tests implements pts_webui_interface
 	{
 		$h = function($t) { return phoromatic_ui::h($t); };
 		$cats = self::categories();
-		$out = '<div class="bx-table-wrap" role="region" aria-labelledby="' . $id . '" tabindex="0"><table class="bx-table bx-table--tests"><thead><tr><th>Test</th><th>Version</th><th>Platforms</th><th>Category</th><th>Licence</th><th>' .
+		$out = '<div class="bx-table-wrap" role="region" aria-labelledby="' . $id . '" tabindex="0"><table class="bx-table bx-table--tests"><thead><tr><th>Test</th><th>Version</th><th>Platforms</th><th>Category</th><th>License</th><th>' .
 			($reported ? 'Catalog</th><th>Reported by' : 'Catalog') . '</th><th>Run length</th></tr></thead><tbody>';
 		$last = null;
 		foreach($rows as $r)
@@ -300,7 +300,7 @@ class phoromatic_tests implements pts_webui_interface
 		}
 		if($c !== null)
 		{
-			$facts['Licence'] = ($c['license'] === '' ? '<span class="bx-muted">&mdash;</span>' : $h($c['license'])) . ($c['free'] ? '' : ' ' . phoromatic_ui::pill('info', 'Non-free', true));
+			$facts['License'] = ($c['license'] === '' ? '<span class="bx-muted">&mdash;</span>' : $h($c['license'])) . ($c['free'] ? '' : ' ' . phoromatic_ui::pill('info', 'Non-free', true));
 		}
 		else
 		{

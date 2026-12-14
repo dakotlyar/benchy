@@ -89,7 +89,7 @@ def listing(a, viewer):
     print('-- the list and the filters')
     page = get(a, '/?tests')[1]
     check('rows are grouped by category in the fixed order', re.findall(r'scope="rowgroup">([^<]+)<', page) == ['CPU', 'Memory', 'Whole system'], re.findall(r'scope="rowgroup">([^<]+)<', page))
-    check('a row has the newest version and the older count, platforms, licence and catalog', all(x in page for x in ('1.1.0', '+1 older', 'Linux, Windows', 'MIT', 'Free', 'Non-free', 'Needs administrator', 'Short')))
+    check('a row has the newest version and the older count, platforms, license and catalog', all(x in page for x in ('1.1.0', '+1 older', 'Linux, Windows', 'MIT', 'Free', 'Non-free', 'Needs administrator', 'Short')))
     check('titles and descriptions from a signed catalog are text', '<script>alert' not in page and '&lt;script&gt;alert' in page and '<img src=x' not in page)
     cases = [('cat=system', ['PassMark PerformanceTest']), ('os=linux&cat=system', []), ('admin=only', ['PassMark PerformanceTest']), ('len=short', ['Zstd Compression']),
              ('catalog=private', ['PassMark PerformanceTest']), ('q=zstd+compression', ['Zstd Compression'])]
