@@ -747,13 +747,19 @@ class phoromatic_systems implements pts_webui_interface
 		}
 
 		$group_refused = array();
+		$group_comma = false;
 		if($main == null)
 		{
 			if(!PHOROMATIC_USER_IS_VIEWER && isset($_POST['new_group']) && !empty($_POST['new_group']) && verify_submission_token())
 			{
 				$group = trim($_POST['new_group']);
 
-				if($group)
+				// A schedule keeps its target groups as a comma-separated list, so a group named "a,b" would be read back as groups a and b
+				if(strpos($group, ',') !== false)
+				{
+					$group_comma = true;
+				}
+				else if($group)
 				{
 					phoromatic_quit_if_invalid_input_found(array('new_group'));
 					$group = pts_strings::simple($group);
@@ -863,6 +869,10 @@ class phoromatic_systems implements pts_webui_interface
 			}
 
 			$main = '';
+			if($group_comma)
+			{
+				$main .= phoromatic_ui::message('error', 'A group name cannot contain a comma; no group was added.');
+			}
 			if(!empty($group_refused))
 			{
 				$main .= phoromatic_ui::message('warn', self::h(phoromatic_native_admin::NEEDS_ADMIN) . ' These systems were not added to a group that an administrator schedule runs on: ' . self::h(implode(', ', $group_refused)) . '.');
