@@ -58,6 +58,15 @@
         "version": {"$ref": "#/$defs/nstring"}
       }
     },
+    "suite_ref": {
+      "type": "object",
+      "required": ["ref", "version"],
+      "description": "A suite: repo/name and its version, or native:<id> and its revision for a suite built on the server (engine 0.17.0; run it as native:<id>@<revision>).",
+      "properties": {
+        "ref": {"type": "string", "pattern": "^([A-Za-z0-9_.-]+/[^/@\\s]+|native:[0-9]{1,9})$"},
+        "version": {"$ref": "#/$defs/nstring"}
+      }
+    },
     "options": {
       "type": "object",
       "description": "Option key => choice key (or the value typed for a free option)",
@@ -201,11 +210,22 @@
       "type": "object",
       "required": ["suite", "repo", "title", "description", "tests"],
       "properties": {
-        "suite": {"$ref": "#/$defs/test_ref"},
+        "suite": {"$ref": "#/$defs/suite_ref"},
         "repo": {"type": "string"},
         "title": {"type": "string"},
         "description": {"$ref": "#/$defs/nstring"},
-        "tests": {"type": "array", "items": {"$ref": "#/$defs/test_ref"}}
+        "tests": {"type": "array", "items": {"$ref": "#/$defs/test_ref"}},
+        "account_suite": {"$ref": "#/$defs/account_suite", "description": "Engine 0.17.0 and later. Present only on a suite built on the server (list-available-suites --account-suites, info native:<id>@<revision>), whose suite.ref is native:<id> and suite.version is its revision; absent on every other suite."}
+      }
+    },
+    "account_suite": {
+      "type": "object",
+      "required": ["needs_admin", "elevated_run", "blocked"],
+      "properties": {
+        "needs_admin": {"type": "boolean", "description": "Some test in the suite declares [machine_install] or [elevated_run] in this computer's own catalog"},
+        "elevated_run": {"type": "boolean", "description": "Some test in the suite declares [elevated_run] in this computer's own catalog"},
+        "blocked": {"type": ["string", "null"], "description": "Why the suite can't run on this computer, in words for a person; null when it can. A blocked suite is still listed; its tests are the refs as the server gave them"},
+        "loop": {"type": "object", "required": ["v", "iterations", "restart", "settle_min", "cooldown_min"], "description": "Baseline mode settings, validated and normalized by the engine (defaults filled in; restart is true only for a JSON true). Absent when the suite has no Baseline mode or its settings are out of range (a run is then refused with usage, reason loop_settings_invalid).", "properties": {"v": {"const": 1}, "iterations": {"type": "integer", "minimum": 1, "maximum": 20}, "restart": {"type": "boolean"}, "settle_min": {"type": "integer", "minimum": 5, "maximum": 30}, "cooldown_min": {"type": "integer", "minimum": 0, "maximum": 10}}}
       }
     },
     "suite": {"$ref": "#/$defs/suite_fields"},
