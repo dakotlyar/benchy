@@ -41,7 +41,7 @@ This guide links to the reference pages in this folder rather than repeating the
 
 | Page | What it is for |
 |---|---|
-| [`benchy.md`](../benchy.md) | The full command and setting reference, inherited from the Phoronix Test Suite. It predates Benchy and is out of date in places (for example, the settings file and data paths when running as root); where it disagrees with this guide, this guide describes 0.23.0. |
+| [`benchy.md`](../benchy.md) | The older reference: the full command and setting list, inherited from the Phoronix Test Suite. It isn't kept up to date; where it disagrees with this guide, go by this guide. |
 | [`https.md`](../https.md) | How the server's HTTPS works. The "Clients" section is the part that matters to you. |
 | [`json-events.md`](../json-events.md) | The machine-readable output mode that the desktop client and scripts use. |
 | [`test-profile-creation.md`](../test-profile-creation.md) | Writing your own tests. |

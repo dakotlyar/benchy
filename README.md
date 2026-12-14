@@ -24,7 +24,7 @@ test installation to execution and reporting. All tests are meant to be
 easily reproducible, easy-to-use, and support fully automated execution.
 Benchy, like upstream, is open-source under the GNU GPLv3 license.
 
-[Benchy command reference](documentation/benchy.md) (also available as
+[Benchy command reference, an older reference](documentation/benchy.md) (also available as
 [HTML](documentation/benchy.html) and [PDF](documentation/benchy.pdf); see the
 [upstream Phoronix Test Suite documentation](https://github.com/phoronix-test-suite/phoronix-test-suite/blob/master/documentation/phoronix-test-suite.md)
 for the original).
@@ -60,9 +60,9 @@ for the easy management of multiple networked systems running Phoronix Test
 Suite clients via a single web-based interface.
 
 The command reference is the included HTML/PDF documentation within the benchy
-package and the [documentation directory](documentation/). It is the upstream
-text and is out of date in places. Three guides there are written for people
-rather than as a reference: the
+package and the [documentation directory](documentation/). It is an older
+reference, taken from upstream, and it isn't kept up to date. Use the three
+guides there instead: the
 [user guide](documentation/user-guide/index.md) for someone who runs Benchy on
 their own machines, the
 [administrator's guide](documentation/admin-guide/index.md) for the person who
@@ -96,7 +96,7 @@ matter of running `benchy install <test or suite name>` and to run it's
 `benchy run <test or suite name>`. There's also a batch mode for
 non-interactive benchmarking by first running `benchy batch-setup` and then
 using the `batch-run` sub-command rather than `run`. For more guidance see
-the [documentation](documentation/benchy.md).
+the [older reference](documentation/benchy.md).
 
 Viewing installed system hardware and software is available via
 `benchy system-info`.

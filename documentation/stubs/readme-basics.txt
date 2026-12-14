@@ -1,5 +1,5 @@
 
-[Benchy Documentation](documentation/benchy.md) (also available as
+[Benchy Documentation, an older reference](documentation/benchy.md) (also available as
 [HTML](documentation/benchy.html) and [PDF](documentation/benchy.pdf); see the
 [upstream Phoronix Test Suite documentation](https://github.com/phoronix-test-suite/phoronix-test-suite/blob/master/documentation/phoronix-test-suite.md)
 for the original).

@@ -128,7 +128,7 @@ For example, to add a quick extra run to an existing result:
 
 Passing a saved result's name (`kitchen-laptop`) instead of a test name re-runs that result's tests with the same options, and adds the new run to it. That is the simplest way to measure "before" and "after", and it is how [comparison](results.md#compare-two-runs) is done. Using the same result name with a new run label also works. Each run in a result needs its own label, so if you reuse one Benchy asks you for another (and if the hardware or software has changed since the earlier run with that label, it says so).
 
-`benchy variables` prints every supported environment variable with its current value, and [`benchy.md`](../benchy.md) describes each in its "Environment Variables" section.
+`benchy variables` prints every supported environment variable with its current value, and the [older reference](../benchy.md) describes many of them in its "Environment Variables" section.
 
 ### Batch mode
 

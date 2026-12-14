@@ -1,3 +1,4 @@
+> **This page is historical.** It's the original reference, written before Benchy had its native engine, its desktop client or Baseline mode, and it isn't kept up to date. Use the [user guide](user-guide/index.md), the [administrator's guide](admin-guide/index.md) and the [application test guide](app-test-guide/index.md) instead.
 
 # Getting Started
 
