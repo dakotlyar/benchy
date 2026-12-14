@@ -55,6 +55,9 @@ class Base(WebBase):
         self.assertEqual(status, 200, body)
         return token, reply['system']['id']
 
+    def end_job(self, token, job_id, run):
+        return call('/api/v2/jobs/%d/end' % job_id, {'status': 'ok', 'reason': None, 'run': run}, token=token)[0]
+
     def create(self, browser=None, **fields):
         browser = browser or self.admin
         title = 'qc ticket ' + uuid.uuid4().hex[:8]
@@ -101,8 +104,10 @@ class TestTickets(Base):
         self.assertEqual(rows('phoromatic_v2_jobs', 'JobID=%d' % job['id'])[0]['TicketID'], ticket['TicketID'])
         page = self.admin.get('/?benchmark/%d' % ticket['TicketID'])[2]
         self.assertIn('Issued', page)
-        status, body, _ = upload_result(token, job['id'], fixture_result('stream-ok', new_run_id()))
+        run = new_run_id()
+        status, body, _ = upload_result(token, job['id'], fixture_result('stream-ok', run))
         self.assertEqual(status, 200, body)
+        self.assertEqual(self.end_job(token, job['id'], run), 200)
         results = rows('phoromatic_results', 'BenchmarkTicketID=%d' % ticket['TicketID'])
         self.assertEqual(len(results), 1)
         page = self.admin.get('/?benchmark/%d' % ticket['TicketID'])[2]
@@ -114,7 +119,9 @@ class TestTickets(Base):
         again, _ = get_job(token)
         self.assertIsNotNone(again, 'Repeat issues it to a system that already ran it')
         self.assertNotEqual(again['id'], job['id'])
-        upload_result(token, again['id'], fixture_result('stream-ok', new_run_id()))
+        run = new_run_id()
+        upload_result(token, again['id'], fixture_result('stream-ok', run))
+        self.end_job(token, again['id'], run)
 
         self.action(ticket, 'repeat')
         self.action(ticket, 'disable')
