@@ -257,6 +257,8 @@ class TestTickets(Base):
         self.assertIn('will run again', act(self.admin, path, 'ticket_rerun', ticket_id=str(ticket['TicketID'])))
         self.assertEqual([t['SubTarget'] for t in triggers()], [member])
         self.assertEqual(audits(), n + 1)
+        detail = json.loads(sql("SELECT Detail FROM phoromatic_admin_audit WHERE AccountID='%s' AND Action='admin_schedule_changed' ORDER BY AuditID DESC LIMIT 1" % AID)[0]['Detail'])
+        self.assertEqual(triggers()[0]['Trigger'], '%s - %s' % (detail['to'], member))
         self.assertEqual(rows('phoromatic_bench_ticket_reruns', 'TicketID=%d' % ticket['TicketID']), [])
         self.assertIn('already requested', act(self.admin, path, 'ticket_rerun', ticket_id=str(ticket['TicketID'])))
         self.assertIn('rerun requested', self.admin.get(path)[2])

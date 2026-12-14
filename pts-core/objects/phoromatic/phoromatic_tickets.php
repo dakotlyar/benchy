@@ -216,7 +216,7 @@ class phoromatic_tickets
 		if($ok)
 		{
 			// a schedule that runs an administrator test (or restarts the PC) is an account administrator's to run, and audited
-			$gate = phoromatic_catalog_sched::trigger_gate($account_id, $schedule_id, $user);
+			$gate = phoromatic_catalog_sched::gate($account_id, $schedule_id);
 			if(!$gate['allowed'])
 			{
 				self::end_tx(false);
@@ -264,7 +264,7 @@ class phoromatic_tickets
 			return 'Ticket not found.';
 		}
 		$trigger = self::trigger_name('Benchmark ticket');
-		$gate = phoromatic_catalog_sched::trigger_gate($account_id, $t['ScheduleID'], $_SESSION['UserName']);
+		$gate = phoromatic_catalog_sched::gate($account_id, $t['ScheduleID']);
 		if(!$gate['allowed'])
 		{
 			self::end_tx(false);
@@ -336,20 +336,22 @@ class phoromatic_tickets
 	// it). Inside the caller's transaction. null, or why not.
 	public static function bench_rerun($account_id, $ticket, $session_id, $system_ids)
 	{
-		// as the schedule page's Run Now does (gate(), the session's level), not the trigger URL's gate
+		// as the schedule page's Run Now does (gate(), the session's level)
 		$gate = phoromatic_catalog_sched::gate($account_id, $ticket['ScheduleID']);
 		if(!$gate['allowed'])
 		{
 			return phoromatic_native_admin::NEEDS_ADMIN . ' Nothing was changed.';
 		}
 		$what = 'Bench rerun S' . (int)$session_id;
-		if(!empty($gate['tests']) && !phoromatic_native_admin::admin_change_audit($account_id, $ticket['ScheduleID'], 'run_now', null, self::trigger_name($what), $gate['tests']))
+		// one name for the whole request: the audit records it, and each member's trigger is it plus " - <SystemID>"
+		$name = self::trigger_name($what);
+		if(!empty($gate['tests']) && !phoromatic_native_admin::admin_change_audit($account_id, $ticket['ScheduleID'], 'run_now', null, $name, $gate['tests']))
 		{
 			return 'Nothing was changed: the audit record could not be written.';
 		}
 		foreach($system_ids as $system_id)
 		{
-			if(!self::insert_trigger($account_id, $ticket['ScheduleID'], self::trigger_name($what) . ' - ' . $system_id, $system_id))
+			if(!self::insert_trigger($account_id, $ticket['ScheduleID'], $name . ' - ' . $system_id, $system_id))
 			{
 				return 'Nothing was changed: the database did not take the request.';
 			}
