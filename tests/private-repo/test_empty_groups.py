@@ -82,6 +82,18 @@ class TestEmptyTargetGroups(WebBase):
             self.assertEqual(got[name], (True, True, True, True), name)
         self.assertEqual(got['none'], (False, False, False, False))
 
+    def test_a_new_group_name_cannot_hold_a_comma(self):
+        msi, sid = new_system()
+        name = 'qc%sa' % uuid.uuid4().hex[:5]
+        made = lambda n: sql("SELECT COUNT(*) AS n FROM phoromatic_groups WHERE AccountID='%s' AND GroupName='%s'" % (AID, n))[0]['n']
+        groups = lambda: sql("SELECT Groups FROM phoromatic_systems WHERE SystemID='%s'" % sid)[0]['Groups']
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_groups WHERE AccountID='%s' AND GroupName LIKE '%s%%'" % (AID, name))
+        post = lambda n: self.admin.post('/?systems', {'new_group': n, 'token_submit': self.admin.token('/?systems'), 'systems_for_group[]': sid})[2]
+        self.assertIn('cannot contain a comma', post(name + ',other'))
+        self.assertEqual((made(name + ',other'), made(name + 'other'), groups() or ''), (0, 0, ''), 'nothing made, nothing renamed, the system not moved')
+        post(name)
+        self.assertEqual((made(name), groups()), (1, '#%s#' % name))
+
     def test_a_real_check_in_and_a_native_poll(self):
         fleet = self.fleet()
         sched = schedule(fleet['named'][1])
