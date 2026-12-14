@@ -18,6 +18,7 @@
 #   tests/private-repo/run.sh catalog    only the signed-catalog verifier checks in tests/catalog/ (E4.4 C1: the PHP verifier against the engine's committed fixtures and the catalog spec 13 rules; C2: the server's import through its command line, in a copy of the tree whose key table holds throw-away keys; C3: serving, hello and poll, the auth matrix, and an end to end with a real catalogtest engine built from QC_ENGINE_SRC (default ~/src/benchy-engine-ce; skipped, said so, when absent) against a scratch server of its own; no real key; also part of all)
 #   tests/private-repo/run.sh catalog-sched only the E4.4 C4 schedule tests of tests/catalog/: version pins and the picker, the issue rules, tests that need administrator rights (rules 0, A to D, deferred_kind), and the level-1 rules (S3), against a scratch server of its own with throw-away keys (also part of catalog)
 #   tests/private-repo/run.sh catsuites  only the catalog suites tests (0.10.0, CS0-CS4) of tests/catalog/catsuites.py: schema 65 and its tables, the Build Suite page's offer and the native save with its checks (forged mixed-engine, administrator and cross-account saves), a suite held by a schedule and expanded at issue, rules 2b and 5 beside the old ones, Update and Update all, the schedule box offering the catalog before any agent has reported, against a scratch server of its own with throw-away keys (also part of all)
+#   tests/private-repo/run.sh testspage  only the Tests page tests (tests/catalog/testspage.py: the native list and test pages, the catalog grant, escaping, the Classic page) against a scratch server of its own with throw-away keys (also part of all)
 #   tests/private-repo/run.sh sso        the SSO web login tests (B6, tests/sso/): the unit part, phoromatic_oidc against fake providers made fresh with throw-away keys and certificates (ID token and signing key checks, key rotation, discovery and its cache, the two provider slots, slow and broken providers, the pasted CA and what it is trusted for, no secret in a message or log), on the QC image and on Ubuntu 24.04 and 26.04 with the packages' dependencies only; and the web part (S2b): sso.php against a fake provider and a Benchy server in one container (state, the email rule and M3, sessions and the 12-hour end, the Host header, the fixed messages, root and passwords with a broken provider or SSO class, a hanging provider, the limit on failures, no secret in a file); no real provider, no network but loopback; SSO_PART=unit or web runs one part (also part of all)
 #   tests/private-repo/run.sh rollback-sso only the single sign-on schema check of the tenancy set (B6, schema 69: the release before it (OLD=<ref>, default v0.20.0) makes accounts and users, this checkout migrates to 69 and keeps every table, an SSO link and the sso setting are written, the old release opens the schema 69 database and signs people in with passwords, this checkout again still has the link; also part of tenancy)
 #   tests/private-repo/run.sh rollback-loops only the Baseline mode schema check of the tenancy set (B10, schema 70: the release before it (OLD=<ref>, default v0.22.0) makes accounts, users and a suite each, this checkout migrates to 70 and keeps every table, files a loop result twice as one iteration, the old release opens the schema 70 database and signs people in, this checkout again still has the loop; also part of tenancy)
@@ -95,6 +96,10 @@ fi
 if [ "$WHICH" = catsuites ]; then
 	# The catalog suites tests (CS0-CS4): a scratch server of its own with throw-away keys
 	bash "$HERE/../catalog/catsuites.sh"; exit $?
+fi
+if [ "$WHICH" = testspage ]; then
+	# The Tests page (R1b part 1): a scratch server of its own with throw-away keys
+	bash "$HERE/../catalog/testspage.sh"; exit $?
 fi
 if [ "$WHICH" = sso ]; then
 	# The SSO tests (B6): throw-away containers of their own, fake providers inside them, no shared server
@@ -246,6 +251,7 @@ fi
 { [ "$WHICH" = all ] || want catalog; } && { bash "$HERE/../catalog/catalog.sh" || rc=1; }
 { [ "$WHICH" = all ] || want catalog-release; } && { bash "$HERE/../catalog/first_release.sh" || rc=1; }
 { [ "$WHICH" = all ] || want catsuites; } && { bash "$HERE/../catalog/catsuites.sh" || rc=1; }
+{ [ "$WHICH" = all ] || want testspage; } && { bash "$HERE/../catalog/testspage.sh" || rc=1; }
 { [ "$WHICH" = all ] || want sso; } && { bash "$HERE/../sso/sso.sh" || rc=1; }
 # After the shared-server phases: it starts server containers of its own
 { [ "$WHICH" = all ] || want https; } && { bash "$HERE/https.sh" || rc=1; }

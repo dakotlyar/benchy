@@ -43,6 +43,12 @@ if(strpos($_SERVER['REQUEST_URI'], '?') === false && isset($_SERVER['QUERY_STRIN
 $URI = substr($_SERVER['REQUEST_URI'], strpos($_SERVER['REQUEST_URI'], '?') + 1);
 $PATH = explode('/', $URI);
 $PAGE_REQUEST = str_replace('.', '', array_shift($PATH));
+// ?tests takes its filters as query parameters ("?tests&cat=cpu"; "?tests=&q=x" from its search form)
+if(preg_match('/^tests[&=]/', $PAGE_REQUEST))
+{
+	$PAGE_REQUEST = 'tests';
+	$PATH = array();
+}
 if($PAGE_REQUEST == 'server_audit')
 {
 	// (the page class phoromatic_server_audit would be the audit table's own class)

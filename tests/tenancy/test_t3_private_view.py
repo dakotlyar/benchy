@@ -306,7 +306,7 @@ class WebPages(Base):
         cls.a1 = tn.logins('T1')
         cls.a2 = tn.Browser().login('tn2admin')
 
-    PAGES = ('/?tests', '/?tests/private/canary-1.0.0', '/?tests/private/shared-1.0.0', '/?r_add_test_details/&tp=private/canary-1.0.0', '/?r_add_test_details/&tp=private/shared-1.0.0',
+    PAGES = ('/?tests', '/?tests_classic', '/?tests/private/canary-1.0.0', '/?tests/private/shared-1.0.0', '/?r_add_test_details/&tp=private/canary-1.0.0', '/?r_add_test_details/&tp=private/shared-1.0.0',
              '/?r_add_test_build_suite_details/&tp=private/canary-1.0.0', '/?r_add_test_build_suite_details/&tp=private/shared-1.0.0', '/?build_suite', '/?build_suite/private/canarypsuite-1.0.0',
              '/?r_basic_suite_details/&ts=private/canarypsuite-1.0.0', '/?search&search=canary', '/?search&search=shared', '/?schedules', '/?schedules/%d' % tn.SHARED_SCHEDULE,
              '/?benchmark', '/?sched', '/?private_repository')
@@ -320,7 +320,7 @@ class WebPages(Base):
         self.assertIn(CANARY + '_shared_title', self.a2.get('/?r_add_test_details/&tp=private/shared-1.0.0')[2])
         self.assertIn(CANARY + '_repo_test_title', self.a2.get('/?tests/private/canary-1.0.0')[2])
         self.assertIn(CANARY + '_repo_suite_title', self.a2.get('/?r_basic_suite_details/&ts=private/canarypsuite-1.0.0')[2])
-        listing = self.a1[1].get('/?tests')[2] + self.a1[1].get('/?build_suite')[2]
+        listing = self.a1[1].get('/?tests_classic')[2] + self.a1[1].get('/?build_suite')[2]
         self.assertIn('private/tn1item', listing)
 
     def test_no_page_of_one_account_shows_the_other_s_private_tests_at_any_level(self):

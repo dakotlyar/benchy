@@ -310,6 +310,13 @@
    "note": "Testing overview",
    "who": "tenant"
   },
+  "tests_classic": {
+   "crawl": [
+    "/?tests_classic"
+   ],
+   "note": "The PHP engine's test profiles",
+   "who": "tenant"
+  },
   "tests": {
    "crawl": [
     "/?tests",
