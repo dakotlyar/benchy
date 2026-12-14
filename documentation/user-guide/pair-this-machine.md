@@ -1,6 +1,6 @@
 # Pair this machine and let it take scheduled work
 
-Until now this guide has had you run Benchy by hand. This page is about the other way a machine can be used: you pair it with your Phoromatic server once, and from then on a small background program, the server agent, asks the server every minute or so whether there is a benchmark for this machine, runs it, and sends the result back. You do not need a terminal for any of it on Windows. It is written for someone at a desk with a Windows machine (the usual case) or a Linux one, and it covers pairing, what the tray icon tells you, starting at login, quitting, and what to do before you retire a machine. It covers Benchy 0.25.0 (desktop client 0.22.0, engine 0.21.0).
+Until now this guide has had you run Benchy by hand. This page is about the other way a machine can be used: you pair it with your Phoromatic server once, and from then on a small background program, the server agent, asks the server every minute or so whether there is a benchmark for this machine, runs it, and sends the result back. You do not need a terminal for any of it on Windows. It is written for someone at a desk with a Windows machine (the usual case) or a Linux one, and it covers pairing, what the tray icon tells you, starting at login, quitting, and what to do before you retire a machine. It covers Benchy 0.25.0 (desktop client 0.22.0, engine 0.21.1). The 0.25.0 installer puts engine 0.21.0 on a PC; 0.21.1 arrives through the server's engine update (Settings, Updates, **Update all**).
 
 Pairing is optional. A machine that is never paired works exactly as before, and the older route in [Sending results to your Phoromatic server](phoromatic-server.md) is still there for uploading your own results.
 
@@ -34,7 +34,7 @@ With a pairing string the server's **CA fingerprint** is normally part of it. Th
 
    ![The Server agent page of a computer that is not paired, with the pairing form](images/client/pairing-form.png)
 
-   Give Benchy a few seconds after it starts before you use the form. At first the form shows only the box, with the hint `benchy-enroll:https://…`, and that box accepts only a pairing string. Once the engine has finished its start-up check (3 to 10 seconds on Windows), the **Servers on your network** section appears and the hint changes to "Join code or pairing string". If you do not see **Find servers** yet, wait a moment, or paste the pairing string, which works either way. If the old PHP Benchy is installed too and Settings, Engines shows it as the active engine, that does not matter: pairing always uses the native engine.
+   Give Benchy a few seconds after it starts before you use the form. At first the form shows only the box, with the hint `benchy-enroll:https://…`, and that box accepts only a pairing string. Once the engine has finished its start-up check (3 to 10 seconds on Windows), the **Servers on your network** section appears and the hint changes to "Join code or pairing string". If you do not see **Find servers** yet, wait a moment, or paste the pairing string, which works either way. If the old PHP Benchy is installed too and Settings, Updates shows it as the active engine, that does not matter: pairing always uses the native engine.
 
 3. Once **Servers on your network** is there, press **Find servers** (it becomes **Search again** afterwards) and Benchy looks for a few seconds. Each server it finds is listed with its name and address, and a line saying how it was found. If your administrator has named a server for every machine, or the installer left a suggestion, that one is listed first. A server on another part of your network (another VLAN) is found only if your administrator added a DNS record for it; if the list stays empty the page says so, and you can press **Type an address instead**, type `host` or `https://host:port`, and press **Check**. Everything in the list is only a suggestion that anyone on the network could have made up. Picking a server trusts nothing until you pair.
 4. Type the join code into the box (once the hint says "Join code or pairing string"), or paste the pairing string at any time. Under the box Benchy tells you what it understood.
@@ -71,7 +71,7 @@ The same state is written out in words in Settings, on the Server agent page, un
 
 Click the icon to open the Benchy window. Right-click it for the menu:
 
-On a paired machine the first line reads "Server agent: idle · `<server>`" and the second says "Stop server agent"; here, before pairing, it says "Not paired" and "Start server agent" is greyed out.
+On a paired machine the first line reads "Server agent: idle · `<server>`" and the second says "Stop server agent". Before pairing, the first line says "Not paired" and "Start server agent" is greyed out.
 
 | Menu item | What it does |
 |---|---|
@@ -86,23 +86,21 @@ On a paired machine the first line reads "Server agent: idle · `<server>`" and 
 
 Closing the Benchy window does not quit it. The window just goes away and Benchy stays in the tray. The first time, a notice tells you "Benchy is still running in the tray. Quit it from the tray icon."
 
-The Server agent page in Settings does the same things with buttons once a machine is paired:
-
-Its buttons are **Start server agent** or **Stop server agent**, **Cancel server job**, **Pair with a different server…**, **Forget this server…** and **Copy details** (which puts the technical state on the clipboard, handy when you report a problem).
+The Server agent page in Settings does the same things with buttons once a machine is paired. Its buttons are **Start server agent** or **Stop server agent**, **Cancel server job**, **Pair with a different server…**, **Forget this server…** and **Copy details** (which puts the technical state on the clipboard, handy when you report a problem).
 
 ## What you will see on the server
 
 You do not need the server's web pages to use a paired machine, but they are where its work comes from, so it helps to know what is there. Look at the server in a browser as described in [Sending results to your Phoromatic server](phoromatic-server.md#looking-at-your-results-on-the-server).
 
 - The **Systems** page lists the machine under the name it was paired with, marked "Idle (native agent)" while the agent is waiting for work. This is also where an administrator makes the pairing string, and the page has a **Native Engine** section for each system, with its engine setting and a **Revoke** button that takes the machine's pairing away.
-- A schedule (open **Testing**, then **Schedules**, and pick one) has a **Native Tests** box for the tests the paired machines run, such as `benchy/stream`, with their options. The box offers only tests that the schedule's own systems told the server they can run, and when a schedule has several systems it says which of them can run each test. A test your machine does not have, or that was added since the agent last said hello, may not be listed until the agent restarts or six hours pass.
+- A schedule (open **Testing**, then **Schedules**, and pick one) has a **Native Tests** box for the tests the paired machines run, such as `benchy/stream`, with their options. A job from a schedule, and the result it sends back, is named after the schedule's title, followed by when and how it was triggered. That name can be at most 126 characters, so a long schedule title is shortened in it; the trigger at the end is kept, and the schedule itself keeps its full title. The box offers only tests that the schedule's own systems told the server they can run, and when a schedule has several systems it says which of them can run each test. A test your machine does not have, or that was added since the agent last said hello, may not be listed until the agent restarts or six hours pass.
 - A native result is stored and shown like any other, on the **Results** page and in compare.
 
 If the administrator's pairing string was made while browsing the server by an address its certificate does not cover, the server shows a red warning on the code box, and the machine will refuse the connection. That is why the string has to be made from the right address; see the messages in [When something goes wrong](troubleshooting.md#pairing-and-the-tray).
 
 ## Scheduled tests that need administrator rights
 
-A few tests in the signed catalog install a product for every user of the computer, or run as administrator (the server's schedule page and the catalog list in Benchy mark them "Installs ... for all users" and "Runs as administrator"). Windows only lets a program do that with administrator approval, so Benchy never does it quietly. A paired Windows machine can run them in one of two ways, and which one applies is shown in the **Server** dialog next to **Administrator tests**, and in Settings, Server agent, under **How it runs**.
+A few tests in the signed catalog install a product for every user of the computer, or run as administrator (the server's schedule page and the catalog list in Benchy mark them "Installs ... for all users" and "Runs as administrator"). Windows only lets a program do that with administrator approval, so Benchy never does it quietly. A paired Windows machine can run them in one of two ways, and which one applies is shown in Settings, Server agent, under **How it runs**.
 
 ### Asking you at the desk
 
@@ -200,7 +198,9 @@ If you want everything gone, untick **Keep my results and settings** in the unin
 
 ## Linux: the terminal route, and keeping the agent running
 
-On Linux the client is an AppImage (see [Installing Benchy](install.md#the-linux-desktop-client)), and the pairing steps above are the same. Linux has no installer, so the client has to find the native engine: it looks for `benchy-engine` on your `PATH`, then `/usr/lib/benchy/engine/benchy-engine`. If neither is there, the **Benchy engines** dialog (click the engine name in the top bar) lets you browse for the file. Download the engine from the Benchy release that matches your version, on the [Releases page](https://github.com/dakotlyar/benchy/releases): the file that starts with `benchy-engine-` and ends in `-linux-x64.tar.gz` (or `-linux-arm64.tar.gz` on an ARM machine), along with its `.sha256` file to check it against. [Installing Benchy](install.md#the-linux-desktop-client) has the details. Unpack it with `tar xzf` and put the `benchy-engine` file in one of those two places.
+On Linux the client is an AppImage (see [Installing Benchy](install.md#the-linux-desktop-client)), and the pairing steps above are the same. The AppImage carries the native engine and copies it to `~/.local/bin/benchy-engine` the first time you run it, so there is usually nothing to install. Benchy looks for the engine there, then on your `PATH`, then at `/usr/lib/benchy/engine/benchy-engine`.
+
+For a machine without the desktop client, download the engine from the [Releases page](https://github.com/dakotlyar/benchy/releases): the file that starts with `benchy-engine-` and ends in `-linux-x64.tar.gz` (or `-linux-arm64.tar.gz` on an ARM machine), along with its `.sha256` file to check it against. Unpack it with `tar xzf` and put the `benchy-engine` file in one of those places.
 
 You can also pair without the client, from a terminal. The command needs `--json` first, and the pairing string goes in on standard input so that the code is not left in your shell history or visible to other users on the machine:
 
@@ -213,9 +213,9 @@ A join code goes the same way, either alone, when the server can be found on you
 
 A join code is not secret the way a pairing string is (it is useless to any server but the right one), but it is still a one-time key to your server's account, so the same habit applies. To see which servers your computer can find, without pairing: `benchy-engine --json discover` prints one line per server, with how it was found and whether it takes join codes. `--address HOST[:PORT]` checks one address, `--timeout 3s` changes how long it looks, and `--no-mdns` or `--no-dns` leaves a method out.
 
-The output is JSON, one event per line, ending with `"status":"ok"` when pairing worked. Run `benchy-engine --json agent status` to see the state and `benchy-engine --json agent forget` to forget the server. Without `--json`, `benchy-engine agent enroll` prints only a usage line and does nothing.
+The output is JSON, one event per line, ending with `"status":"ok"` when pairing worked. Run `benchy-engine --json agent status` to see the state and `benchy-engine --json agent forget` to forget the server. Without `--json`, `benchy-engine agent enroll` only prints the usage text and does nothing.
 
-To keep the agent running on Linux, use the systemd user unit that comes with the engine (`packaging/systemd/benchy-agent.service` in the engine's source; the comments at the top say how to install it). The client does not start or stop the agent when that unit is installed; it says "Started by systemd (benchy-agent.service, ...). Benchy doesn't start, restart or enable it." Where the desktop has no system tray, the Server dialog says so, and recommends the same unit.
+To keep the agent running on Linux, use the systemd user unit that comes with the engine (`packaging/systemd/benchy-agent.service` in the engine's source; the comments at the top say how to install it). The client does not start or stop the agent when that unit is installed; it says "Started by systemd (benchy-agent.service, ...). Benchy doesn't start, restart or enable it." Where the desktop has no system tray, the Server agent page says so, and recommends the same unit.
 
 ## What goes wrong
 

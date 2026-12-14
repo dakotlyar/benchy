@@ -2,7 +2,7 @@
 
 Say you want to know whether installing a security agent, a backup tool or a new version of some software makes a PC slower. Running a benchmark once before and once after is not enough: a PC's speed moves around by a few percent from one start-up to the next, so a single run on each side can look like a big difference when nothing changed. Baseline mode is Benchy's way around that. It runs the same set of tests again and again, restarting the PC in between, so that you end up with several numbers for the PC without the software and several with it. This page is for the person at the PC who runs those loops. By the end you will know how to start one, what the PC does while it runs, how to stop or pause it, what makes Benchy refuse to start, and where the results show up.
 
-This page covers **Benchy 0.25.0**, with **engine 0.21.0** and **desktop client 0.22.0**. The server needs the matching release too, because the server is where the suite's Baseline mode settings live and where the results are grouped. Restarting the PC automatically works on **Windows only**. If your PC has an Unattended agent, also read [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md) in the administrator's guide, because a loop that restarts the PC affects it.
+This page covers **Benchy 0.25.0**, with **engine 0.21.1** and **desktop client 0.22.0**. The 0.25.0 installer puts engine 0.21.0 on a PC; 0.21.1 arrives through the server's engine update (Settings, Updates, **Update all**). The server needs the matching release too, because the server is where the suite's Baseline mode settings live and where the results are grouped. Restarting the PC automatically works on **Windows only**. If your PC has an Unattended agent, also read [Baseline mode and Unattended PCs](../admin-guide/baseline-mode.md) in the administrator's guide, because a loop that restarts the PC affects it.
 
 ## The idea: with and without
 
@@ -24,9 +24,10 @@ There are two kinds of loop:
 |---|---|---|
 | For | Your own test PCs | Company PCs, where restarts are not yours to automate |
 | Benchy restarts the PC | Yes, before every iteration, including the practice run | No. You restart it, then start the loop |
-| Iterations | Set on the suite, 3 unless the administrator chose another number, plus the practice run, one restart before each | 3 loops per side, each after a restart you make. Each loop runs the suite 3 times |
+| Iterations | Set on the suite, 3 unless the administrator chose another number, plus the practice run, one restart before each | Set on the suite in the same way, 3 by default, with no practice run |
+| Loops | One loop per side does the job | Benchy asks for 3 loops per side, each after a restart you make |
 
-Which kind you get is decided by the suite, which an administrator builds on the server. The suite also fixes how many iterations there are, the cooldown between tests and how long to wait after a start-up. If you build suites yourself, see [Build a suite with Baseline mode](../admin-guide/baseline-mode.md#build-a-suite-with-baseline-mode).
+Which kind you get is decided by the suite, which an administrator builds on the server. The suite also fixes how many iterations there are, the cooldown between tests and, for a loop with restarts, how long to wait after a start-up. If you build suites yourself, see [Build a suite with Baseline mode](../admin-guide/baseline-mode.md#build-a-suite-with-baseline-mode).
 
 ## Start a loop
 
@@ -63,7 +64,7 @@ You can list up to 16. The list stays on this PC and is kept out of emails and e
 
 A loop without automatic restarts only means something if the PC has just been restarted, because the whole idea is that every iteration starts from a fresh start-up. So the start dialog first looks at when this PC last restarted.
 
-If the PC restarted within the last hour and nothing from Benchy has run since, the dialog says "Restarted 4 minutes ago. This loop will count." Windows is busy for a few minutes after it starts, so Benchy waits until the PC has been on for 10 minutes before the first iteration: "Testing starts in 6 min, once the PC has been on for 10." You then see "This is loop 1 of 3 without the software". Do three of these for each side, restarting each time.
+If the PC restarted within the last hour and nothing from Benchy has run since, the dialog says "Restarted 4 minutes ago. This loop will count." Windows is busy for a few minutes after it starts, so Benchy waits until the PC has been on for 10 minutes before the first iteration (by hand it is always 10 minutes, whatever the suite says): "Testing starts in 6 min, once the PC has been on for 10." You then see "This is loop 1 of 3 without the software". Do three of these for each side, restarting each time.
 
 If the PC has not been restarted lately, you get **Restart this PC first.** instead. Choose **Restart** in the Start menu. Do not choose **Shut down**: Windows often keeps part of the PC asleep across a shutdown and a power-on, and the next start-up is then not a fresh one. After you sign in, open Benchy and start again. You can also press **Start without a restart**. The loop then runs, and you see its numbers, but it does not count toward the comparison.
 
@@ -82,14 +83,14 @@ The picture shows the Loop page during the practice run. The small loop window s
 For each iteration Benchy goes through the same steps:
 
 1. **Countdown and restart** (loops with automatic restarts). The PC restarts, as described in the next section.
-2. **Settling.** Windows does a lot of housekeeping just after it starts, and that would colour the numbers. So Benchy waits, "Waiting for Windows to settle. Iteration 3 starts in 8:41." The wait is the suite's setting, 10 minutes unless the administrator changed it. After an automatic restart it counts from when Benchy carries on after you sign in (normally right away; later if you open Benchy by hand), however long the PC sat at the sign-in screen ("You just signed in. Waiting for Windows to settle."). It starts over after a wake from sleep ("This PC woke up. Waiting for it to settle.") and after Benchy itself was updated ("Benchy was just updated. Waiting for it to settle.").
+2. **Settling.** Windows does a lot of housekeeping just after it starts, and that would colour the numbers. So Benchy waits, "Waiting for Windows to settle. Iteration 3 starts in 8:41." With automatic restarts the wait is the suite's setting, 10 minutes unless the administrator changed it; a loop you restart by hand always uses 10. After an automatic restart it counts from when Benchy carries on after you sign in (normally right away; later if you open Benchy by hand), however long the PC sat at the sign-in screen ("You just signed in. Waiting for Windows to settle."). It starts over after a wake from sleep ("This PC woke up. Waiting for it to settle.") and after Benchy itself was updated ("Benchy was just updated. Waiting for it to settle.").
 3. **Running.** Each test in the suite runs, and the panel shows the test and its trial, for example "7-Zip Compression · trial 3 of 3".
-4. **Cooling down.** A pause between tests, one minute unless the suite says otherwise: "7-Zip Compression starts in 11:59. Please leave the PC alone."
+4. **Cooling down.** A pause between tests, one minute unless the suite says otherwise (10 minutes at most): "7-Zip Compression starts in 0:45. Please leave the PC alone."
 5. **Sending results.** The iteration's results go to the server. If the server cannot be reached, they are kept on the PC and sent when it can.
 
 ![The loop panel while it cools down between two tests](images/baseline/panel-cooling-down.png)
 
-Leave the PC alone from the moment you press Start until the loop ends. Anything you do on it changes the numbers. Plug a laptop in; a PC on battery will not start a loop.
+Leave the PC alone from the moment you press Start until the loop ends. Anything you do on it changes the numbers. Plug a laptop in; a PC running on its own battery will not start a loop. Only the PC's own battery counts. The battery in a wireless mouse, keyboard, headset or game controller does not, so a desktop with those starts a loop as usual. (On Linux, engine 0.21.0 and older did count them; update to 0.21.1 if a desktop is refused for that.)
 
 A test that fails does not end the loop straight away. The iteration is marked failed and the loop goes on. Two failed iterations in a row end it, and so does a failure in the practice run. A loop also ends if it would run past 24 hours.
 
@@ -195,7 +196,7 @@ Before it does anything, Benchy checks the PC. It will not start in these cases,
 
 | What you see | Why |
 |---|---|
-| This PC is on battery. Plug it in. | Power saving changes the numbers. |
+| This PC is on battery. Plug it in. | The PC is running on its own battery, and power saving changes the numbers. A wireless mouse or keyboard battery doesn't count. |
 | Windows is waiting to restart for an update. Restart it, then come back. | Windows would restart the PC in the middle of the loop. |
 | A Baseline mode loop is already open on this PC. | Only one loop runs at a time. Open it with **Open the loop**. |
 | This loop would run past 24 hours. Use fewer iterations. | The most a loop may take is 24 hours. |
@@ -211,15 +212,15 @@ Some findings do not stop you but are shown as notes under the sides: less than 
 
 ## When the loop ends
 
-A loop that finishes shows **The loop is done**, with how many iterations count, for example "8 of 8 count". If the PC was not freshly restarted when the loop started, the badge says "no verdict" instead, and the panel adds that the results are on the server but "won't count toward a verdict". The picture shows that case.
+A loop that finishes shows **The loop is done**, with how many iterations count, for example "8 of 8 count". If a by-hand loop started on a PC that was not freshly restarted, the badge says "no verdict" instead, and the panel adds that the results are on the server but "won't count toward a verdict". The picture shows that case.
 
 ![The finished loop window, for a loop that did not start from a fresh restart](images/baseline/finished.png)
 
 It also says "All results are in. Safe to install or restore." once every result has reached the server. That is your cue to install the software, or take it off again. If some are still waiting because the server could not be reached, it says so, and they are sent the next time the server answers.
 
-The panel gives one more warning. Keep this version of Benchy until both sides are done. If Benchy updates between the two sides, the loops were measured with different tools and can not be compared. The same goes for Windows updates between by-hand loops.
+Keep the same version of Benchy until both sides are done. If Benchy updates between the two sides, the loops were measured with different tools and can not be compared. The same goes for Windows updates. A loop with automatic restarts says this on the last panel, and a by-hand loop says it in the list of next steps after the last loop without the software.
 
-A loop can also end early. The message says why: "2 failures in a row", "the practice run failed in 7-Zip Compression", "it ran out of time (24 hours)", "a test couldn't be installed", "Benchy stopped unexpectedly", "Benchy was updated in the middle of the loop", "the suite changed in the middle of the loop", "it reached its limit of restarts" or "it was cancelled". In each case the iterations that finished are saved and on the server, and the PC will not restart again. Editing the suite on the server while a loop runs does not change the running loop, which keeps the copy it started with.
+A loop can also end early. The message says why: "2 failures in a row", "the practice run failed in 7-Zip Compression", "it ran out of time (24 hours)", "a test couldn't be installed", "Benchy stopped unexpectedly", "Benchy was updated in the middle of the loop", "the suite changed in the middle of the loop", "it reached its limit of restarts", "the PC stayed locked", "the server canceled it" or "it was cancelled". In each case the iterations that finished are saved and on the server, and the PC will not restart again. Editing the suite on the server while a loop runs does not change the running loop, which keeps the copy it started with.
 
 ## Reading the results on the server
 
@@ -232,6 +233,7 @@ The list shows the PC, the suite, the side and label, one square per iteration (
 | State | Meaning |
 |---|---|
 | Running | The loop is going. |
+| Waiting for sign-in | A restart loop is at the Windows sign-in screen. |
 | Paused, or Waiting for unlock | It is held, and the loop page says why. |
 | No word | The server has heard nothing from the PC for 30 minutes. The PC may be off, asleep or offline. |
 | Done | The loop ended and every result is in. |

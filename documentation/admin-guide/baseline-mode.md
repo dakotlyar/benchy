@@ -2,7 +2,7 @@
 
 Baseline mode runs a suite of tests many times on one PC, restarting the PC between runs, so that you can tell what a piece of software costs that PC. People run the loops at the PC; you, the administrator, build the suites that allow it, read the loops on the server, and look after the one thing it disturbs: a PC that also runs the Unattended agent. This page is for administrators of the Phoromatic server and of test PCs. It shows how to build a Baseline mode suite, where the loops appear, and what a loop that restarts the PC does to a PC with an Unattended agent, which you need to know before anyone starts one. If you want the person's side, hand them [Measuring what a program costs your PC: Baseline mode](../user-guide/baseline-mode.md).
 
-This page covers **Benchy 0.25.0**, with **engine 0.21.0** and **desktop client 0.22.0**, and the matching server. Loops that restart the PC work on Windows only.
+This page covers **Benchy 0.25.0**, with **engine 0.21.1** and **desktop client 0.22.0**, and the matching server. The 0.25.0 installer puts engine 0.21.0 on a PC; import the 0.21.1 engine bundle on the server and have people press **Update all** (see [Engine updates from the server](catalog.md#engine-updates-from-the-server)). Loops that restart the PC work on Windows only.
 
 ## Build a suite with Baseline mode
 
@@ -18,9 +18,9 @@ Baseline mode is a setting on a suite. A suite without it behaves exactly as bef
 | Setting | Range | Default | What it does |
 |---|---|---|---|
 | **Iterations** | 1 to 20 | 3 | How many times the suite runs and counts. With restarts, there is one more, uncounted practice run. |
-| **Cooldown between tests** | 0 to 10 minutes | 1 | The pause between tests and between iterations. |
+| **Cooldown between tests** | 0 to 10 minutes | 1 | The pause between tests, and between iterations in a loop without restarts. |
 | **Restart before each iteration** | on or off | off | Whether Benchy restarts the PC before every iteration. |
-| **Wait after a restart** | 5 to 30 minutes | 10 | How long testing waits after the latest of: start-up, an update of Benchy, a wake from sleep, or, after an automatic restart, Benchy carrying on after sign-in. Shown when restarts are on. |
+| **Wait after a restart** | 5 to 30 minutes | 10 | How long testing waits after the latest of: start-up, an update of Benchy, a wake from sleep, or, after an automatic restart, Benchy carrying on after sign-in. Shown when restarts are on. A loop restarted by hand always waits 10. |
 
 Some things worth knowing:
 
@@ -62,7 +62,7 @@ A schedule page lists each PC it could not give the start to, as "*schedule name
 | give the suite that restarts the PC a schedule of its own | Move the restart suite onto its own schedule. |
 | not on a test bench | The PC is in a bench session. Finish the session first. |
 | needs the Benchy app's agent (desktop mode) | The PC's agent runs Unattended, or the Benchy app isn't running its agent. Scheduled restart loops need a desk PC. |
-| needs a newer Benchy app and engine | Update the PC to engine 0.20.0 or newer and the client to 0.21.0 or newer. |
+| needs a newer Benchy app and engine | The minimum is engine 0.20.0 with desktop client 0.21.0. Update the PC to the current release, which is what we recommend: engine 0.21.1 and client 0.22.0. |
 | switch on 'Benchy may restart this PC' at the PC | Ask the person at the PC to switch the box on in Settings, Server agent. |
 
 ### What the schedule page tells you afterwards
@@ -91,7 +91,7 @@ The loop commands, events and report calls are in the reference: see [`json-even
 
 ## Marking a loop, and the comparison page
 
-A loop started at the PC records its side (Without or With) and its label, because the person typed them. A loop started by a schedule has neither, and it shows **Not marked**. Open the loop under **Results**, **Loops**. On a loop a schedule started, an account administrator sees a **Mark this loop** box with a **Side** (Not marked, Without the software, With the software) and a **Label** of up to 200 characters. Press **Save**. Each change is recorded in the server audit as "Loop marked Without or With". A loop that is not marked is not in the comparison unless someone picks it by hand.
+A loop started at the PC records its side (Without or With) and its label, because the person typed them. A loop started by a schedule has neither, and it shows **Not marked**. Open the loop under **Results**, **Loops**. On a loop a schedule started, an account administrator sees a **Mark this loop** box with a **Side** (Not marked, Without the software, With the software) and a **Label** of up to 200 characters. Press **Save**. Each change is recorded in the account's audit log as "Loop marked Without or With". A loop that is not marked is not in the comparison unless someone picks it by hand.
 
 A finished loop has a **Compare without and with** button that opens the comparison page. The user guide's [Compare without and with](../user-guide/baseline-mode.md#compare-without-and-with) explains the page: the percentage and its range for each test, what differs between the sides, the watched programs' own use, and the runs left out. Anyone who can see the loop can open it, and opening it changes nothing. The page uses the account's own loops only.
 
