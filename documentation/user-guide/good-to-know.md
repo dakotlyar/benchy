@@ -52,7 +52,7 @@ The `hello` line also lists the commands this copy of Benchy understands (`comma
 
 Every run starts with a `hello` line and ends with a `done` line that carries the exit code. The `capabilities` list tells a program what this Benchy can do; `run_lock` and `no_phone_home` are the two described above. In JSON mode every question that Benchy would ask is a command-line flag instead (`--name`, `--identifier`, `--defaults` and so on), and a missing answer ends the run with an error and exit code 3 rather than waiting.
 
-Only a few commands work in JSON mode: system information, listing tests and suites, `info`, `install`, `benchmark`, showing a result, cancelling a run, and uploading to Phoromatic. If you only use the terminal you can ignore all this. Programmers should read [`json-events.md`](../json-events.md), which is the full reference.
+With the native engine, everything a program needs works in JSON mode: running tests, the catalog, the server agent and Baseline loops. The classic engine supports only a few commands there: system information, listing tests and suites, `info`, `install`, `benchmark`, showing a result, cancelling a run, and uploading to Phoromatic. If you only use the terminal you can ignore all this. Programmers should read [`json-events.md`](../json-events.md), which is the full reference.
 
 ## Tests that need administrator rights
 
