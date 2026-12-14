@@ -30,6 +30,18 @@ class phoromatic_schedules implements pts_webui_interface
 	{
 		return null;
 	}
+	protected static function takes_pts_tests($account_id, $schedule_id)
+	{
+		if(phoromatic_server::pts_engine_offered())
+		{
+			return true;
+		}
+		$stmt = phoromatic_server::$db->prepare('SELECT COUNT(*) AS n FROM phoromatic_schedules_tests WHERE AccountID = :a AND ScheduleID = :s');
+		$stmt->bindValue(':a', $account_id);
+		$stmt->bindValue(':s', $schedule_id);
+		$row = $stmt->execute()->fetchArray();
+		return $row && $row['n'] > 0;
+	}
 	public static function preload($PAGE)
 	{
 		return true;
@@ -390,7 +402,8 @@ class phoromatic_schedules implements pts_webui_interface
 
 		$out .= '<section class="bx-card">' . phoromatic_native_admin::schedule_box($a, $sid, !$viewer) . '</section>';
 
-		if(!$viewer)
+		// The Phoronix engine is frozen: its tests are added only to a schedule that already holds some, unless the server offers it
+		if(!$viewer && (phoromatic_server::pts_engine_offered() || $test_count > 0))
 		{
 			$out .= '<section class="bx-card" aria-labelledby="at-h"><div class="bx-card__head"><h2 class="bx-h2" id="at-h">Add A Test</h2></div>';
 			$out .= '<form action="?schedules/' . $sid . '" name="add_test" id="add_test" method="post">';
@@ -550,7 +563,12 @@ class phoromatic_schedules implements pts_webui_interface
 
 					$notes .= phoromatic_native_admin::schedule_post($_SESSION['AccountID'], (int)$PATH[0]);
 
-					if(isset($_POST['add_to_schedule_select_test']) && verify_submission_token())
+					$pts_add = isset($_POST['add_to_schedule_select_test']) || isset($_POST['suite_add']);
+					if($pts_add && !self::takes_pts_tests($_SESSION['AccountID'], (int)$PATH[0]))
+					{
+						$notes .= phoromatic_ui::message('error', 'Phoronix tests are no longer offered for a schedule that has none; nothing was added. A server administrator can change that under Server settings.', '', null, true);
+					}
+					else if(isset($_POST['add_to_schedule_select_test']) && verify_submission_token())
 					{
 						phoromatic_quit_if_invalid_input_found(array('add_to_schedule_select_test'));
 						$name = $_POST['add_to_schedule_select_test'];

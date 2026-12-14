@@ -47,6 +47,9 @@ if not m:
 sid = m.group(1)
 page = get('schedules/' + sid)
 token = re.search(r'name="token_submit" value="([^"]+)"', page).group(1)
+# A new schedule is offered no Phoronix test until a server administrator offers that engine again
+post('server_settings', {'token_submit': token, 'pts_engine': 'offered'})
+page = get('schedules/' + sid)
 if re.search(r'<option value="%s' % re.escape(test), page):
     print('OK listed')
 else:

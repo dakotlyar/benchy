@@ -96,6 +96,12 @@ def escaped_title_zip(title_escaped):
     return make_zip([('test-definition.xml', TEST_XML % {'title': title_escaped, 'version': '1.0.0'}), ('install.sh', '#!/bin/sh\necho ok\n')])
 
 
+def offer_pts(admin, value):
+    """The server setting for the Phoronix engine on new work ('hidden', the default, or 'offered'), set by a server administrator."""
+    token = re.search(r'name="token_submit" value="([0-9a-f]+)"', admin.get('/?server_settings')[2]).group(1)
+    admin.post('/?server_settings', {'pts_engine': value, 'token_submit': token})
+
+
 class WebBase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

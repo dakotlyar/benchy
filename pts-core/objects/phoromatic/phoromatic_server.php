@@ -443,6 +443,53 @@ class phoromatic_server
 		}
 		return null;
 	}
+	// The PHP (PTS) engine is frozen and hidden: the server offers its tests only where they are already in use, unless a server
+	// administrator turns the offer back on. Server-wide: 'hidden' (the default, also when unset or unrecognised) or 'offered'.
+	public static function pts_engine_policy()
+	{
+		return self::read_setting('pts_engine') === 'offered' ? 'offered' : 'hidden';
+	}
+	public static function pts_engine_offered()
+	{
+		return self::pts_engine_policy() === 'offered';
+	}
+	public static function set_pts_engine_policy($policy, $account_id, $actor_type, $actor, $actor_detail = null)
+	{
+		// as set_client_phone_home_policy(): null on success, never an unaudited change
+		if(!in_array($policy, array('hidden', 'offered'), true))
+		{
+			return 'Unknown setting; nothing was changed.';
+		}
+		$before = self::pts_engine_policy();
+		if(@self::$db->exec('BEGIN IMMEDIATE') === false)
+		{
+			return 'The database is busy; nothing was changed.';
+		}
+		if(!phoromatic_admin_audit::record($account_id, $actor_type, $actor, 'pts_engine_set', array('actor_detail' => $actor_detail,
+			'subject_type' => 'server_setting', 'subject_id' => 'pts_engine', 'subject_label' => 'Phoronix (PHP) engine for new work',
+			'detail' => array('before' => $before, 'after' => $policy))))
+		{
+			$why = phoromatic_admin_audit::last_error();
+			@self::$db->exec('ROLLBACK');
+			phoromatic_admin_audit::mirror_note('pts_engine_set rolled back, nothing changed: ' . $why);
+			return 'The change could not be recorded in the audit log (' . $why . '); nothing was changed.';
+		}
+		self::save_setting('pts_engine', $policy);
+		if(self::pts_engine_policy() !== $policy)
+		{
+			@self::$db->exec('ROLLBACK');
+			phoromatic_admin_audit::mirror_note('pts_engine_set rolled back, nothing changed: the settings file could not be written');
+			return 'The setting could not be saved (the server could not write ' . self::phoromatic_path(false) . 'phoromatic-settings.pt2so); nothing was changed.';
+		}
+		if(@self::$db->exec('COMMIT') === false)
+		{
+			self::save_setting('pts_engine', $before);
+			@self::$db->exec('ROLLBACK');
+			phoromatic_admin_audit::mirror_note('pts_engine_set rolled back, setting restored to ' . $before . ': the audit row could not be committed');
+			return 'The change could not be recorded in the audit log; the setting was left at ' . $before . '.';
+		}
+		return null;
+	}
 	public static function tenant_auto_approve_policy()
 	{
 		// Server-wide: 'forbidden' (the default, also when unset or unrecognised) or 'allowed'. While forbidden every new v1 system waits for

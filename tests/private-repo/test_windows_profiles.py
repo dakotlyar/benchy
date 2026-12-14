@@ -100,6 +100,10 @@ class WindowsProfiles(unittest.TestCase):
         self.assertIn('Windows', body)
 
     def test_build_suite_offers_windows_profiles(self):
+        # the Phoronix offer of a new suite is hidden unless a server administrator offers that engine again (R1)
+        setting = lambda value: self.admin.post('/?server_settings', {'pts_engine': value, 'token_submit': re.search(r'name="token_submit" value="([0-9a-f]+)"', self.admin.get('/?server_settings')[2]).group(1)})
+        setting('offered')
+        self.addCleanup(setting, 'hidden')
         _, _, body = self.admin.get('/?build_suite')
         # the Build Suite page (catalog suites, 0.10.0) carries its Phoronix offer as JSON in a data element
         import json as _json

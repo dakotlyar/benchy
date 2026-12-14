@@ -14,7 +14,7 @@ from single_account import hide_other_accounts, restore_other_accounts
 from test_private_repo_http import AID, SRV, SUITE_XML, sql, srv_sh
 from test_private_repo_tokens import sql_exec
 from test_private_repo_upload_web import post_multipart
-from test_private_repo_web import WebBase
+from test_private_repo_web import WebBase, offer_pts
 from test_settings_csrf import restore_row, tok
 
 PAGE = '/?settings'
@@ -44,9 +44,11 @@ class TestSettingsPage(WebBase):
     def setUpClass(cls):
         hide_other_accounts()
         super().setUpClass()
+        offer_pts(cls.admin, 'offered')   # these tests read the benchmark ticket form, which is Phoronix work (R1)
 
     @classmethod
     def tearDownClass(cls):
+        offer_pts(cls.admin, 'hidden')
         benchy('phoromatic-client-phone-home', 'forbidden')
         benchy('phoromatic-tenant-auto-approve', 'forbidden')
         restore_other_accounts()

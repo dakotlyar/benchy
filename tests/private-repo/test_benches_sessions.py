@@ -56,7 +56,8 @@ class TestPromote(WebBase):
 
     def test_promote_from_pending_and_refusals(self):
         msi, sid = new_system(state=0)
-        promote(self.admin, sid)
+        # a label of its own: component labels are unique in an account, and an earlier test file leaves one named after the CPU
+        promote(self.admin, sid, label=CPU_A + ' ' + uuid.uuid4().hex[:4])
         self.assertIsNotNone(bench_of(sid), 'a pending system can be promoted')
         # already a bench
         before = sql("SELECT COUNT(*) AS n FROM phoromatic_benches")[0]['n']

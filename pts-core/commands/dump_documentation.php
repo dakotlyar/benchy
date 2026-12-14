@@ -255,6 +255,8 @@ class dump_documentation implements pts_option_interface
 			echo PHP_EOL . 'Saved To: ' . $pdf_file . PHP_EOL . PHP_EOL;
 
 			$md->Output(PTS_PATH . 'documentation/benchy.md');
+			// benchy.md is kept as the historical reference: say so at its top, as the guides' links to it do
+			file_put_contents(PTS_PATH . 'documentation/benchy.md', '> **This page is historical.** It\'s the original reference, written before Benchy had its native engine, its desktop client or Baseline mode, and it isn\'t kept up to date. Use the [user guide](user-guide/index.md), the [administrator\'s guide](admin-guide/index.md) and the [application test guide](app-test-guide/index.md) instead.' . PHP_EOL . PHP_EOL . ltrim(file_get_contents(PTS_PATH . 'documentation/benchy.md')));
 
 			// Also re-generate the man page
 			$man_page = '.TH benchy 1  "github.com/dakotlyar/benchy" "' . PTS_VERSION . '"' . PHP_EOL . '.SH NAME' . PHP_EOL;

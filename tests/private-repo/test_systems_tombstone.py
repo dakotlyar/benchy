@@ -11,7 +11,7 @@ import uuid
 
 from test_private_repo_http import AID, call, new_machine, raw_post, sql, srv_sh, FINAL_SCHEMA
 from test_private_repo_tokens import sql_exec
-from test_private_repo_web import Browser, WebBase
+from test_private_repo_web import Browser, WebBase, offer_pts
 
 COMPOSITE = """<?xml version="1.0"?>
 <PhoronixTestSuite>
@@ -64,6 +64,15 @@ class AutoApprove:
 
 
 class TestTombstone(WebBase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        offer_pts(cls.admin, 'offered')   # so the benchmark page lists the systems these tests look for in it (R1 hides the form)
+
+    @classmethod
+    def tearDownClass(cls):
+        offer_pts(cls.admin, 'hidden')
+
     def test_throwaway_client_full_lifecycle(self):
         title = 'Throwaway%s' % uuid.uuid4().hex[:6]
         msi, sid = real_system(title, state=1)

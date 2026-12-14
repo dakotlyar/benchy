@@ -34,7 +34,7 @@ class phoromatic_account_audit implements pts_webui_interface
 		// Plain-English names for the recorded actions; an action that isn't here shows as it is recorded
 		return array(
 			'system_delete' => 'System deleted', 'system_delete_cleanup_failed' => 'System deleted, cleanup incomplete', 'system_restore' => 'System restored', 'system_adopt' => 'System adopted',
-			'system_register_new' => 'System registered', 'system_adopt_refused' => 'System adoption refused', 'client_phone_home_set' => 'Phone-home policy changed (server)',
+			'system_register_new' => 'System registered', 'system_adopt_refused' => 'System adoption refused', 'client_phone_home_set' => 'Phone-home policy changed (server)', 'pts_engine_set' => 'Phoronix engine setting changed (server)',
 			'https_cert_upload' => 'HTTPS certificate uploaded (server)', 'https_mode_change' => 'HTTPS mode changed (server)', 'discovery_announce_change' => 'Discovery announcement changed (server)',
 			'bench_create' => 'Bench created', 'bench_retire' => 'Bench retired', 'bench_demote' => 'Bench demoted', 'bench_member_add' => 'System added to a bench',
 			'bench_token_create' => 'Bench token created', 'bench_token_revoke' => 'Bench token revoked', 'bench_cli_auth_failed' => 'Bench sign-in failed',

@@ -50,6 +50,20 @@ class phoromatic_server_policy
 		{
 			return phoromatic_discovery::process_post();
 		}
+		if(isset($_POST['pts_engine']))
+		{
+			if(!is_string($_POST['pts_engine']) || !phoromatic_private_repo_web::origin_ok() || !verify_submission_token())
+			{
+				return phoromatic_ui::message('warn', 'The form expired or was not submitted from this site; the Phoronix engine setting was not changed. Please try again.', 'Warning:', null, true);
+			}
+			list($actor_account, $actor_type, $actor, $actor_detail) = phoromatic_auth::audit_actor();
+			if(($error = phoromatic_server::set_pts_engine_policy($_POST['pts_engine'], $actor_account, $actor_type, $actor, $actor_detail)) !== null)
+			{
+				return phoromatic_ui::message('error', htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), 'Error:', null, true);
+			}
+			phoromatic_add_activity_stream_event('settings', null, 'modified');
+			return phoromatic_ui::message('ok', '<strong>Saved.</strong>', '', null, true);
+		}
 		if(!isset($_POST['client_phone_home']))
 		{
 			return '';
@@ -170,6 +184,9 @@ class phoromatic_server_policy
 		// The line a POST left goes under the form that was posted
 		$message_auto = isset($_POST['tenant_auto_approve']) ? $message : '';
 		$message = isset($_POST['tenant_auto_approve']) ? '' : $message;
+		$message_pts = isset($_POST['pts_engine']) ? $message : '';
+		$message = isset($_POST['pts_engine']) ? '' : $message;
+		$pts = phoromatic_server::pts_engine_offered();
 		$action = htmlspecialchars($page, ENT_QUOTES);
 		return '<form name="tenant_auto_approve_form" id="tenant_auto_approve_form" action="?' . $action . '" method="post">' . write_token_in_form() . '
 <section class="bx-card" aria-labelledby="sv-auto"><h2 id="sv-auto">New systems, all accounts</h2>' . $message_auto . '
@@ -183,6 +200,13 @@ class phoromatic_server_policy
 				<p class="bx-opt"><label class="bx-check"><input type="radio" name="client_phone_home" value="forbidden"' . ($forbidden ? ' checked="checked"' : '') . ' /> Clients never contact OpenBenchmarking.org (default)</label></p>
 				<p class="bx-opt"><label class="bx-check"><input type="radio" name="client_phone_home" value="client_choice"' . ($forbidden ? '' : ' checked="checked"') . ' /> Each client decides</label></p>
 				<p>Covers usage reports, OpenBenchmarking system IDs, automatic comparisons and automatic uploads, for local runs too. With &quot;each client decides&quot; a client follows its own NoPhoneHome setting, which is on unless set to FALSE. Clients pick up a change at their next check-in.</p>
+				<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p>
+				</form></section>
+				<section class="bx-card" aria-labelledby="sv-pts"><form name="pts_engine_form" id="pts_engine_form" action="?' . $action . '" method="post">' . write_token_in_form() . '
+<h2 id="sv-pts">Phoronix (PHP) engine</h2>' . $message_pts . '
+				<p class="bx-opt"><label class="bx-check"><input type="radio" name="pts_engine" value="hidden"' . ($pts ? '' : ' checked="checked"') . ' /> Only where it is already in use (default)</label></p>
+				<p class="bx-opt"><label class="bx-check"><input type="radio" name="pts_engine" value="offered"' . ($pts ? ' checked="checked"' : '') . ' /> Offer it for new work too</label></p>
+				<p>By default, Phoronix tests and suites are offered only for schedules and suites that already hold them, and a system can be switched back to the Phoronix engine only if the Phoronix client has run on it. Nothing that already runs is changed.</p>
 				<p><input type="submit" value="Save" class="bx-btn bx-btn--primary" /></p>
 				</form></section>';
 	}
