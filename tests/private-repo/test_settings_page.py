@@ -309,7 +309,10 @@ class TestSettingsPage(WebBase):
         p3.post('/?sched', dict(sched('3', 'b'), TEST_EXEC_PREPEND='/bin/qc-evil'))
         row = sql("SELECT EnvironmentVariables AS e FROM phoromatic_schedules WHERE AccountID='%s' AND Title='%sb'" % (AID, title))
         self.assertEqual(row[0]['e'], 'FORCE_TIMES_TO_RUN=3', 'an allowed option saves and a name that is not offered is not read')
-        # the benchmark ticket
+        # the benchmark ticket (a new one is made only while the server offers the Phoronix engine, R1)
+        setting = lambda value: self.admin.post('/?server_settings', {'pts_engine': value, 'token_submit': tok(self.admin, '/?server_settings')})
+        setting('offered')
+        self.addCleanup(setting, 'hidden')
         suite_dir = '/var/lib/benchy/phoromatic/accounts/%s/suites/qcinj%s' % (AID, self.suffix)
         srv_sh("mkdir -p %s && printf '%%s' '%s' > %s/suite-definition.xml" % (suite_dir, SUITE_XML % {'title': 'QC Suite', 'version': '1.0.0', 'tests': '<Execute><Test>pts/idle</Test></Execute>'}, suite_dir))
         self.addCleanup(srv_sh, 'rm -rf ' + suite_dir)

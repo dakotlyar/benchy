@@ -239,7 +239,9 @@ class phoromatic_benchmark implements pts_webui_interface
 		}
 		else
 		{
-			if(isset($_POST['benchmark_title']) && !empty($_POST['benchmark_title']))
+			// A ticket runs a Phoronix suite, so a new one is new work for that engine (R1): none is made while the server hides it. Old tickets are untouched.
+			$pts_offered = phoromatic_server::pts_engine_offered();
+			if($pts_offered && isset($_POST['benchmark_title']) && !empty($_POST['benchmark_title']))
 			{
 				$title = phoromatic_get_posted_var('benchmark_title');
 				$description = phoromatic_get_posted_var('benchmark_description');
@@ -345,7 +347,11 @@ class phoromatic_benchmark implements pts_webui_interface
 			}
 			$official_suites = pts_test_suites::suites_on_disk(false, true);
 
-			if(empty($local_suites))
+			if(!$pts_offered)
+			{
+				$main .= '<section class="bx-card"><p>New benchmark tickets use the PHP (Phoronix) engine, which is hidden on this server. A server administrator can turn it on under Server settings, <strong>Phoronix (PHP) engine</strong>: &ldquo;Offer it for new work too&rdquo;.</p></section>';
+			}
+			else if(empty($local_suites))
 			{
 				$main .= '<section class="bx-card"><div class="bx-empty"><p class="bx-empty__title">No suite to run yet</p><p>Before you can create a benchmark ticket you must first create a test suite with the tests you wish to run.</p><p><a class="bx-btn bx-btn--primary" href="?build_suite">Create a test suite</a></p></div></section>';
 			}

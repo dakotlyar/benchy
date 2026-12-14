@@ -61,8 +61,11 @@ class TestPtsHidden(WebBase):
     def test_the_setting_offers_it_again_is_audited_and_is_for_server_administrators(self):
         sched = self.new_schedule(False)
         path = '/?schedules/%d' % sched
-        post(self.as_user(2), SETTINGS, {'pts_engine': 'offered'}, token=None)
+        other = self.as_user(2)
+        before = len(audit('pts_engine_set', 'pts_engine'))
+        post(other, SETTINGS, {'pts_engine': 'offered'}, token=tok(other, '/?systems'))   # their own good token: only the permission refuses it
         self.assertNotIn('Add A Test', self.admin.get(path)[2], 'not a server administrator: nothing changed')
+        self.assertEqual(len(audit('pts_engine_set', 'pts_engine')), before)
         self.offer('offered')
         self.assertIn('Add A Test', self.admin.get(path)[2])
         post(self.admin, path, {'add_to_schedule_select_test': PROFILE})
@@ -85,6 +88,24 @@ class TestPtsHidden(WebBase):
         edit = '/?build_suite/%s-1.0.0' % name
         self.assertIn('"ptsOffered":true', self.admin.get(edit)[2])
         self.assertIn('Saved As %s-1.0.1' % name, post(self.admin, edit, form(name, '1.0.1')))
+
+    def test_no_new_benchmark_ticket_while_hidden_and_old_ones_stay(self):
+        title = 'r1ticket' + self.suffix
+        fields = {'benchmark_title': title, 'benchmark_description': 'r1', 'benchmark_identifier': 'r1-ident', 'suite_to_run': 'pts/cpu',
+                  'PTS_CONCURRENT_TEST_RUNS': '0', 'TOTAL_LOOP_TIME': '0'}
+        made = lambda: [r['TicketID'] for r in sql("SELECT TicketID FROM phoromatic_benchmark_tickets WHERE AccountID='%s' AND Title='%s'" % (AID, title))]
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_benchmark_tickets WHERE AccountID='%s' AND Title='%s'" % (AID, title))
+        page = self.admin.get('/?benchmark')[2]
+        self.assertIn('which is hidden on this server', page)
+        self.assertNotIn('name="run_benchmark"', page)
+        self.assertIn('which is hidden on this server', post(self.admin, '/?benchmark', fields, token=tok(self.admin, '/?systems')))
+        self.assertEqual(made(), [], 'the post is refused too')
+        self.offer('offered')
+        self.assertNotIn('which is hidden on this server', self.admin.get('/?benchmark')[2])
+        post(self.admin, '/?benchmark', fields, token=tok(self.admin, '/?systems'))
+        self.assertEqual(len(made()), 1)
+        self.offer('hidden')
+        self.assertIn(title, self.admin.get('/?benchmark/%d' % made()[0])[2], 'an existing ticket is still shown')
 
     def test_a_system_goes_back_to_phoronix_only_where_its_client_has_run(self):
         msi, sid = new_system()
