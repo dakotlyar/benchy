@@ -127,6 +127,25 @@ class TestTickets(Base):
         self.assertGreater(new['TicketID'], ticket['TicketID'])
         self.assertGreater(new['ScheduleID'], ticket['ScheduleID'])
 
+    def test_a_ticket_from_before_the_upgrade_lists_ends_repeats_and_goes(self):
+        tid = 3000000 + int(uuid.uuid4().int % 100000)
+        title = 'qc old ticket %d' % tid
+        self.made.append(tid)
+        # as the step leaves an existing row: no engine, no schedule
+        self.assertEqual(sql_exec("INSERT INTO phoromatic_benchmark_tickets (AccountID, TicketID, TicketIssueTime, Title, ResultIdentifier, SuiteToRun, Description, State, LastModifiedBy, LastModifiedOn, RunTargetGroups, RunTargetSystems) VALUES ('%s', %d, 1700000000, '%s', 'qc', 'pts/cpu', '', 1, 'qc', '2026-01-01 00:00:00', '', '')" % (AID, tid, title)), 'ok')
+        row = lambda: rows('phoromatic_benchmark_tickets', 'TicketID=%d' % tid)
+        ticket = row()[0]
+        self.assertEqual((ticket['Engine'], ticket['ScheduleID']), (None, None))
+        self.assertIn(title, self.admin.get('/?benchmark/all')[2])
+        self.assertIn('Classic (PHP)', self.admin.get('/?benchmark/%d' % tid)[2])
+        self.action(ticket, 'disable')
+        self.assertEqual(row()[0]['State'], 0)
+        self.action(ticket, 'repeat')
+        self.assertEqual(row()[0]['State'], 1)
+        self.assertGreater(row()[0]['TicketIssueTime'], 1700000000)
+        self.action(ticket, 'remove')
+        self.assertEqual(row(), [])
+
     def test_the_backing_schedule_is_in_no_list_and_no_editor_changes_it(self):
         token, sid = self.agent()
         ticket, _, title = self.create(**{'run_on_systems[]': [sid], 'native_tests[]': ['benchy/stream']})

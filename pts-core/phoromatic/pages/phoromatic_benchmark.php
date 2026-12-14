@@ -177,7 +177,7 @@ class phoromatic_benchmark implements pts_webui_interface
 			$actions = '<div class="bx-actions">' . phoromatic_post_button('/?benchmark/' . $tid, 'Repeat Ticket', array('ticket_action' => 'repeat')) . phoromatic_post_button('/?benchmark/' . $tid, 'Remove Ticket', array('ticket_action' => 'remove')) . ($row['State'] > 0 ? phoromatic_post_button('/?benchmark/' . $tid, 'End Ticket', array('ticket_action' => 'disable')) : '') . '</div>';
 		}
 		$modified = strtotime((string)$row['LastModifiedOn']);
-		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . $h($row['Title']) . ' ' . phoromatic_ui::pill($row['State'] > 0 ? 'info' : 'na', $row['State'] > 0 ? 'Active' : 'Ended') . '</h1>' . ((string)$row['Description'] !== '' ? '<p class="bx-lede">' . $h($row['Description']) . '</p>' : '') . '</div>' . $actions . '</div>' . $notes;
+		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . $h($row['Title']) . ' ' . phoromatic_ui::pill($row['State'] > 0 ? 'info' : 'na', $row['State'] > 0 ? 'Active' : 'Ended') . ' ' . phoromatic_ui::pill('neutral', 'Classic (PHP)') . '</h1>' . ((string)$row['Description'] !== '' ? '<p class="bx-lede">' . $h($row['Description']) . '</p>' : '') . '</div>' . $actions . '</div>' . $notes;
 		$out .= '<section class="bx-card" aria-labelledby="bt-h"><div class="bx-card__head"><h2 class="bx-h2" id="bt-h">Ticket</h2></div><dl class="bx-facts">' .
 			'<dt>Created</dt><dd>' . ($modified !== false && !empty($row['LastModifiedOn']) ? $h(date('j F Y \a\t H:i', $modified)) . ' by <strong>' . $h($row['LastModifiedBy']) . '</strong>' : '<span class="bx-muted">not recorded</span>') . '</dd>' .
 			'<dt>Last issued</dt><dd>' . ((int)$row['TicketIssueTime'] > 0 ? $h(date('j F Y \a\t H:i', (int)$row['TicketIssueTime'])) : '<span class="bx-muted">never</span>') . '</dd>' .
@@ -294,7 +294,7 @@ class phoromatic_benchmark implements pts_webui_interface
 
 			while($result && $row = $result->fetchArray())
 			{
-				$list .= '<li><a href="?benchmark/' . (int)$row['TicketID'] . '">' . $h($row['Title']) . '</a>' . ((int)$row['TicketIssueTime'] > 0 ? ' <span class="bx-muted">issued ' . $h(date('j M Y H:i', (int)$row['TicketIssueTime'])) . '</span>' : '') . '</li>';
+				$list .= '<li><a href="?benchmark/' . (int)$row['TicketID'] . '">' . $h($row['Title']) . '</a> ' . phoromatic_ui::pill('neutral', phoromatic_tickets::is_native($row) ? 'Native' : 'Classic (PHP)', true) . ((int)$row['TicketIssueTime'] > 0 ? ' <span class="bx-muted">issued ' . $h(date('j M Y H:i', (int)$row['TicketIssueTime'])) . '</span>' : '') . '</li>';
 			}
 			$main .= '<section class="bx-card">' . ($list === '' ? '<div class="bx-empty"><p class="bx-empty__title">No benchmark tickets yet</p><p><a class="bx-btn bx-btn--primary" href="?benchmark">Run a benchmark</a></p></div>' : '<ul class="bx-list">' . $list . '</ul>') . '</section>';
 		}

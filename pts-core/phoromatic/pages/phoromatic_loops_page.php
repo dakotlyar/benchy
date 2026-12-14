@@ -334,11 +334,11 @@ class phoromatic_loops_page implements pts_webui_interface
 		}
 		$main .= '<div class="bx-cols2"><section class="bx-card"><div class="bx-card__head"><h2 class="bx-h2">Iterations</h2><span class="bx-sub">' . ($by_hand ? 'Done by hand, one after another' : 'Each one has its own restart') . '</span></div>' .
 			'<div class="bx-table-wrap" role="region" aria-label="Iterations" tabindex="0"><table class="bx-table lp-cards"><thead><tr><th>Iteration</th><th>' . ($by_hand ? 'Started' : 'Restarted') . '</th><th>Result</th><th>Outcome</th></tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
-		$schedule = $l['ScheduleID'] === null ? null : phoromatic_native_admin::rows_of('SELECT Title FROM phoromatic_schedules WHERE AccountID = :a AND ScheduleID = :s', array(':a' => $l['AccountID'], ':s' => (int)$l['ScheduleID']));
+		$schedule = $l['ScheduleID'] === null ? null : phoromatic_native_admin::rows_of('SELECT * FROM phoromatic_schedules WHERE AccountID = :a AND ScheduleID = :s', array(':a' => $l['AccountID'], ':s' => (int)$l['ScheduleID']));
 		$by = $l['ScheduleID'] === null ? ' at the PC' : (empty($schedule) ? ' by a schedule' : '');
 		$facts = '<dt>System</dt><dd>' . self::h($l['SystemTitle']) . '</dd><dt>Suite</dt><dd>' . self::h($l['SuiteTitle']) . '</dd><dt>Software</dt><dd>' . self::software($l) . '</dd>' .
 			'<dt>Started</dt><dd>' . self::when($l['StartedOn'], $now) . $by . '</dd>' .
-			(empty($schedule) ? '' : '<dt>Schedule</dt><dd>Started from schedule <a href="?schedules/' . (int)$l['ScheduleID'] . '">' . self::h($schedule[0]['Title']) . '</a></dd>') .
+			(empty($schedule) ? '' : '<dt>Schedule</dt><dd>Started from ' . (phoromatic_tickets::is_backing($schedule[0]) ? 'benchmark ticket <a href="?benchmark/' . (int)$schedule[0]['TicketID'] : 'schedule <a href="?schedules/' . (int)$l['ScheduleID']) . '">' . self::h($schedule[0]['Title']) . '</a></dd>') .
 			($l['ScheduleID'] !== null && !$l['ended'] && $l['DeadlineOn'] !== null ? '<dt>Limit</dt><dd>Never runs past ' . self::when($l['DeadlineOn'], $now) . '</dd>' : '') .
 			'<dt>Restarts</dt><dd>' . ($by_hand ? 'By hand' : 'Automatic') . '</dd>';
 		if(!empty($env['os_build']))
