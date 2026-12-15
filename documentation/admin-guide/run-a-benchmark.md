@@ -6,7 +6,7 @@ Run a benchmark now uses the native engine. It runs tests from the signed catalo
 
 ## Start a benchmark
 
-1. Open **Testing** in the main menu and choose **Run a benchmark**. (The **Run a benchmark** button on the Tests page goes to the same place.) A Viewer cannot use this page: it is left out of their menu, and if they type the address they get an empty page.
+1. Open **Testing** in the main menu and choose **Run a benchmark**. (The **Run a benchmark** button on the Tests page goes to the same place.) A Viewer can't start benchmarks, so this page is left out of their menu.
 2. Under **Name**, type a **Title**. It becomes the name of the result, and it must have at least three characters. The **Description** is optional.
 3. Under **What To Run**, either choose a **Suite** from the list, or tick tests. Do one or the other, not both and not neither. The suites are the ones built on the server's **Build a suite** page, each with the number of tests in it. The tests are grouped by category, with the platforms each one runs on, and a **Needs administrator** tag on the ones that install for all users or run as administrator.
 4. Under **System Targets**, tick the **Systems** and the **Groups** that should run it. A group means every system in it. Next to each system the page says when it was last seen, and tags one that is still on the PHP engine with "On the PHP engine, won't run this".

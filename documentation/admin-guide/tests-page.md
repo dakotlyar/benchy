@@ -44,7 +44,7 @@ The search box looks in a test's name, its id and what it says it measures, so "
 | Administrator | All, **Not needed**, **Needed** |
 | Run length | All, Short, Medium, Long |
 
-The filters work together: Windows and **Needed** shows the Windows tests that need administrator rights. **Clear filters** puts everything back. The filters are part of the address, for example `?tests&os=windows&admin=only`, so you can bookmark a view or send it to a colleague. An address with a value that is not one of the choices above is ignored, and the whole list is shown. When nothing matches you get "No tests match" and the same **Clear filters** link.
+The filters work together: Windows and **Needed** shows the Windows tests that need administrator rights. **Clear filters** puts everything back. The filters are part of the address, for example `?tests&os=windows&admin=only`, so you can bookmark a view or send it to a colleague. A value in the address that is not one of the choices above is ignored on its own: that filter is dropped and the others still apply. When nothing matches you get "No tests match" and the same **Clear filters** link.
 
 ## A test's own page
 

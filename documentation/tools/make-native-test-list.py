@@ -99,7 +99,7 @@ def program_license(prov, manifest):
         return "Vendor's license"
     if lic.startswith('STREAM licence'):
         return 'STREAM license'
-    return re.sub(r'\s*\(.*\)$', '', lic)
+    return lic
 
 
 def builds_from_source(directory):

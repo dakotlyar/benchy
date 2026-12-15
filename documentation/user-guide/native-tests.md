@@ -52,7 +52,7 @@ Windows tests ship the program ready built, so none of this applies there. A tes
 
 | Test | What it measures | Platforms | About how long | License | Catalog | It needs |
 |---|---|---|---|---|---|---|
-| **7-Zip Compression**<br>`benchy/compress-7zip` 1.1.0 | 7-Zip's built-in benchmark: LZMA compression and decompression speed in MIPS, over all threads | Linux, Windows | 4 min (short) | LGPL-2.1-or-later | Free | nothing special |
+| **7-Zip Compression**<br>`benchy/compress-7zip` 1.1.0 | 7-Zip's built-in benchmark: LZMA compression and decompression speed in MIPS, over all threads | Linux, Windows | 4 min (short) | LGPL-2.1-or-later (unRAR restriction) | Free | nothing special |
 | **Aircrack-ng**<br>`benchy/aircrack-ng` 1.0.0 | WPA/WPA2 passphrase cracking speed of Aircrack-ng 1.7 in its own speed test (-S, 30 seconds, every CPU thread), in thousands of passphrases per second | Linux | 2 min (short) | GPL-2.0-or-later | Free | build tools |
 | **ASTC Texture Compression**<br>`benchy/astcenc` 1.0.0 | Texture compression speed of Arm's astcenc 5.7.1 (ASTC 8x6 blocks) on a 24-megapixel photograph, on every CPU thread | Linux, Windows | 1 min (short) | Apache-2.0 | Free | nothing special |
 | **AV1 Video Encoding (libaom)**<br>`benchy/aom-av1` 1.0.0 | Frames per second aomenc 3.13.1 (the AV1 reference encoder) encodes the first 120 frames of the Bosphorus 1080p clip at speed 6, constant quality, on every CPU thread | Linux | 6 min (medium) | BSD-2-Clause | Free | build tools; large download (about 680 MB) |
