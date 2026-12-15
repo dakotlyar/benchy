@@ -177,7 +177,8 @@ class phoromatic_sched implements pts_webui_interface
 							$changes[$field] = array($set($pair[0]), $set($pair[1]));
 						}
 					}
-					if((string)$e_schedule['Title'] !== (string)$title)
+					// the stored title may hold characters the posted one no longer has; only a different visible title is a rename
+					if(phoromatic_catalog_sched::strip_unsafe($e_schedule['Title']) !== (string)$title)
 					{
 						$changes['title'] = array((string)$e_schedule['Title'], (string)$title);
 					}

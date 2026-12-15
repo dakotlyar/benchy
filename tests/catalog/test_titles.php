@@ -93,13 +93,26 @@ t('K4: invalid UTF-8 keeps the rest of the title (each bad byte becomes ?)', fun
 	// a bad byte next to a bidi override: both handled, nothing lost
 	eq('a?b', phoromatic_catalog_sched::clean("a\xFF\u{202E}b"));
 });
-t('K4: phoromatic_task_html() keeps existing entities and escapes the rest, and drops entity-encoded invisible characters', function() {
+t('K4: phoromatic_task_html() shows stored escapes as the text they stand for, escapes the rest, and shows numeric references literally', function() {
 	eq('a &amp; b &lt;i&gt;', phoromatic_task_html('a &amp; b &lt;i&gt;'));
 	eq('a &amp; &lt;b&gt; &quot;q&quot; &#039;s&#039;', phoromatic_task_html('a & <b> "q" \'s\''));
-	eq('xyzw', phoromatic_task_html('x&#8238;y&#x200B;z&lrm;w'));
-	eq('ab', phoromatic_task_html('a&#X202e;b'));
-	eq('a&#65;b', phoromatic_task_html('a&#65;b'));
+	eq('a &#039;s&#039; &quot;q&quot;', phoromatic_task_html('a &#039;s&#039; &quot;q&quot;'));
+	eq('x&amp;#8238;y&amp;#x200B;z&amp;lrm;w', phoromatic_task_html('x&#8238;y&#x200B;z&lrm;w'));
+	eq('a&amp;#X202e;b', phoromatic_task_html('a&#X202e;b'));
+	eq('a&amp;#65;b', phoromatic_task_html('a&#65;b'));
 	eq('a&amp;#99999999;b', phoromatic_task_html('a&#99999999;b'));
+});
+t('K4: removing a character can never join the text around it into a character reference', function() {
+	// the split case: stripping the zero-width / lrm in the middle must not leave &#8238;
+	foreach(array('&&lrm;#8238;gnp', "&\u{200B}#8238;gnp", "&#\u{202E}8238;gnp", '&#00008238;gnp', '&#x00202E;gnp', '&amp;#8238;gnp', '&&amp;lrm;#8238;gnp') as $in)
+	{
+		$out = phoromatic_task_html($in);
+		ok(strpos($out, '&#8238;') === false && stripos($out, '&#x202e;') === false && strpos($out, '&#00008238;') === false && strpos($out, '&#x00202E;') === false && strpos($out, "\u{202E}") === false, "$in -> $out");
+		// every ampersand left is the start of an escape this function wrote
+		ok(preg_match('/&(?!(amp|lt|gt|quot|#039);)/', $out) === 0, "$in -> $out");
+	}
+	eq('&amp;&amp;lrm;#8238;gnp', phoromatic_task_html('&&lrm;#8238;gnp'));
+	eq('&amp;#00008238;gnp', phoromatic_task_html('&#00008238;gnp'));
 });
 t('K4: clean() on an HTML-bearing title still leaves it for the caller to escape', function() {
 	eq('<script>alert(1)</script>', phoromatic_catalog_sched::clean("<script>alert(1)\u{202E}</script>"));

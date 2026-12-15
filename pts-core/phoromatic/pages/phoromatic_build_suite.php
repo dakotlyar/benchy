@@ -529,7 +529,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		$install_only = $kinds === array('machine_install');
 		$what = $install_only ? ($verb === 'runs' ? 'installs' : 'install') . ' for all users' : (in_array('machine_install', $kinds, true) && in_array('elevated_run', $kinds, true) ? 'need' . ($verb === 'runs' ? 's' : '') . ' administrator rights' : $verb . ' as administrator');
 		$html = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="/?tests">Tests</a><a href="/?build_suite">Build a suite</a><span aria-current="page">Final check</span></nav>';
-		$html .= '<section class="bx-confirm bx-confirm--wide" aria-labelledby="fc-h"><h1 class="bx-title" id="fc-h">' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . $h($check['title']) . '&rdquo;?</h1>';
+		$html .= '<section class="bx-confirm bx-confirm--wide" aria-labelledby="fc-h"><h1 class="bx-title" id="fc-h">' . ($final['kind'] === 'update' ? 'Update' : 'Save') . ' &ldquo;' . phoromatic_ui::title($check['title']) . '&rdquo;?</h1>';
 		$html .= phoromatic_ui::message('warn', $h($list) . ' ' . $what . ' on every machine this suite is scheduled on.' . (count($admin) < count($check['members']) ? ' The other tests in the suite run as the signed-in user, as they do on their own.' : ''), 'Administrator test.', null, false);
 		if(!empty($check['used']))
 		{
@@ -551,7 +551,7 @@ class phoromatic_build_suite implements pts_webui_interface
 		else
 		{
 			$html .= '<input type="hidden" name="native_suite_save" value="1" />' . ($final['id'] !== null ? '<input type="hidden" name="ns_id" value="' . (int)$final['id'] . '" />' : '') .
-				'<input type="hidden" name="ns_title" value="' . $h($check['title']) . '" /><input type="hidden" name="ns_description" value="' . $h($final['description']) . '" />';
+				'<input type="hidden" name="ns_title" value="' . phoromatic_ui::title($check['title']) . '" /><input type="hidden" name="ns_description" value="' . $h($final['description']) . '" />';
 			foreach(isset($final['loop_post']) && is_array($final['loop_post']) ? $final['loop_post'] : array() as $k => $v)
 			{
 				$html .= '<input type="hidden" name="' . $h($k) . '" value="' . $h($v) . '" />';

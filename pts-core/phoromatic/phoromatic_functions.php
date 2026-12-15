@@ -589,20 +589,10 @@ function phoromatic_oldest_result_for_schedule($schedule_id)
 }
 function phoromatic_task_html($current_task)
 {
-	// CurrentTask is stored already HTML-escaped (pts_strings::sanitize), so keep existing entities instead of escaping them twice;
-	// anything stored raw still gets escaped. K4: control and invisible formatting characters (right-to-left overrides, zero-width) are dropped, also
-	// when written as a character reference (&#8238;, &lrm;), which the no-double-encode escape below would otherwise pass through.
-	$text = phoromatic_catalog_sched::strip_unsafe($current_task);
-	$text = preg_replace_callback('/&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(lrm|rlm|zwj|zwnj));/', function($m) {
-		if(!empty($m[3]))
-		{
-			return '';
-		}
-		$cp = $m[1] !== '' ? (int)$m[1] : hexdec($m[2]);
-		$ch = $cp > 0 && $cp <= 0x10FFFF ? html_entity_decode('&#' . $cp . ';', ENT_QUOTES | ENT_HTML5, 'UTF-8') : '';
-		return preg_match('/^[\p{Cc}\p{Cf}\x{2028}\x{2029}]$/u', $ch) === 1 ? '' : $m[0];
-	}, $text);
-	return htmlspecialchars($text === null ? '' : $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+	// CurrentTask is stored already HTML-escaped (pts_strings::sanitize). Decode that one level, strip control and invisible formatting characters
+	// (K4), and escape the result completely: removing a character from inside escaped text could join its neighbours into a new entity, and
+	// numeric references are left as the literal text they were stored as.
+	return phoromatic_ui::title(htmlspecialchars_decode((string)$current_task, ENT_QUOTES));
 }
 function write_token_in_form()
 {

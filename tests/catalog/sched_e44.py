@@ -632,6 +632,17 @@ def level_rules(fleet, l1, l2, viewer):
     ren = [json.loads(r['Detail']) for r in audit('admin_schedule_changed', sched)][n0:]
     check('  level 1 can, and the rename is audited as field title with the old and new name', sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['Title'] == 'level plain renamed'
           and [(d['field'], d['from'], d['to']) for d in ren] == [('title', 'level plain', 'level plain renamed')], ren)
+    # K4 follow-up: a stored title with an invisible character or a double space isn't a rename when it is saved again without them
+    execsql("UPDATE phoromatic_schedules SET Title='level plain\u200b  renamed\u202e' WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))
+    n1 = len(audit('admin_schedule_changed', sched))
+    form['schedule_title'] = 'level plain renamed'
+    out = flat(edit(l2, schedule_title='level plain renamed'))
+    check('K4: level 2 saves an administrator schedule whose stored title has invisible characters, without renaming it, and it is accepted (no refusal, nothing audited)',
+          'An account administrator has to change this' not in out and len(audit('admin_schedule_changed', sched)) == n1
+          and sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['Title'] == 'level plain renamed', out[:300])
+    out = flat(edit(l2, schedule_title='Quick 2-minute check'))
+    check('  a real rename by level 2 is still refused', 'An account administrator has to change this' in out
+          and sql("SELECT Title FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['Title'] == 'level plain renamed' and len(audit('admin_schedule_changed', sched)) == n1, out[:300])
     form['schedule_title'] = 'level plain renamed'
     edit(l1, **{'run_on_systems[]': [unatt['sid'], desk['sid']]})
     after = sql("SELECT RunTargetSystems FROM phoromatic_schedules WHERE AccountID='%s' AND ScheduleID=%d" % (A, sched))[0]['RunTargetSystems']
