@@ -55,7 +55,7 @@ class phoromatic_tickets
 	// What a page that would change a backing schedule says instead
 	public static function refusal($schedule)
 	{
-		return 'This belongs to benchmark ticket <a href="?benchmark/' . (int)$schedule['TicketID'] . '">' . phoromatic_ui::h($schedule['Title']) . '</a>; change it there. Nothing was changed.';
+		return 'This belongs to benchmark ticket <a href="?benchmark/' . (int)$schedule['TicketID'] . '">' . phoromatic_ui::title($schedule['Title']) . '</a>; change it there. Nothing was changed.';
 	}
 
 	protected static function rows($sql, $binds = array())

@@ -67,12 +67,32 @@ class phoromatic_catalog_sched
 		self::$memo = array();
 	}
 
-	// Text from an index or an agent, for a line a person reads: control characters out, 200 characters at most (callers escape it for HTML)
+	// Text from an index, an agent or a schedule/ticket title, for a line a person reads. K4: no control or invisible formatting characters survive, so a
+	// right-to-left override or a zero-width character can't reorder or hide what a person reads next to it.
+	//  - Cc (newline, tab, C1) and U+2028/2029 become a space; Cf (bidi overrides and isolates, zero-width space/joiner/non-joiner, BOM, soft hyphen) is dropped.
+	//  - A zero-width joiner is Cf too, so an emoji joined with one (a family, a flag with a modifier) shows as separate emoji. That is accepted.
+	//  - Invalid UTF-8 is repaired (each bad byte becomes "?") rather than losing the whole title: htmlspecialchars() and preg /u would return nothing.
+	// Existing rows are not rewritten; callers apply this when they print and when they save a new title.
+	public static function strip_unsafe($text)
+	{
+		$text = (string)$text;
+		if(preg_match('//u', $text) !== 1)
+		{
+			// keep every valid sequence, make each stray byte a "?" (no mbstring needed)
+			$text = preg_replace_callback('/((?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})+)|./s', function($m) {
+				return isset($m[1]) && $m[1] !== '' ? $m[1] : '?';
+			}, $text);
+		}
+		$text = preg_replace('/[\p{Cc}\x{2028}\x{2029}]+/u', ' ', $text);
+		$text = $text === null ? '' : preg_replace('/\p{Cf}+/u', '', $text);
+		$text = $text === null ? '' : preg_replace('/ {2,}/', ' ', $text);
+		return $text === null ? '' : trim($text);
+	}
+	// strip_unsafe(), then at most $max characters, ending in "..." when cut (not bytes, so an accent, a CJK character or an emoji is never cut in half)
 	public static function clean($text, $max = 200)
 	{
-		$text = preg_replace('/[\x00-\x1f\x7f]+/u', ' ', (string)$text);
-		$text = $text === null ? '' : trim($text);
-		return strlen($text) > $max ? substr($text, 0, $max - 1) . '...' : $text;
+		$text = self::strip_unsafe($text);
+		return pts_strings::char_length($text) > $max ? pts_strings::char_prefix($text, max(1, $max - 3)) . '...' : $text;
 	}
 	public static function valid_version($v)
 	{

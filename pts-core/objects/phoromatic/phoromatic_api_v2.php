@@ -287,6 +287,8 @@ class phoromatic_api_v2
 	const RESULT_NAME_MAX = 126;
 	public static function job_title($schedule_title, $trigger, $session_tail = '')
 	{
+		// K4: the title reaches the agent (and its status text) as the result name; no control or invisible formatting characters
+		$schedule_title = phoromatic_catalog_sched::strip_unsafe($schedule_title);
 		$suffix = ' - ' . $trigger . $session_tail;
 		$room = self::RESULT_NAME_MAX - pts_strings::char_length($suffix);
 		if($room < 1)
