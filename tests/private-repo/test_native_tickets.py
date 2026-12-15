@@ -163,6 +163,7 @@ class TestTickets(Base):
             self.assertIn(clean, page, url)
             for bad in ('\u202e', '\u202c', '\u200b', '\u2028'):
                 self.assertNotIn(bad, page, url)
+        sql_exec("UPDATE phoromatic_benchmark_tickets SET TicketIssueTime=TicketIssueTime-60 WHERE TicketID=%d" % found[0]['TicketID'])
         job, _ = get_job(token)
         self.assertIsNotNone(job)
         self.assertTrue(job['title'].startswith(clean + ' - '), job['title'])
