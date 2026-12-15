@@ -37,7 +37,13 @@ class phoromatic_sched implements pts_webui_interface
 	public static function render_page_process($PATH)
 	{
 		if(PHOROMATIC_USER_IS_VIEWER)
+		{
+			// the form and its save are for people who can change schedules; a viewer reads them on ?schedules/<id>
+			echo phoromatic_webui_header_logged_in();
+			echo phoromatic_webui_bare('<div class="bx-pagehead"><div><h1 class="bx-title">Schedules</h1><p class="bx-lede">Your account can view schedules but can\'t change them. <a href="?schedules">See the schedules</a>.</p></div></div>');
+			echo phoromatic_webui_footer();
 			return;
+		}
 
 		$is_new = true;
 		$e_schedule = array();
