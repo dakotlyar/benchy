@@ -141,7 +141,7 @@ class TestTickets(Base):
 
     def test_k4_a_title_with_control_and_invisible_characters_is_stored_shown_and_issued_clean(self):
         # a right-to-left override or a zero-width character in a title can't reorder or hide what is read next to it
-        token, sid = self.agent('k4')
+        token, sid = self.agent('ca')
         uid = uuid.uuid4().hex[:8]
         hostile = 'qc k4 %s \u202Egnp.exe\u202C\u200B ok\u2028x' % uid
         clean = 'qc k4 %s gnp.exe ok x' % uid
@@ -169,9 +169,9 @@ class TestTickets(Base):
         self.assertFalse(set(job['title']) & set('\u202e\u202c\u200b\u2028'))
 
     def test_k4_a_test_title_an_agent_reports_is_shown_clean_on_the_tests_page(self):
-        token, _ = enroll(machine_seed='k4t', hostname='qc-k4-tests')
+        token, _ = enroll(machine_seed='cb', hostname='qc-k4-tests')
         items = [{'test': {'ref': 'qc/k4-title', 'version': '1.0.0'}, 'title': 'K4 Pass\u202EMark\u200B Pro \u00e9\u4e2d', 'description': 'd\u202Ee\u200Bsc', 'category': None, 'options': []}]
-        status, body, _ = call('/api/v2/agent/hello', hello_body('k4t', catalogue=items), token=token)
+        status, body, _ = call('/api/v2/agent/hello', hello_body('cb', catalogue=items), token=token)
         self.assertEqual(status, 200, body)
         for url in ('/?tests', '/?tests/qc/k4-title'):
             page = self.admin.get(url)[2]
