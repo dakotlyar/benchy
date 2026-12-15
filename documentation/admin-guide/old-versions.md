@@ -1,6 +1,6 @@
 # Old versions: upgrades and going back
 
-This page is for the administrator of a server that is older than 0.19.0, or who needs to go back from a newer version to an older one. If your server is on 0.19.0 and you only want to update it to the next release, you do not need anything here: the steps are in [Upgrade](new-server.md#upgrade). The sections below are the notes that were written for each release from 0.9.10 to 0.13.0, kept as they were so that someone who is several versions behind can read the changes in order and see what each one did to the database, the settings and the passwords. They are history. Where a section says "Benchy 0.9.15" or "0.10.0", it means that release.
+This page is for the administrator of a server that is older than 0.19.0, or who needs to go back from a newer version to an older one. If your server is on 0.19.0 and you only want to update it to the next release, you do not need anything here: the steps are in [Upgrade](new-server.md#upgrade). The sections below are the notes that were written for each release from 0.9.10 to 0.13.0, kept as they were so that someone who is several versions behind can read the changes in order and see what each one did to the database, the settings and the passwords. They are history, with one exception: [Going back to 0.25.x](#going-back-to-025x-end-native-tickets-first) is current, and you should read it before you roll a newer server back. Where a section says "Benchy 0.9.15" or "0.10.0", it means that release.
 
 Two things apply to every jump. Back up first (see [Back up](operations.md#back-up)), and read the release notes of every version you skip. Going back to an older release is code only in most cases, but a release that changed the database or the password hashes can make an older one refuse to sign anyone in. The sections on going back say which.
 
@@ -147,9 +147,11 @@ If a rolled-back server writes old hashes again (see the next section), the serv
 
 ## Going back to 0.25.x: end native tickets first
 
-**End any native tickets before rolling back to 0.25.x.** Do it while the newer server is still running: open each ticket marked **Native** in the list of past benchmark tickets (`?benchmark/all`) and press **End Ticket**. A job that is already running finishes.
+**End any native tickets before rolling back to 0.25.x.** A native ticket is a benchmark started from **Run a benchmark** (see [Run a benchmark](run-a-benchmark.md)). Do it while the newer server is still running: open **Testing**, **Run a benchmark**, **View All Past Tickets** (the address is `?benchmark/all`), open each ticket marked **Native**, and press **End Ticket**. A job that is already running finishes. An ended ticket is shown with the **Ended** tag, and the page says "Not run (the ticket was ended)" for a system that had not started it.
 
-0.25.x does not know what a native ticket is. It treats one as a Phoronix ticket, and it lists the hidden schedule behind it among the ordinary schedules. Ending the ticket on the older server is not enough, because it leaves that schedule active.
+0.25.x does not know what a native ticket is. It treats one as a Phoronix ticket, and it lists the hidden schedule behind it among the ordinary schedules. Ending the ticket on the older server is not enough, because it leaves that schedule active, and a ticket that was still active when you went back keeps handing its work to your machines.
+
+The rest of the rollback is code only. The database keeps the newer tables, 0.25.x ignores them, and nothing is lost. When you upgrade again the tickets are still there, and **Repeat Ticket** makes an ended one active again.
 
 ## Going back from 0.10.0
 
