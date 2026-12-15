@@ -22,6 +22,7 @@
 #   tests/private-repo/run.sh sso        the SSO web login tests (B6, tests/sso/): the unit part, phoromatic_oidc against fake providers made fresh with throw-away keys and certificates (ID token and signing key checks, key rotation, discovery and its cache, the two provider slots, slow and broken providers, the pasted CA and what it is trusted for, no secret in a message or log), on the QC image and on Ubuntu 24.04 and 26.04 with the packages' dependencies only; and the web part (S2b): sso.php against a fake provider and a Benchy server in one container (state, the email rule and M3, sessions and the 12-hour end, the Host header, the fixed messages, root and passwords with a broken provider or SSO class, a hanging provider, the limit on failures, no secret in a file); no real provider, no network but loopback; SSO_PART=unit or web runs one part (also part of all)
 #   tests/private-repo/run.sh rollback-sso only the single sign-on schema check of the tenancy set (B6, schema 69: the release before it (OLD=<ref>, default v0.20.0) makes accounts and users, this checkout migrates to 69 and keeps every table, an SSO link and the sso setting are written, the old release opens the schema 69 database and signs people in with passwords, this checkout again still has the link; also part of tenancy)
 #   tests/private-repo/run.sh rollback-loops only the Baseline mode schema check of the tenancy set (B10, schema 70: the release before it (OLD=<ref>, default v0.22.0) makes accounts, users and a suite each, this checkout migrates to 70 and keeps every table, files a loop result twice as one iteration, the old release opens the schema 70 database and signs people in, this checkout again still has the loop; also part of tenancy)
+#   tests/private-repo/run.sh rollback-tickets only the native tickets schema check of the tenancy set (schema 71: the release before it (OLD=<ref>, default v0.25.1) makes accounts, systems, schedules, PTS tickets and results, this checkout migrates to 71 and keeps every row, the old release opens the schema 71 database, lists everything and issues nothing for an ended native ticket, this checkout again; also part of tenancy)
 #   tests/private-repo/run.sh catalog-release the E4.4 C6 rehearsal of the first signed catalog release on a scratch docker server (tests/catalog/first_release.sh): the packaged import at the first start, check and import of both tiers, a real engine (catalogtest build, throw-away keys) enrolling, taking the release, installing from a pack and running a pinned job. With FIRST_RELEASE_DIR=<folder of the real bundles> and FIRST_RELEASE_ENGINE=<a released engine binary> it reruns against the real first release and the production key table (also part of all)
 #   tests/private-repo/run.sh installer only the Windows installer checks that Linux can do (pins, release.sh's verification of the pinned assets, benchy.nsi / install.ps1 structure; no server, no network; also part of all)
 #   tests/private-repo/run.sh migration  only the schema 59 migration checks of the tenancy set (fixtures built by the code of MIG_OLD, default v0.9.10; also part of tenancy)
@@ -173,6 +174,10 @@ fi
 if [ "$WHICH" = rollback-sso ]; then
 	# Only the single sign-on schema check (B6, schema 69; OLD=<ref>, default v0.20.0)
 	RUN=$RUN bash "$HERE/../tenancy/rollback_sso.sh"; exit $?
+fi
+if [ "$WHICH" = rollback-tickets ]; then
+	# Only the native tickets schema check (schema 71; OLD=<ref>, default v0.25.1)
+	RUN=$RUN bash "$HERE/../tenancy/rollback_tickets.sh"; exit $?
 fi
 if [ "$WHICH" = rollback-loops ]; then
 	# Only the Baseline mode schema check (B10, schema 70; OLD=<ref>, default v0.22.0)

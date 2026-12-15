@@ -83,7 +83,7 @@ class WindowsProfiles(unittest.TestCase):
             self.assertEqual(srv_sh("sha256sum %s/%s | cut -d' ' -f1" % (BUNDLE, name)).strip(), digest, name)
 
     def test_pages_seed_and_list_windows_profiles(self):
-        status, _, body = self.admin.get('/?tests')
+        status, _, body = self.admin.get('/?tests_classic')
         self.assertEqual(status, 200)
         for name in self.bundled:
             self.assertEqual(sha1_remote(SCRATCH + '/windows/' + name), sha1_remote(BUNDLE + '/' + name), name)
@@ -180,7 +180,7 @@ class OutdatedExemptSetting(unittest.TestCase):
         headers = None
         if cookie:                                       # keep the session cookie, add the page's own toggle cookie
             headers = {'Cookie': '; '.join('%s=%s' % (c.name, c.value) for c in self.admin.jar) + '; ' + cookie}
-        _, _, body = self.admin.get('/?tests', headers=headers)
+        _, _, body = self.admin.get('/?tests_classic', headers=headers)
         return re.findall(r'href="/\?tests/([a-z0-9_-]+)/[^"]*"><div class="table_test_box">', body)
 
     def count(self, repo, cookie=None):
