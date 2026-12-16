@@ -234,8 +234,8 @@ function pts_needed_extensions()
 		);
 }
 
-pts_define('PTS_VERSION', '0.25.0');
-pts_define('PTS_RELEASE_LABEL', '1.0.0 release candidate 1'); // display only, never machine-read; set '' (or delete) for a plain release
+pts_define('PTS_VERSION', '0.26.0');
+pts_define('PTS_RELEASE_LABEL', '1.0.0 release candidate 2'); // display only, never machine-read; set '' (or delete) for a plain release
 pts_define('PTS_CORE_VERSION', 10860);
 pts_define('PTS_RELEASE_DATE', '20261118');
 pts_define('PTS_CODENAME', 'Nesseby');

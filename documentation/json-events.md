@@ -4,7 +4,7 @@ JSON mode is Benchy's machine-readable interface. The desktop client, the server
 drive the engine and follow what it does. You run a command, the engine writes one JSON object per line to standard
 output, and the process exits.
 
-This page describes **protocol 1** as **Benchy engine 0.21.1** (`benchy-native`) speaks it. The classic engine
+This page describes **protocol 1** as **Benchy engine 0.22.0** (`benchy-native`) speaks it. The classic engine
 (`benchy-pts`, the one `benchy --json` starts) speaks the same protocol with fewer commands; its differences are
 listed under [The classic engine](#the-classic-engine).
 
@@ -74,7 +74,7 @@ value is a choice key from `info`, or the typed value for a free option.
 probe:
 
 ```json
-{"v":1,"type":"hello","seq":1,"ts":"2026-12-14T16:00:25.272Z","engine":{"name":"benchy-native","version":"0.21.1"},"protocol":1,"capabilities":["native_tests","no_phone_home","prompt_answers","json_args","run_lock","cancel","agent","elevated_run","catalog_v1","catalog_named_v1","local_upload","discover","join_code","all_options","component-updates","validate_buffers","account_suites_v1","baseline_loop_v1","linux_components"],"capabilities_detail":{"baseline_loop_v1":{"continue":false,"max_hours":24,"max_iterations":20,"restarts":false},"go_version":"go1.27.5-X:nodwarf5","os_detail":"linux/amd64"},"os":"linux","command":"hello","pid":4242,"run":null,"commands":["hello","system-info","list-available-tests","list-available-suites","info","benchmark","install","machine-accept","cancel","result","result.list","result.upload","agent","discover","test.new","test.validate","test.run","test.parse","test.templates","test.files.add","test.publish","test.info","test.settings","test.probe","test.wizard","catalog.pack","catalog.keys","catalog.import","catalog.refresh","catalog.status","catalog.reset","engine.update","engine.rollback","engine.keys","loop.status","loop.pause","loop.resume","loop.cancel","loop.continue","loop.server-restarts","agent.approve","agent.inventory","agent.reset"]}
+{"v":1,"type":"hello","seq":1,"ts":"2026-12-14T16:00:25.272Z","engine":{"name":"benchy-native","version":"0.22.0"},"protocol":1,"capabilities":["native_tests","no_phone_home","prompt_answers","json_args","run_lock","cancel","agent","elevated_run","catalog_v1","catalog_named_v1","local_upload","discover","join_code","all_options","component-updates","validate_buffers","account_suites_v1","baseline_loop_v1","linux_components"],"capabilities_detail":{"baseline_loop_v1":{"continue":false,"max_hours":24,"max_iterations":20,"restarts":false},"go_version":"go1.27.5-X:nodwarf5","os_detail":"linux/amd64"},"os":"linux","command":"hello","pid":4242,"run":null,"commands":["hello","system-info","list-available-tests","list-available-suites","info","benchmark","install","machine-accept","cancel","result","result.list","result.upload","agent","discover","test.new","test.validate","test.run","test.parse","test.templates","test.files.add","test.publish","test.info","test.settings","test.probe","test.wizard","catalog.pack","catalog.keys","catalog.import","catalog.refresh","catalog.status","catalog.reset","engine.update","engine.rollback","engine.keys","loop.status","loop.pause","loop.resume","loop.cancel","loop.continue","loop.server-restarts","agent.approve","agent.inventory","agent.reset"]}
 {"v":1,"type":"done","seq":2,"ts":"2026-12-14T16:00:25.272Z","status":"ok","exit_code":0}
 ```
 

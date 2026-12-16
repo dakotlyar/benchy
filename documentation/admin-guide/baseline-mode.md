@@ -2,7 +2,7 @@
 
 Baseline mode runs a suite of tests many times on one PC, restarting the PC between runs, so that you can tell what a piece of software costs that PC. People run the loops at the PC; you, the administrator, build the suites that allow it, read the loops on the server, and look after the one thing it disturbs: a PC that also runs the Unattended agent. This page is for administrators of the Phoromatic server and of test PCs. It shows how to build a Baseline mode suite, where the loops appear, and what a loop that restarts the PC does to a PC with an Unattended agent, which you need to know before anyone starts one. If you want the person's side, hand them [Measuring what a program costs your PC: Baseline mode](../user-guide/baseline-mode.md).
 
-This page covers **Benchy 0.25.0**, with **engine 0.21.1** and **desktop client 0.22.0**, and the matching server. The 0.25.0 installer puts engine 0.21.0 on a PC; import the 0.21.1 engine bundle on the server and have people press **Update all** (see [Engine updates from the server](catalog.md#engine-updates-from-the-server)). Loops that restart the PC work on Windows only.
+This page covers **Benchy 0.26.0**, with **engine 0.22.0** and **desktop client 0.23.0**, and the matching server. The 0.26.0 installer puts engine 0.22.0 on a PC; a PC that is already paired gets it when you import the 0.22.0 engine bundle on the server and people press **Update all** (see [Engine updates from the server](catalog.md#engine-updates-from-the-server)). Loops that restart the PC work on Windows only.
 
 ## Build a suite with Baseline mode
 
@@ -62,7 +62,7 @@ A schedule page lists each PC it could not give the start to, as "*schedule name
 | give the suite that restarts the PC a schedule of its own | Move the restart suite onto its own schedule. |
 | not on a test bench | The PC is in a bench session. Finish the session first. |
 | needs the Benchy app's agent (desktop mode) | The PC's agent runs Unattended, or the Benchy app isn't running its agent. Scheduled restart loops need a desk PC. |
-| needs a newer Benchy app and engine | The minimum is engine 0.20.0 with desktop client 0.21.0. Update the PC to the current release, which is what we recommend: engine 0.21.1 and client 0.22.0. |
+| needs a newer Benchy app and engine | The minimum is engine 0.20.0 with desktop client 0.21.0. Update the PC to the current release, which is what we recommend: engine 0.22.0 and client 0.23.0. |
 | switch on 'Benchy may restart this PC' at the PC | Ask the person at the PC to switch the box on in Settings, Server agent. |
 
 ### What the schedule page tells you afterwards
