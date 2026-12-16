@@ -81,7 +81,7 @@ class phoromatic_schedules implements pts_webui_interface
 		{
 			return $base;
 		}
-		$of = max(count($r['systems']), $failed);
+		$of = (int)$r['last_total'];
 		return $base . ' ' . phoromatic_ui::pill('warn', $of > 1 && $failed < $of ? 'Last run failed on ' . $failed . ' of ' . $of : 'Last run failed', true);
 	}
 	protected static function state_pills($r)
@@ -162,9 +162,13 @@ class phoromatic_schedules implements pts_webui_interface
 		$band = $d['band'];
 		$rows = $d['rows'];
 		$failed = phoromatic_status::failed_schedules($_SESSION['AccountID']);
+		$deleted = $failed === array() ? array() : phoromatic_status::deleted_system_ids($_SESSION['AccountID']);
 		foreach($rows as $i => $r)
 		{
-			$rows[$i]['last_failed'] = isset($failed[(int)$r['id']]) ? (int)$failed[(int)$r['id']] : 0;
+			// only the systems the schedule targets now count: one removed (or deleted) after it failed no longer holds the marker up
+			$live = array_diff(array_column($r['systems'], 'id'), $deleted);
+			$rows[$i]['last_total'] = count($live);
+			$rows[$i]['last_failed'] = isset($failed[(int)$r['id']]) ? count(array_intersect($failed[(int)$r['id']], $live)) : 0;
 		}
 		$actions = '';
 		if(!PHOROMATIC_USER_IS_VIEWER)

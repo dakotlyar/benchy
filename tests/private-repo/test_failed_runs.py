@@ -73,6 +73,58 @@ class TestFailedRuns(WebBase):
         self.assertIn('Inactive', row)
         self.assertNotIn('Last run failed', row, 'an inactive schedule keeps its own pill')
 
+    def targets(self, systems='', groups=''):
+        sql_exec("UPDATE phoromatic_schedules SET RunTargetSystems='%s', RunTargetGroups='%s' WHERE AccountID='%s' AND ScheduleID=%d" % (systems, groups, AID, self.sched))
+
+    def test_a_failure_from_a_system_no_longer_targeted_holds_nothing_up(self):
+        self.job('failed', 'qc then removed')
+        self.assertIn('Last run failed', self.row(self.pages()[2]))
+        self.targets('')
+        self.assertNotIn('Last run failed', self.row(self.pages()[2]), 'removed from the schedule')
+        self.assertNotIn('Ended: failed', self.pages()[0], 'and the schedule page agrees')
+        self.targets(self.sid)
+        sql_exec("UPDATE phoromatic_systems SET DeletedOn='2026-01-01 00:00:00' WHERE SystemID='%s'" % self.sid)
+        self.addCleanup(sql_exec, "UPDATE phoromatic_systems SET DeletedOn=NULL WHERE SystemID='%s'" % self.sid)
+        self.assertNotIn('Last run failed', self.row(self.pages()[2]), 'a deleted system, still named in the targets')
+
+    def test_a_group_that_shrank_or_is_empty_shows_no_marker(self):
+        group = 'qcfrg' + uuid.uuid4().hex[:6]
+        sql_exec("UPDATE phoromatic_systems SET Groups='#%s#' WHERE SystemID='%s'" % (group, self.sid))
+        self.addCleanup(sql_exec, "UPDATE phoromatic_systems SET Groups='' WHERE SystemID='%s'" % self.sid)
+        self.targets('', group)
+        self.job('failed', 'qc via group')
+        self.assertIn('Last run failed', self.row(self.pages()[2]))
+        sql_exec("UPDATE phoromatic_systems SET Groups='' WHERE SystemID='%s'" % self.sid)
+        self.assertNotIn('Last run failed', self.row(self.pages()[2]), 'the group is empty now')
+
+    def test_two_systems_one_removed_after_failing_counts_the_one_left(self):
+        msi2, sid2 = new_system()
+        self.targets('%s,%s' % (self.sid, sid2))
+        self.job('failed', 'qc first')
+        self.job('failed', 'qc second', sid=sid2)
+        self.assertIn('Last run failed', self.row(self.pages()[2]))
+        self.assertNotIn(' of ', self.row(self.pages()[2]))
+        self.targets(sid2)
+        row = self.row(self.pages()[2])
+        self.assertIn('Last run failed', row)
+        self.assertNotIn(' of ', row, 'one target, one failure')
+        self.targets('%s,%s' % (self.sid, sid2))
+        self.job('ok', None, sid=sid2)
+        self.assertIn('Last run failed on 1 of 2', self.row(self.pages()[2]))
+        self.targets(sid2)
+        self.assertNotIn('Last run failed', self.row(self.pages()[2]), 'the failing one was removed')
+
+    def test_only_failed_marks_the_list_but_cancelled_and_deferred_show_on_the_schedule_page(self):
+        self.job('cancelled', 'local_cancel')
+        sched, system, listing = self.pages()
+        self.assertIn('Ended: cancelled (local_cancel)', sched)
+        self.assertNotIn('Last run failed', self.row(listing))
+        self.job('deferred', None, kind='admin_needed')
+        sched, system, listing = self.pages()
+        self.assertIn('Ended: deferred (admin_needed)', sched)
+        self.assertIn('Ended: deferred (admin_needed)', system)
+        self.assertNotIn('Last run failed', self.row(listing))
+
     def test_failed_without_upload_shows_and_a_later_success_clears_it(self):
         self.job('failed', 'qc test exploded', ago=300)
         sched, system, listing = self.pages()

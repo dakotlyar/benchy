@@ -389,19 +389,34 @@ class phoromatic_status
 		$t = strtotime((string)$job['EndedOn']);
 		return array('text' => phoromatic_tickets::ended_text($job), 'ended_ts' => $t === false ? null : $t, 'status' => (string)$job['EndStatus']);
 	}
-	// ScheduleID => how many systems have a newest ended job that ended without a result (one pass over the account's ended jobs: about 50 ms for 50,000 of them, measured)
+	// ScheduleID => the systems whose newest ended job for it is a failure with no result (one pass over the account's ended jobs: about 50 ms for
+	// 50,000 of them, measured). Only "failed" counts: a deferred job waits for an approval or setup, which the schedule's own state shows, and a
+	// cancelled one is somebody's choice. The caller keeps the systems the schedule still targets.
 	public static function failed_schedules($account_id)
 	{
-		$stmt = phoromatic_server::$db->prepare('SELECT ScheduleID, EndStatus, UploadID, MAX(JobID) AS J FROM phoromatic_v2_jobs WHERE AccountID = :a AND State = \'ended\' AND ScheduleID IS NOT NULL AND COALESCE(EndStatus, \'\') NOT IN ' . self::NOT_A_RUN . ' GROUP BY ScheduleID, SystemID');
+		$stmt = phoromatic_server::$db->prepare('SELECT ScheduleID, SystemID, EndStatus, UploadID, MAX(JobID) AS J FROM phoromatic_v2_jobs WHERE AccountID = :a AND State = \'ended\' AND ScheduleID IS NOT NULL AND COALESCE(EndStatus, \'\') NOT IN ' . self::NOT_A_RUN . ' GROUP BY ScheduleID, SystemID');
 		$stmt->bindValue(':a', $account_id);
 		$result = $stmt->execute();
 		$out = array();
 		while($result && $r = $result->fetchArray(SQLITE3_ASSOC))
 		{
-			if($r['EndStatus'] !== 'ok' && $r['UploadID'] === null)
+			if($r['EndStatus'] === 'failed' && $r['UploadID'] === null)
 			{
-				$out[(int)$r['ScheduleID']] = (isset($out[(int)$r['ScheduleID']]) ? $out[(int)$r['ScheduleID']] : 0) + 1;
+				$out[(int)$r['ScheduleID']][] = (string)$r['SystemID'];
 			}
+		}
+		return $out;
+	}
+	// The ids of the account's deleted systems (a deleted one can still be named in a schedule's targets)
+	public static function deleted_system_ids($account_id)
+	{
+		$stmt = phoromatic_server::$db->prepare('SELECT SystemID FROM phoromatic_systems WHERE AccountID = :a AND DeletedOn IS NOT NULL');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		$out = array();
+		while($result && $r = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			$out[] = (string)$r['SystemID'];
 		}
 		return $out;
 	}
