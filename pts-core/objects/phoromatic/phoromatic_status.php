@@ -428,7 +428,7 @@ class phoromatic_status
 				$systems[] = array('id' => $system_id, 'name' => $name === false ? '' : $name);
 			}
 			$t = isset($last[$id]) && $last[$id]['T'] !== null ? strtotime((string)$last[$id]['T']) : false;
-			$rows[] = array('schedule' => $row, 'id' => $id, 'title' => (string)$row['Title'], 'active' => $active, 'running' => isset($running_on[$id]), 'acceptance' => isset($acceptance_for[$id]),
+			$rows[] = array('schedule' => $row, 'id' => $id, 'title' => phoromatic_catalog_sched::strip_unsafe($row['Title']), 'active' => $active, 'running' => isset($running_on[$id]), 'acceptance' => isset($acceptance_for[$id]),
 				'last_run' => $t === false ? null : (string)$last[$id]['T'], 'last_run_age' => $t === false ? null : max(0, $now - $t), 'last_pprid' => $t === false ? null : (string)$last[$id]['PPRID'],
 				'next_run_minutes' => $next === false ? null : (int)$next, 'next_run_ts' => $next === false ? null : $minute_now + ((int)$next * 60), 'systems' => $systems);
 		}
@@ -560,7 +560,7 @@ class phoromatic_status
 				$next = $n !== false && $n > 0 ? (int)$n : null;
 			}
 			$remaining = phoromatic_server::estimated_time_remaining_diff($row['EstimatedTimeForTask'], $row['LastCommunication']);
-			$tiles[] = array('system_id' => $row['SystemID'], 'title' => (string)$row['Title'], 'status' => $st, 'age_seconds' => $st['age_seconds'], 'late' => $st['late'], 'doing' => (string)$row['CurrentTask'],
+			$tiles[] = array('system_id' => $row['SystemID'], 'title' => phoromatic_catalog_sched::strip_unsafe($row['Title']), 'status' => $st, 'age_seconds' => $st['age_seconds'], 'late' => $st['late'], 'doing' => (string)$row['CurrentTask'],
 				'schedule' => $schedule, 'ticket' => $ticket, 'percent' => self::clamp_percent($row['TaskPercentComplete']), 'remaining_minutes' => (int)$remaining, 'next_job_minutes' => $next, 'engine' => (string)$row['ClientVersion'], 'ip' => isset($row['LastIP']) ? (string)$row['LastIP'] : '');
 		}
 		return $tiles;

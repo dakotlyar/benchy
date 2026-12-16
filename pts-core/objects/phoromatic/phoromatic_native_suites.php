@@ -511,6 +511,9 @@ class phoromatic_native_suites
 			return array('A suite holds at most ' . self::MAX_MEMBERS . ' tests.', array(), array());
 		}
 		$title = trim((string)$title);
+		// K4: invisible formatting characters (right-to-left overrides, zero-width) are dropped; control characters are still refused below
+		$stripped = preg_match('/[\x00-\x1f\x7f]/', $title) ? $title : phoromatic_catalog_sched::strip_unsafe($title);
+		$title = $stripped;
 		if($title === '' || strlen($title) > 100 || preg_match('/[\x00-\x1f\x7f]/', $title))
 		{
 			return array($title === '' ? 'Give the suite a title.' : 'The title is too long (100 characters at most) or has control characters.', array(), array());
@@ -637,7 +640,7 @@ class phoromatic_native_suites
 		{
 			return 'Restarting before each iteration works only on Windows, and this suite has no test that runs on Windows. Turn off the restarts, or add tests that run on Windows. Nothing was saved.';
 		}
-		$title = trim((string)$title);
+		$title = phoromatic_catalog_sched::strip_unsafe($title);
 		$description = self::clean((string)$description, 500);
 		$db = phoromatic_server::$db;
 		if(@$db->exec('BEGIN IMMEDIATE') === false)

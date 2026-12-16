@@ -627,11 +627,13 @@ def admin_suites(l1, l2):
     html = save_post(l2, 'L2 admin', [('benchy/passm', '1.0.0', {})], confirm=0)
     check('  and a forged save of one from level 2, even with a confirmation, writes nothing', 'account administrator has to save' in (refusal(html) or '') and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='L2 admin'" % A), refusal(html))
     members = [('benchy/passm', '1.0.0', {}), ('benchy/winbench', '1.0.0', {'test': 'nT'})]
-    html = save_post(l1, 'Admin run', members, confirm=3)
+    hostile = 'Admin\u202e\u200b run'   # K4: bidi override and zero-width in a suite title
+    html = save_post(l1, hostile, members, confirm=3)
     check('a new administrator suite from level 1 with the wrong confirmation gets the final check again and is not saved', final_page(html) and not sql("SELECT 1 FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A), refusal(html))
-    html = save_post(l1, 'Admin run', members, confirm=0)
+    check('K4: the final check page (where an administrator confirms administrator tests) prints the title without the override or the zero-width character', 'Save &ldquo;Admin run&rdquo;?' in html and '\u202e' not in html and '\u200b' not in html, re.findall(r'Save &ldquo;[^?]*\?', html)[:1])
+    html = save_post(l1, hostile, members, confirm=0)
     row = sql("SELECT SuiteID, Revision FROM phoromatic_native_suites WHERE AccountID='%s' AND Title='Admin run'" % A)
-    check('  and with it (0 for a new suite) it saves', saved(html) and len(row) == 1 and int(row[0]['Revision']) == 1, refusal(html))
+    check('  and with it (0 for a new suite) it saves, and K4: the stored title has neither character (the select above found it as "Admin run")', saved(html) and len(row) == 1 and int(row[0]['Revision']) == 1, refusal(html))
     aid = int(row[0]['SuiteID'])
     # K1: a level-2 user adds the administrator suite to an ordinary schedule
     sched = schedule_for('Ordinary sched', [FLEET['lin06']])

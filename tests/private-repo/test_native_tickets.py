@@ -139,6 +139,47 @@ class TestTickets(Base):
         self.assertGreater(new['TicketID'], ticket['TicketID'])
         self.assertGreater(new['ScheduleID'], ticket['ScheduleID'])
 
+    def test_k4_a_title_with_control_and_invisible_characters_is_stored_shown_and_issued_clean(self):
+        # a right-to-left override or a zero-width character in a title can't reorder or hide what is read next to it
+        token, sid = self.agent('ca')
+        uid = uuid.uuid4().hex[:8]
+        hostile = 'qc k4 %s \u202Egnp.exe\u202C\u200B ok\u2028x' % uid
+        clean = 'qc k4 %s gnp.exe ok x' % uid
+        body = post(self.admin, FORM, {'ticket_engine': 'native', 'benchmark_title': hostile, 'benchmark_description': 'k4', 'native_suite': '',
+                                       'run_on_systems[]': [sid], 'native_tests[]': ['benchy/stream']}, token=tok(self.admin, '/?systems'))
+        found = rows('phoromatic_benchmark_tickets', "Title LIKE 'qc k4 %s%%'" % uid)
+        self.assertEqual(len(found), 1, body[:300])
+        self.made.append(found[0]['TicketID'])
+        self.assertEqual(found[0]['Title'], clean, 'stored clean')
+        for url in ('/?benchmark/%d' % found[0]['TicketID'], '/?benchmark/all', '/?schedules'):
+            page = self.admin.get(url)[2]
+            for bad in ('\u202e', '\u202c', '\u200b', '\u2028'):
+                self.assertNotIn(bad, page, url)
+        # an old row that still holds them (nothing rewrites existing rows) is shown clean
+        sql_exec("UPDATE phoromatic_benchmark_tickets SET Title='%s' WHERE TicketID=%d" % (hostile.replace("'", "''"), found[0]['TicketID']))
+        sql_exec("UPDATE phoromatic_schedules SET Title='%s' WHERE ScheduleID=%d" % (hostile.replace("'", "''"), found[0]['ScheduleID']))
+        for url in ('/?benchmark/%d' % found[0]['TicketID'], '/?benchmark/all'):
+            page = self.admin.get(url)[2]
+            self.assertIn(clean, page, url)
+            for bad in ('\u202e', '\u202c', '\u200b', '\u2028'):
+                self.assertNotIn(bad, page, url)
+        sql_exec("UPDATE phoromatic_benchmark_tickets SET TicketIssueTime=TicketIssueTime-60 WHERE TicketID=%d" % found[0]['TicketID'])
+        job, reply = get_job(token, seed='ca')
+        self.assertIsNotNone(job, reply)
+        self.assertTrue(job['title'].startswith(clean + ' - '), job['title'])
+        self.assertFalse(set(job['title']) & set('\u202e\u202c\u200b\u2028'))
+
+    def test_k4_a_test_title_an_agent_reports_is_shown_clean_on_the_tests_page(self):
+        token, _ = enroll(machine_seed='cb', hostname='qc-k4-tests')
+        items = [{'test': {'ref': 'qc/k4-title', 'version': '1.0.0'}, 'title': 'K4 Pass\u202EMark\u200B Pro \u00e9\u4e2d', 'description': 'd\u202Ee\u200Bsc', 'category': None, 'options': []}]
+        status, body, _ = call('/api/v2/agent/hello', hello_body('cb', catalogue=items), token=token)
+        self.assertEqual(status, 200, body)
+        for url in ('/?tests', '/?tests/qc/k4-title'):
+            page = self.admin.get(url)[2]
+            self.assertIn('K4 PassMark Pro \u00e9\u4e2d', page, url)
+            for bad in ('\u202e', '\u200b'):
+                self.assertNotIn(bad, page, url)
+
     def test_a_ticket_from_before_the_upgrade_lists_ends_repeats_and_goes(self):
         tid = 3000000 + int(uuid.uuid4().int % 100000)
         title = 'qc old ticket %d' % tid

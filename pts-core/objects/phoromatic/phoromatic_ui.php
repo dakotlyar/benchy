@@ -24,6 +24,11 @@ class phoromatic_ui
 	{
 		return htmlspecialchars((string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	}
+	// A schedule, ticket or system title (text a person or an agent chose): h() after phoromatic_catalog_sched::strip_unsafe() (K4)
+	public static function title($text)
+	{
+		return self::h(phoromatic_catalog_sched::strip_unsafe($text));
+	}
 	public static function icon($name)
 	{
 		// Small inline icons that take the text colour; decorative only (the control or message carries the words)

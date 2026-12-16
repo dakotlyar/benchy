@@ -589,9 +589,10 @@ function phoromatic_oldest_result_for_schedule($schedule_id)
 }
 function phoromatic_task_html($current_task)
 {
-	// CurrentTask is stored already HTML-escaped (pts_strings::sanitize), so keep existing entities instead of escaping them twice;
-	// anything stored raw still gets escaped
-	return htmlspecialchars((string)$current_task, ENT_QUOTES, 'UTF-8', false);
+	// CurrentTask is stored already HTML-escaped (pts_strings::sanitize). Decode that one level, strip control and invisible formatting characters
+	// (K4), and escape the result completely: removing a character from inside escaped text could join its neighbours into a new entity, and
+	// numeric references are left as the literal text they were stored as.
+	return phoromatic_ui::title(htmlspecialchars_decode((string)$current_task, ENT_QUOTES));
 }
 function write_token_in_form()
 {

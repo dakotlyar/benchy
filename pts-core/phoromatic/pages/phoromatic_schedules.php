@@ -126,7 +126,7 @@ class phoromatic_schedules implements pts_webui_interface
 		{
 			$s = $r['schedule'];
 			$tests = (int)$s['TestCount'];
-			$html .= '<tr><td class="bx-trunc"><a href="?schedules/' . (int)$r['id'] . '">' . phoromatic_ui::h($r['title']) . '</a><br /><span class="bx-muted">' . pts_strings::plural_handler($tests, 'test') . '</span></td>' .
+			$html .= '<tr><td class="bx-trunc"><a href="?schedules/' . (int)$r['id'] . '">' . phoromatic_ui::title($r['title']) . '</a><br /><span class="bx-muted">' . pts_strings::plural_handler($tests, 'test') . '</span></td>' .
 				'<td>' . self::status_pills($r) . '</td><td>' . self::systems_cell($r['systems']) . '</td>' .
 				'<td>' . phoromatic_ui::age($r['last_run_age'], false, $now) . '</td>' .
 				'<td>' . ($r['last_pprid'] === null ? '<span class="bx-muted">&mdash;</span>' : '<a href="?result/' . phoromatic_ui::h(rawurlencode($r['last_pprid'])) . '">' . phoromatic_ui::h(date('Y-m-d H:i', strtotime($r['last_run']))) . '</a>') . '</td>' .
@@ -243,7 +243,7 @@ class phoromatic_schedules implements pts_webui_interface
 				$items = array();
 				foreach($list as $r)
 				{
-					$items[] = '<em>' . phoromatic_ui::h(str_replace('.', ':', $r['schedule']['RunAt'])) . '</em> <a href="?schedules/' . (int)$r['id'] . '">' . phoromatic_ui::h($r['title']) . '</a>';
+					$items[] = '<em>' . phoromatic_ui::h(str_replace('.', ':', $r['schedule']['RunAt'])) . '</em> <a href="?schedules/' . (int)$r['id'] . '">' . phoromatic_ui::title($r['title']) . '</a>';
 				}
 				$out .= '<dt>' . $week[$day] . '</dt><dd>' . implode('<br />', $items) . '</dd>';
 			}
@@ -304,8 +304,8 @@ class phoromatic_schedules implements pts_webui_interface
 			$actions = '<div class="bx-actions">' . $actions . '</div>';
 		}
 		$pills = $info !== null ? self::status_pills($info) : phoromatic_ui::pill('na', 'Inactive');
-		$out = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?schedules">Schedules</a><span aria-current="page">' . $h($row['Title']) . '</span></nav>';
-		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . $h($row['Title']) . ' ' . $pills . '</h1>' . ((string)$row['Description'] !== '' ? '<p class="bx-lede">' . $h($row['Description']) . '</p>' : '') . '</div>' . $actions . '</div>';
+		$out = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?schedules">Schedules</a><span aria-current="page">' . phoromatic_ui::title($row['Title']) . '</span></nav>';
+		$out .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . phoromatic_ui::title($row['Title']) . ' ' . $pills . '</h1>' . ((string)$row['Description'] !== '' ? '<p class="bx-lede">' . $h($row['Description']) . '</p>' : '') . '</div>' . $actions . '</div>';
 		$out .= $notes;
 		if(!$viewer && !$gate_ok)
 		{
@@ -379,7 +379,7 @@ class phoromatic_schedules implements pts_webui_interface
 					continue;
 				}
 				$seen = $sys['LastCommunication'] !== null && $sys['LastCommunication'] !== '' ? strtotime($sys['LastCommunication']) : false;
-				$sys_rows .= '<tr><td class="bx-trunc"><a href="?systems/' . $h($sys['SystemID']) . '">' . $h($sys['Title']) . '</a><br /><span class="bx-muted">' . $h($sys['LocalIP']) . '</span></td><td>' . phoromatic_task_html($sys['CurrentTask']) . '</td><td>' . phoromatic_ui::age($seen === false ? null : max(0, $now - $seen), false, $now) . '</td></tr>';
+				$sys_rows .= '<tr><td class="bx-trunc"><a href="?systems/' . $h($sys['SystemID']) . '">' . phoromatic_ui::title($sys['Title']) . '</a><br /><span class="bx-muted">' . $h($sys['LocalIP']) . '</span></td><td>' . phoromatic_task_html($sys['CurrentTask']) . '</td><td>' . phoromatic_ui::age($seen === false ? null : max(0, $now - $seen), false, $now) . '</td></tr>';
 			}
 			if($sys_rows !== '')
 			{

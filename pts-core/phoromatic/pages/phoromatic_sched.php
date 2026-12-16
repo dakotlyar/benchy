@@ -76,7 +76,7 @@ class phoromatic_sched implements pts_webui_interface
 		}
 		if(isset($_POST['schedule_title']) && !empty($_POST['schedule_title']))
 		{
-			$title = phoromatic_get_posted_var('schedule_title');
+			$title = phoromatic_catalog_sched::strip_unsafe(phoromatic_get_posted_var('schedule_title'));
 			$description = phoromatic_get_posted_var('schedule_description');
 			$pre_install_set_context = phoromatic_get_posted_var('pre_install_set_context');
 			$post_install_set_context = phoromatic_get_posted_var('post_install_set_context');
@@ -177,7 +177,8 @@ class phoromatic_sched implements pts_webui_interface
 							$changes[$field] = array($set($pair[0]), $set($pair[1]));
 						}
 					}
-					if((string)$e_schedule['Title'] !== (string)$title)
+					// the stored title may hold characters the posted one no longer has; only a different visible title is a rename
+					if(phoromatic_catalog_sched::strip_unsafe($e_schedule['Title']) !== (string)$title)
 					{
 						$changes['title'] = array((string)$e_schedule['Title'], (string)$title);
 					}
@@ -243,7 +244,7 @@ class phoromatic_sched implements pts_webui_interface
 		$dis = $lock ? 'disabled="disabled" ' : '';
 		echo phoromatic_webui_header_logged_in();
 		$h = function($t) { return phoromatic_ui::h($t); };
-		$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?schedules">Schedules</a><span aria-current="page">' . ($is_new ? 'Create a schedule' : 'Edit ' . $h($e_schedule['Title'])) . '</span></nav>';
+		$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?schedules">Schedules</a><span aria-current="page">' . ($is_new ? 'Create a schedule' : 'Edit ' . phoromatic_ui::title($e_schedule['Title'])) . '</span></nav>';
 		$main .= '<div class="bx-pagehead"><div><h1 class="bx-title">' . ($is_new ? 'Create' : 'Edit') . ' A Schedule</h1><p class="bx-lede">A test schedule is used to facilitate automatically running a set of test(s) or suite(s) on either a routine timed basis or whenever triggered by an external script or process, e.g. Git/VCS commit, manually triggered, etc.</p></div></div>';
 
 		if($lock)
@@ -253,7 +254,7 @@ class phoromatic_sched implements pts_webui_interface
 		$main .= '<form action="' . $h($_SERVER['REQUEST_URI']) . '" name="add_test" id="add_test" method="post" enctype="multipart/form-data" onsubmit="return validate_schedule();" class="bx-form">' . write_token_in_form();
 		$main .= '<section class="bx-card" aria-labelledby="f-name-h"><div class="bx-card__head"><h2 class="bx-h2" id="f-name-h">Name</h2></div>
 		<div class="bx-field"><label for="f-title">Title <span class="bx-req">(required)</span></label>
-		<input type="text" ' . $dis . 'name="schedule_title" value="' . (!$is_new ? $h($e_schedule['Title']) : null) . '" id="f-title" required="required" /></div>
+		<input type="text" ' . $dis . 'name="schedule_title" value="' . (!$is_new ? phoromatic_ui::title($e_schedule['Title']) : null) . '" id="f-title" required="required" /></div>
 		<div class="bx-field"><label for="schedule_description">Description</label>
 		<textarea name="schedule_description" id="schedule_description" cols="50" rows="3">' . (!$is_new ? $h($e_schedule['Description']) : null) . '</textarea></div></section>';
 
@@ -358,7 +359,7 @@ class phoromatic_sched implements pts_webui_interface
 
 		if($lock)
 		{
-			$main .= '<input type="hidden" name="schedule_title" value="' . htmlspecialchars((string)$e_schedule['Title'], ENT_QUOTES) . '" />';
+			$main .= '<input type="hidden" name="schedule_title" value="' . phoromatic_ui::title($e_schedule['Title']) . '" />';
 			foreach(array('run_on_systems' => $e_schedule['RunTargetSystems'], 'run_on_groups' => $e_schedule['RunTargetGroups'], 'days_active' => $days_active) as $name => $values)
 			{
 				foreach($values as $v)
