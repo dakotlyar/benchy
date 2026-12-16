@@ -72,7 +72,19 @@ class phoromatic_schedules implements pts_webui_interface
 		}
 		return '<time datetime="' . date('Y-m-d\TH:i:s', $ts) . '" title="' . date('Y-m-d H:i', $ts) . '">' . phoromatic_ui::h($text) . '</time>';
 	}
+	// The state pill(s), then "Last run failed" beside them when the cell has room (two pills at most already there); an inactive schedule shows only that
 	protected static function status_pills($r)
+	{
+		$base = self::state_pills($r);
+		$failed = !empty($r['last_failed']) ? (int)$r['last_failed'] : 0;
+		if($failed < 1 || (int)$r['schedule']['State'] !== 1 || substr_count($base, 'class="bx-pill ') > 2)
+		{
+			return $base;
+		}
+		$of = (int)$r['last_total'];
+		return $base . ' ' . phoromatic_ui::pill('warn', $of > 1 && $failed < $of ? 'Last run failed on ' . $failed . ' of ' . $of : 'Last run failed', true);
+	}
+	protected static function state_pills($r)
 	{
 		$s = $r['schedule'];
 		if((int)$s['State'] !== 1)
@@ -149,6 +161,15 @@ class phoromatic_schedules implements pts_webui_interface
 		$d = phoromatic_status::testing($_SESSION['AccountID'], $now);
 		$band = $d['band'];
 		$rows = $d['rows'];
+		$failed = phoromatic_status::failed_schedules($_SESSION['AccountID']);
+		$deleted = $failed === array() ? array() : phoromatic_status::deleted_system_ids($_SESSION['AccountID']);
+		foreach($rows as $i => $r)
+		{
+			// only the systems the schedule targets now count: one removed (or deleted) after it failed no longer holds the marker up
+			$live = array_diff(array_column($r['systems'], 'id'), $deleted);
+			$rows[$i]['last_total'] = count($live);
+			$rows[$i]['last_failed'] = isset($failed[(int)$r['id']]) ? count(array_intersect($failed[(int)$r['id']], $live)) : 0;
+		}
 		$actions = '';
 		if(!PHOROMATIC_USER_IS_VIEWER)
 		{
@@ -259,6 +280,21 @@ class phoromatic_schedules implements pts_webui_interface
 		$h = function($t) { return phoromatic_ui::h($t); };
 		$gate = $viewer ? array('allowed' => false) : phoromatic_catalog_sched::gate($a, $sid);
 		$gate_ok = !$viewer && $gate['allowed'];
+		// a system whose newest ended job for this schedule ended without a result (failed, cancelled, put off): its reason is the desk's, cleaned like a ticket's
+		$fails = array();
+		$newest_fail = null;
+		foreach(phoromatic_server::systems_associated_with_schedule($a, $sid) as $system_id)
+		{
+			$f = phoromatic_status::last_failure($a, $system_id, $sid);
+			if($f !== null)
+			{
+				$fails[$system_id] = $f;
+				if($newest_fail === null || (int)$f['ended_ts'] > (int)$newest_fail['ended_ts'])
+				{
+					$newest_fail = $f + array('system' => $system_id);
+				}
+			}
+		}
 		$info = null;
 		foreach(phoromatic_status::testing($a, $now)['rows'] as $r)
 		{
@@ -335,7 +371,8 @@ class phoromatic_schedules implements pts_webui_interface
 		$out .= '<section class="bx-card" aria-labelledby="sd-h"><div class="bx-card__head"><h2 class="bx-h2" id="sd-h">Schedule</h2></div><p>' . $when . '</p><dl class="bx-facts">' .
 			'<dt>Priority</dt><dd>' . $h($prio) . '</dd>' .
 			'<dt>Next run</dt><dd>' . ($info !== null && $info['active'] ? self::when($info['next_run_ts'], $now) : '<span class="bx-muted">&mdash;</span>') . '</dd>' .
-			'<dt>Last run</dt><dd>' . ($info !== null && $info['last_pprid'] !== null ? phoromatic_ui::age($info['last_run_age'], false, $now) . ' &middot; <a href="?result/' . $h(rawurlencode($info['last_pprid'])) . '">View the result</a>' : '<span class="bx-muted">never</span>') . '</dd>' .
+			'<dt>Last run</dt><dd>' . ($info !== null && $info['last_pprid'] !== null ? phoromatic_ui::age($info['last_run_age'], false, $now) . ' &middot; <a href="?result/' . $h(rawurlencode($info['last_pprid'])) . '">View the result</a>' : '<span class="bx-muted">' . ($newest_fail === null ? 'never' : 'no result yet') . '</span>') .
+				($newest_fail !== null && ($info === null || $info['last_pprid'] === null || (int)$newest_fail['ended_ts'] > $now - (int)$info['last_run_age']) ? '<br />Latest attempt ' . phoromatic_ui::age($newest_fail['ended_ts'] === null ? null : max(0, $now - $newest_fail['ended_ts']), false, $now) . ' on ' . phoromatic_ui::title(phoromatic_server::system_id_to_name($newest_fail['system'])) . ': ' . phoromatic_ui::pill('warn', $h($newest_fail['text']), true, true) : '') . '</dd>' .
 			'<dt>Last modified</dt><dd>' . ($modified !== false && !empty($row['LastModifiedOn']) ? date('j F Y \a\t H:i', $modified) . ' by <strong>' . $h($row['LastModifiedBy']) . '</strong>' : '<span class="bx-muted">not recorded</span>') . '</dd></dl></section>';
 
 		if(!$viewer)
@@ -379,7 +416,7 @@ class phoromatic_schedules implements pts_webui_interface
 					continue;
 				}
 				$seen = $sys['LastCommunication'] !== null && $sys['LastCommunication'] !== '' ? strtotime($sys['LastCommunication']) : false;
-				$sys_rows .= '<tr><td class="bx-trunc"><a href="?systems/' . $h($sys['SystemID']) . '">' . phoromatic_ui::title($sys['Title']) . '</a><br /><span class="bx-muted">' . $h($sys['LocalIP']) . '</span></td><td>' . phoromatic_task_html($sys['CurrentTask']) . '</td><td>' . phoromatic_ui::age($seen === false ? null : max(0, $now - $seen), false, $now) . '</td></tr>';
+				$sys_rows .= '<tr><td class="bx-trunc"><a href="?systems/' . $h($sys['SystemID']) . '">' . phoromatic_ui::title($sys['Title']) . '</a><br /><span class="bx-muted">' . $h($sys['LocalIP']) . '</span></td><td>' . phoromatic_task_html($sys['CurrentTask']) . (isset($fails[$sys['SystemID']]) ? '<br />' . phoromatic_ui::pill('warn', $h($fails[$sys['SystemID']]['text']), true, true) . ' ' . phoromatic_ui::age($fails[$sys['SystemID']]['ended_ts'] === null ? null : max(0, $now - $fails[$sys['SystemID']]['ended_ts']), false, $now) : '') . '</td><td>' . phoromatic_ui::age($seen === false ? null : max(0, $now - $seen), false, $now) . '</td></tr>';
 			}
 			if($sys_rows !== '')
 			{
