@@ -215,7 +215,44 @@ A join code is not secret the way a pairing string is (it is useless to any serv
 
 The output is JSON, one event per line, ending with `"status":"ok"` when pairing worked. Run `benchy-engine --json agent status` to see the state and `benchy-engine --json agent forget` to forget the server. Without `--json`, `benchy-engine agent enroll` only prints the usage text and does nothing.
 
-To keep the agent running on Linux, use the systemd user unit that comes with the engine (`packaging/systemd/benchy-agent.service` in the engine's source; the comments at the top say how to install it). The client does not start or stop the agent when that unit is installed; it says "Started by systemd (benchy-agent.service, ...). Benchy doesn't start, restart or enable it." Where the desktop has no system tray, the Server agent page says so, and recommends the same unit.
+To keep the agent running on Linux, set it up as a systemd user service. Pair the machine first, as the same user. Then save the text below as `~/.config/systemd/user/benchy-agent.service` (make the folder if it isn't there):
+
+```ini
+[Unit]
+Description=Benchy native agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/benchy-engine --json agent run
+KillMode=process
+OOMPolicy=continue
+TimeoutStopSec=90
+SuccessExitStatus=4
+RestartPreventExitStatus=1 4
+Restart=always
+RestartSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
+```
+
+The `ExecStart` line expects the engine at `~/.local/bin/benchy-engine`. If yours is somewhere else, put its full path there. Then turn the service on:
+
+    systemctl --user daemon-reload
+    systemctl --user enable --now benchy-agent
+    loginctl enable-linger $USER
+
+The last line keeps the agent running while you are logged out. `systemctl --user status benchy-agent` shows whether it is running, and `journalctl --user -u benchy-agent` shows what it has been doing. From engine 0.22.1 the Linux engine download includes this file, so you can copy it from there instead.
+
+The service starts the agent again if it crashes or after an engine update. It leaves the agent stopped if you stop it yourself, and also if it can't carry on without you, for example when the server has revoked this machine.
+
+**If you set the service up before engine 0.22.1.** The older file doesn't start the agent again after an engine update. Replace it with the text above and run `systemctl --user daemon-reload` before you update; a running agent carries on in the meantime. If you have already updated and the agent is stopped, run `systemctl --user start benchy-agent` once.
+
+The desktop client does not start or stop the agent when this service is installed; it says "Started by systemd (benchy-agent.service, ...). Benchy doesn't start, restart or enable it." Where the desktop has no system tray, the Server agent page says so, and recommends the same service.
 
 ## What goes wrong
 
