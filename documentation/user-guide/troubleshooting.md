@@ -1,6 +1,6 @@
 # When something goes wrong
 
-This page lists messages people actually meet, what they mean and what to do. It ends with a list of things Benchy 0.26.0 is known not to do well, so you can tell a limitation from a mistake.
+This page lists messages people actually meet, what they mean and what to do. It ends with a list of how Benchy 0.26.0 behaves at its edges, so you can tell what is by design from a mistake.
 
 ## Starting Benchy
 
@@ -396,7 +396,11 @@ Exit code 40. Some items could not be removed and could not be queued. The page 
 
 A silent `uninstall.exe /S` copies itself to `%TEMP%` and returns 0 at once. Run it as `uninstall.exe /S _?=%LOCALAPPDATA%\Benchy` to wait and get the real exit code. See [Uninstall with the command line](reset-and-uninstall.md#uninstall-with-the-command-line).
 
-## Known limitations in 0.23.0
+<a id="known-limitations-in-0230"></a>
+
+## How Benchy works at its edges
+
+These are things Benchy is built to do one way, so you can tell what is by design from a mistake on your side.
 
 - Windows needs `benchy server-trust` for every HTTPS server, even ones with a certificate from a public authority.
 - A CA you trust with `server-trust` is trusted for every Benchy server your machine knows, not just the one it came from.
