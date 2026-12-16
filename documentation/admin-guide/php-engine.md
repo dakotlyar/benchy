@@ -6,7 +6,7 @@ Nothing is removed and nothing that already runs is changed. A schedule, a suite
 
 ## On the server
 
-The rule is simple: the PHP engine is offered where it is already in use, and nowhere else. These are the places it shows:
+The rule is simple: the PHP engine is not offered for new work unless a server administrator turns it on, and whatever already uses it keeps working. These are the places it shows:
 
 | Where | What the PHP engine does there now |
 |---|---|
