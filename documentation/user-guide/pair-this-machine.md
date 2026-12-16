@@ -246,11 +246,17 @@ The `ExecStart` line expects the engine at `~/.local/bin/benchy-engine`. If your
     systemctl --user enable --now benchy-agent
     loginctl enable-linger $USER
 
-The last line keeps the agent running while you are logged out. `systemctl --user status benchy-agent` shows whether it is running, and `journalctl --user -u benchy-agent` shows what it has been doing. From engine 0.22.1 the Linux engine download includes this file, so you can copy it from there instead.
+The last line keeps the agent running while you are logged out. `systemctl --user status benchy-agent` shows whether it is running, and `journalctl --user -u benchy-agent` shows what it has been doing. From Benchy 1.0.0 the Linux engine download includes this file, so you can copy it from there instead.
 
 The service starts the agent again if it crashes or after an engine update. It leaves the agent stopped if you stop it yourself, and also if it can't carry on without you, for example when the server has revoked this machine.
 
-**If you set the service up before engine 0.22.1.** The older file doesn't start the agent again after an engine update. Replace it with the text above and run `systemctl --user daemon-reload` before you update; a running agent carries on in the meantime. If you have already updated and the agent is stopped, run `systemctl --user start benchy-agent` once.
+**If you set the service up before Benchy 1.0.0.** The older file doesn't start the agent again after an engine update, so change it **before** you update to 1.0.0:
+
+1. Replace the file with the text above.
+2. Run `systemctl --user daemon-reload`. A running agent carries on in the meantime.
+3. Update. The agent comes back by itself.
+
+If you have already updated and the agent has stopped, run `systemctl --user start benchy-agent` once. The old agent can take about a minute to stop, or carries on until its job ends, and starting the service before then does nothing. Wait until `systemctl --user status benchy-agent` shows it as inactive.
 
 The desktop client does not start or stop the agent when this service is installed; it says "Started by systemd (benchy-agent.service, ...). Benchy doesn't start, restart or enable it." Where the desktop has no system tray, the Server agent page says so, and recommends the same service.
 
