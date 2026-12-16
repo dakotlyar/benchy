@@ -24,7 +24,7 @@ The tables are grouped by what the test measures: CPU, Memory, Storage, Graphics
 
 **Build tools (Linux).** Most Linux tests download the program's source and compile it, so the machine needs a compiler and `make`. On Debian and Ubuntu the package is `build-essential`, on Arch `base-devel`, on Fedora `make gcc`. Some tests want a little more (`cmake`, `nasm`, `perl` and so on). You do not have to guess: if something is missing, the test does not start, it is marked skipped, and the message names exactly what to install. For example, on a machine without a compiler:
 
-    benchy/c-ray@1.0.2 needs the command make (Install the package build-essential with your package manager); the command gcc (Install the package build-essential with your package manager)
+    benchy/c-ray@1.0.2 needs the command make, the command gcc (Install the package build-essential with your package manager)
 
 Windows tests ship the program ready built, so none of this applies there. A test whose "It needs" cell says "(Linux)" only needs the tools on a Linux machine.
 
