@@ -9,7 +9,7 @@ import time
 import unittest
 import uuid
 
-from bench_helpers import (BOARD, CPU_A, CPU_B, GPU_A, act, bench_audit, bench_of, baseline, drift, drop_schedule, make_bench, new_system, open_session, pp,
+from bench_helpers import (absent_id, BOARD, CPU_A, CPU_B, GPU_A, act, bench_audit, bench_of, baseline, drift, drop_schedule, make_bench, new_system, open_session, pp,
                            promote, req, schedule, sessions, start, swap, system_row, today, token, upload)
 from test_private_repo_http import AID, sql, new_account, srv_sh, FINAL_SCHEMA
 from test_private_repo_tokens import sql_exec
@@ -449,7 +449,7 @@ class TestPagesRender(WebBase):
         pages = ['/?benches', '/?benches/%d' % bid, '/?benches/%d/swap' % bid, '/?benches/%d/swap&prefill=%s' % (bid, sid), '/?benches/%d/end' % bid,
                  '/?benches/%d/demote' % bid, '/?benches/%d/ack/%s' % (bid, sid), '/?benches/%d/session/%d' % (bid, s1), '/?benches/promote/%s' % sid2,
                  '/?benches/components', '/?benches/components/%d' % cid, '/?benches/compare', '/?benches/compare&bench=%d&class=cpu&schedule=0' % bid,
-                 '/?benches/999999', '/?benches/promote/NOPE', '/?systems', '/?systems/%s' % sid, '/?systems/%s' % sid2, '/?result/%s' % pprid, '/?main']
+                 '/?benches/%d' % absent_id('phoromatic_benches', 'BenchID'), '/?benches/promote/NOPE', '/?systems', '/?systems/%s' % sid, '/?systems/%s' % sid2, '/?result/%s' % pprid, '/?main']
         for who, browser in (('admin', self.admin), ('viewer', self.as_user(10)), ('level 3', self.as_user(3))):
             for page in pages:
                 status, _, body = browser.get(page)

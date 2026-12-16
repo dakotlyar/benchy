@@ -9,7 +9,7 @@ import re
 import unittest
 import uuid
 
-from bench_helpers import (CPU_A, CPU_B, act, baseline, bench_audit, bench_of, drift, drop_schedule, make_bench, new_system, open_session,
+from bench_helpers import (absent_id, CPU_A, CPU_B, act, baseline, bench_audit, bench_of, drift, drop_schedule, make_bench, new_system, open_session,
                            result_row, schedule, sessions, start, swap, system_row, today, token, upload)
 from test_private_repo_http import AID, sql, new_account, srv_sh, FINAL_SCHEMA
 from test_private_repo_tokens import sql_exec
@@ -150,7 +150,7 @@ class TestAddMember(WebBase):
         msi7, sid7 = new_system()
         self.assertIn('Bench not found or retired', add(self.admin, bid6, sid7))
         # an unknown bench and a malformed system id
-        self.assertIn('Bench not found', add(self.admin, 999999, sid7))
+        self.assertIn('Bench not found', add(self.admin, absent_id('phoromatic_benches', 'BenchID'), sid7))
         self.assertIn('System not found', add(self.admin, bid, 'no/such'))
         for s in (sid2, sid3, sid4, sid7):
             self.assertIsNone(system_row(s)['BenchID'], s)

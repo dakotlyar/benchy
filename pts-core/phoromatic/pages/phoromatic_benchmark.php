@@ -90,7 +90,7 @@ class phoromatic_benchmark implements pts_webui_interface
 			$targets .= '<tr><td><a href="?systems/' . $h($system_id) . '">' . phoromatic_ui::title($s['title']) . '</a></td><td>' . phoromatic_ui::pill($s['tone'], $h($s['text']), false, true) . '</td><td>' . ($s['result'] !== null ? '<a href="?result/' . $h(rawurlencode($s['result'])) . '">Result</a>' : '') . '</td></tr>';
 		}
 		$out .= '<section class="bx-card bx-card--flush" aria-labelledby="bs-h"><div class="bx-card__head"><h2 class="bx-h2" id="bs-h">Systems</h2></div>' . ($targets === '' ? '<p class="bx-muted">No system is targeted now (the groups may be empty).</p>' : '<div class="bx-table-wrap" role="region" aria-labelledby="bs-h" tabindex="0"><table class="bx-table"><thead><tr><th>System</th><th>Latest request</th><th></th></tr></thead><tbody>' . $targets . '</tbody></table></div>') . '</section>';
-		return $out . '<p class="bx-help">End stops new work; a job that is already running finishes. To run something different, remove this ticket and make a new one.</p>' . self::results_table($tid, time());
+		return $out . (PHOROMATIC_USER_IS_VIEWER ? '' : '<p class="bx-help">End stops new work; a job that is already running finishes. To run something different, remove this ticket and make a new one.</p>') . self::results_table($tid, time());
 	}
 	// ?benchmark: a new native ticket. $posted is what a refused save sent, so it stays on the form
 	protected static function native_form($classic_offered, $error)
@@ -277,16 +277,21 @@ class phoromatic_benchmark implements pts_webui_interface
 	}
 	public static function render_page_process($PATH)
 	{
-		if(PHOROMATIC_USER_IS_VIEWER)
-			return;
-
 		$h = function($t) { return phoromatic_ui::h($t); };
+		// A viewer reads tickets (?benchmark/all and ?benchmark/<id>) but starts nothing: the form paths say so and process nothing
+		if(PHOROMATIC_USER_IS_VIEWER && !(!empty($PATH[0]) && ($PATH[0] == 'all' || is_numeric($PATH[0]))))
+		{
+			echo phoromatic_webui_header_logged_in();
+			echo phoromatic_webui_bare('<div class="bx-pagehead"><div><h1 class="bx-title">Run A Benchmark</h1><p class="bx-lede">Your account can view results but can\'t start benchmarks.</p></div></div>');
+			echo phoromatic_webui_footer();
+			return;
+		}
 		$is_new = true;
 		$e_schedule = false;
 		$form_error = null;
 		if(!empty($PATH[0]) && $PATH[0] == 'all')
 		{
-			$main = '<nav class="bx-crumbs" aria-label="Breadcrumb"><a href="?benchmark">Run a benchmark</a><span aria-current="page">Past tickets</span></nav><div class="bx-pagehead"><div><h1 class="bx-title">Past Benchmark Tickets</h1></div></div>';
+			$main = '<nav class="bx-crumbs" aria-label="Breadcrumb">' . (PHOROMATIC_USER_IS_VIEWER ? '<a href="?schedules">Schedules</a>' : '<a href="?benchmark">Run a benchmark</a>') . '<span aria-current="page">Past tickets</span></nav><div class="bx-pagehead"><div><h1 class="bx-title">Past Benchmark Tickets</h1></div></div>';
 			$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_benchmark_tickets WHERE AccountID = :account_id AND State >= 0 ORDER BY TicketIssueTime DESC');
 			$stmt->bindValue(':account_id', $_SESSION['AccountID']);
 			$result = $stmt->execute();
@@ -296,7 +301,7 @@ class phoromatic_benchmark implements pts_webui_interface
 			{
 				$list .= '<li><a href="?benchmark/' . (int)$row['TicketID'] . '">' . phoromatic_ui::title($row['Title']) . '</a> ' . phoromatic_ui::pill('neutral', phoromatic_tickets::is_native($row) ? 'Native' : 'Classic (PHP)', true) . ((int)$row['TicketIssueTime'] > 0 ? ' <span class="bx-muted">issued ' . $h(date('j M Y H:i', (int)$row['TicketIssueTime'])) . '</span>' : '') . '</li>';
 			}
-			$main .= '<section class="bx-card">' . ($list === '' ? '<div class="bx-empty"><p class="bx-empty__title">No benchmark tickets yet</p><p><a class="bx-btn bx-btn--primary" href="?benchmark">Run a benchmark</a></p></div>' : '<ul class="bx-list">' . $list . '</ul>') . '</section>';
+			$main .= '<section class="bx-card">' . ($list === '' ? '<div class="bx-empty"><p class="bx-empty__title">No benchmark tickets yet</p>' . (PHOROMATIC_USER_IS_VIEWER ? '' : '<p><a class="bx-btn bx-btn--primary" href="?benchmark">Run a benchmark</a></p>') . '</div>' : '<ul class="bx-list">' . $list . '</ul>') . '</section>';
 		}
 		else if(!empty($PATH[0]) && is_numeric($PATH[0]))
 		{
@@ -313,7 +318,7 @@ class phoromatic_benchmark implements pts_webui_interface
 			}
 			else
 			{
-				$ticket_action = isset($_POST['ticket_action']) && is_string($_POST['ticket_action']) ? $_POST['ticket_action'] : null;
+				$ticket_action = !PHOROMATIC_USER_IS_VIEWER && isset($_POST['ticket_action']) && is_string($_POST['ticket_action']) ? $_POST['ticket_action'] : null;
 				if(phoromatic_tickets::is_native($row))
 				{
 					$notes = '';
@@ -372,6 +377,11 @@ class phoromatic_benchmark implements pts_webui_interface
 			$pts_offered = phoromatic_server::pts_engine_offered();
 			$native_posted = isset($_POST['ticket_engine']) && $_POST['ticket_engine'] === 'native';
 			$native_error = null;
+			$refused = 'Nothing was started: the form could not be verified (it may have been open too long, or came from another site). Open the page again and start the benchmark from there.';
+			if($native_posted && !phoromatic_post_allowed())
+			{
+				$native_error = $refused;
+			}
 			if($native_posted && phoromatic_post_allowed())
 			{
 				$made = phoromatic_tickets::create($_SESSION['AccountID'], $_POST);
@@ -393,7 +403,11 @@ class phoromatic_benchmark implements pts_webui_interface
 				$suite_to_run = phoromatic_get_posted_var('suite_to_run');
 
 				$form_error = null;
-				if(strlen($title) < 3)
+				if(!phoromatic_post_allowed())
+				{
+					$form_error = array('', $refused);
+				}
+				else if(strlen($title) < 3)
 				{
 					$form_error = array('benchmark_title', 'Title must be at least three characters.');
 				}
@@ -512,7 +526,7 @@ class phoromatic_benchmark implements pts_webui_interface
 				$posted = function($k) { return isset($_POST[$k]) && is_string($_POST[$k]) ? $_POST[$k] : ''; };
 				$err = function($field) use ($form_error, $h) { return $form_error !== null && $form_error[0] === $field ? ' aria-invalid="true" aria-describedby="' . $h($field) . '-err"' : ''; };
 				$err_msg = function($field) use ($form_error, $h) { return $form_error !== null && $form_error[0] === $field ? '<p class="bx-error" id="' . $h($field) . '-err">' . $h($form_error[1]) . '</p>' : ''; };
-				$main .= '<form action="' . $h($_SERVER['REQUEST_URI']) . '" name="run_benchmark" id="run_benchmark" method="post" enctype="multipart/form-data" onsubmit="return validate_run_benchmark();" class="bx-form">';
+				$main .= '<form action="' . $h($_SERVER['REQUEST_URI']) . '" name="run_benchmark" id="run_benchmark" method="post" enctype="multipart/form-data" onsubmit="return validate_run_benchmark();" class="bx-form">' . write_token_in_form();
 				$main .= '<section class="bx-card" aria-labelledby="b-name-h"><div class="bx-card__head"><h2 class="bx-h2" id="b-name-h">Name</h2></div>
 				<div class="bx-field"><label for="benchmark_title">Title</label><p class="bx-help" id="benchmark_title-help">The title is the name of the result file for this test run.</p>
 				<input type="text" name="benchmark_title" value="' . (!$is_new ? $h($e_schedule['Title']) : $h($posted('benchmark_title'))) . '" id="benchmark_title" required="required"' . $err('benchmark_title') . ' />' . $err_msg('benchmark_title') . '</div>
