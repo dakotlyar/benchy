@@ -6,7 +6,7 @@ Run a benchmark now uses the native engine. It runs tests from the signed catalo
 
 ## Start a benchmark
 
-1. Open **Testing** in the main menu and choose **Run a benchmark**. (The **Run a benchmark** button on the Tests page goes to the same place.) A Viewer can't start benchmarks, so this page is left out of their menu.
+1. Open **Testing** in the main menu and choose **Run a benchmark**. (The **Run a benchmark** button on the Tests page goes to the same place.) A Viewer can't start benchmarks, so this page is left out of their menu. A Viewer who opens the address sees "Your account can view results but can't start benchmarks."
 2. Under **Name**, type a **Title**. It becomes the name of the result, and it must have at least three characters. The **Description** is optional.
 3. Under **What To Run**, either choose a **Suite** from the list, or tick tests. Do one or the other, not both and not neither. The suites are the ones built on the server's **Build a suite** page, each with the number of tests in it. The tests are grouped by category, with the platforms each one runs on, and a **Needs administrator** tag on the ones that install for all users or run as administrator.
 4. Under **System Targets**, tick the **Systems** and the **Groups** that should run it. A group means every system in it. Next to each system the page says when it was last seen, and tags one that is still on the PHP engine with "On the PHP engine, won't run this".
@@ -61,7 +61,7 @@ Sometimes a row does not say anything about progress. It gives a reason that the
 
 ## End, Repeat and Remove
 
-The three buttons at the top of the ticket page change what happens next. A ticket cannot be edited. To run something different, remove it and start a new one.
+The three buttons at the top of the ticket page change what happens next. A ticket cannot be edited. To run something different, remove it and start a new one. A Viewer sees a ticket's page and **Past Benchmark Tickets** in full, with the results and the reasons a system is held, but without these three buttons.
 
 - **End Ticket** stops the ticket handing out new work. The tag changes to **Ended**, and systems that had not started show "Not run (the ticket was ended)". A job that a system is already running finishes, and its result comes back as usual. The button is only there while the ticket is active.
 - **Repeat Ticket** runs the same tests again on the same systems, including a system that has already done it. The ticket becomes **Active** again if it was ended. For a ticket with administrator tests, Repeat needs an account administrator, as making it did.
