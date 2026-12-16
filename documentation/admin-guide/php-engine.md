@@ -36,7 +36,7 @@ While the PHP engine is offered, **Run a benchmark** shows the line "Engine: Nat
 
 ### An existing PHP machine does not make PHP work "in use"
 
-A machine that is on the PHP engine does not count as "already in use" when you make something new for it. The rule looks at schedules, suites and tickets, not at machines. So if you have a PHP machine and create a new PHP schedule for it, the schedule starts with no PHP tests, and it has no **Add A Test** box to add one with. You will see only **Add A Native Test**.
+A machine that is on the PHP engine does not count as "already in use" when you make something new for it. The rule looks at what that schedule or suite already holds, not at machines or past tickets. So if you have a PHP machine and create a new PHP schedule for it, the schedule starts with no PHP tests, and it has no **Add A Test** box to add one with. You will see only **Add A Native Test**.
 
 The way to do it is to switch the setting on first: turn on **Offer it for new work too**, create the schedule and add its PHP tests, and, if you want the engine hidden again, switch it back. The schedule keeps working afterward, because it now holds PHP tests. The same goes for a new Phoronix suite, and for a new PHP ticket (`?benchmark/classic`). If you would rather not keep any PHP work growing, the better answer is to move the machine to the native engine; the system's page has **Switch to the native engine…**, and it lists what would stop running.
 

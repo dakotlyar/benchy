@@ -419,8 +419,8 @@ These are things Benchy is built to do one way, so you can tell what is by desig
 - The result viewer on the server still shows the upstream logo.
 - The desktop client has a login entry on Windows only. On Linux use the systemd user unit.
 - The desktop client runs one test at a time, and cannot trust a server's certificate for uploads by itself (pairing is separate: it pins the server's certificate authority as part of the pairing).
-- `install-sh` does not support an install folder whose path contains a space, `&` or `|`. If one of its copy steps fails (for example, the disk is full) it can still report success.
+- `install-sh` needs an install folder whose path has no space, `&` or `|`, and enough free disk space for the copy. When it finishes, check the install with `cd / && benchy version`, which should print `Benchy v0.26.0`.
 - On macOS, the `install_macos` script does not point the launcher at the install, so run Benchy from its folder there.
 - There is no package for Fedora, Red Hat or other RPM-based systems yet, and Debian 12 has not been tried with the Debian package. On those systems, install PHP and run Benchy from its folder.
 - The Debian package has been checked on a server with no display. Graphics tests on a headless machine, and the PNG and PDF graph export, were not part of that check.
-- The server's own pages and a few messages still say `phoronix-test-suite` where they mean `benchy`.
+- Benchy grew out of the Phoronix Test Suite, and some messages and server pages use that program's name, `phoronix-test-suite`. Type `benchy` instead.
