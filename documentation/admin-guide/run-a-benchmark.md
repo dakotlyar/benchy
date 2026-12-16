@@ -36,7 +36,7 @@ At the top are the title, a **Native** tag, and **Active** while the ticket stil
 | Issued | The system has taken the work and is starting. |
 | Running | The system is running it now. |
 | Done, with a **Result** link | It finished and the result is on the server. The same result is listed under **Test Results** at the bottom of the page. |
-| Ended: *status* (*reason*) | The job ended without a result, for example "Ended: cancelled (local_cancel)" when someone at the machine cancelled it. |
+| Ended: *status*, with the *reason* under it | The job ended without a result. The tag holds the state and the reason follows as plain text, for example "Ended: cancelled" with "local_cancel" under it when someone at the machine cancelled it. |
 | Not run (the ticket was ended) | You pressed **End Ticket** before this system took it. |
 | Not started: the system did not check in in time. Repeat issues it again. | More than a day has gone by since the ticket and the system never asked. Switch the machine on, then use **Repeat Ticket**. |
 

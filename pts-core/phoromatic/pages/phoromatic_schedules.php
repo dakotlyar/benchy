@@ -380,7 +380,7 @@ class phoromatic_schedules implements pts_webui_interface
 			'<dt>Priority</dt><dd>' . $h($prio) . '</dd>' .
 			'<dt>Next run</dt><dd>' . ($info !== null && $info['active'] ? self::when($info['next_run_ts'], $now) : '<span class="bx-muted">&mdash;</span>') . '</dd>' .
 			'<dt>Last run</dt><dd>' . ($info !== null && $info['last_pprid'] !== null ? phoromatic_ui::age($info['last_run_age'], false, $now) . ' &middot; <a href="?result/' . $h(rawurlencode($info['last_pprid'])) . '">View the result</a>' : '<span class="bx-muted">' . ($newest_fail === null ? 'never' : 'no result yet') . '</span>') .
-				($newest_fail !== null && ($info === null || $info['last_pprid'] === null || (int)$newest_fail['ended_ts'] > $now - (int)$info['last_run_age']) ? '<br />Latest attempt ' . phoromatic_ui::age($newest_fail['ended_ts'] === null ? null : max(0, $now - $newest_fail['ended_ts']), false, $now) . ' on ' . phoromatic_ui::title(phoromatic_server::system_id_to_name($newest_fail['system'])) . ': ' . phoromatic_ui::pill('warn', $h($newest_fail['text']), true, true) : '') . '</dd>' .
+				($newest_fail !== null && ($info === null || $info['last_pprid'] === null || (int)$newest_fail['ended_ts'] > $now - (int)$info['last_run_age']) ? '<br />Latest attempt ' . phoromatic_ui::age($newest_fail['ended_ts'] === null ? null : max(0, $now - $newest_fail['ended_ts']), false, $now) . ' on ' . phoromatic_ui::title(phoromatic_server::system_id_to_name($newest_fail['system'])) . ': ' . phoromatic_ui::pill_reason('warn', $newest_fail['state'], $newest_fail['reason'], true) : '') . '</dd>' .
 			'<dt>Last modified</dt><dd>' . ($modified !== false && !empty($row['LastModifiedOn']) ? date('j F Y \a\t H:i', $modified) . ' by <strong>' . $h($row['LastModifiedBy']) . '</strong>' : '<span class="bx-muted">not recorded</span>') . '</dd></dl></section>';
 
 		if(!$viewer)
@@ -424,7 +424,7 @@ class phoromatic_schedules implements pts_webui_interface
 					continue;
 				}
 				$seen = $sys['LastCommunication'] !== null && $sys['LastCommunication'] !== '' ? strtotime($sys['LastCommunication']) : false;
-				$sys_rows .= '<tr><td class="bx-trunc"><a href="?systems/' . $h($sys['SystemID']) . '">' . phoromatic_ui::title($sys['Title']) . '</a><br /><span class="bx-muted">' . $h($sys['LocalIP']) . '</span></td><td>' . phoromatic_task_html($sys['CurrentTask']) . (isset($fails[$sys['SystemID']]) ? '<br />' . phoromatic_ui::pill('warn', $h($fails[$sys['SystemID']]['text']), true, true) . ' ' . phoromatic_ui::age($fails[$sys['SystemID']]['ended_ts'] === null ? null : max(0, $now - $fails[$sys['SystemID']]['ended_ts']), false, $now) : '') . '</td><td>' . phoromatic_ui::age($seen === false ? null : max(0, $now - $seen), false, $now) . '</td></tr>';
+				$sys_rows .= '<tr><td class="bx-trunc"><a href="?systems/' . $h($sys['SystemID']) . '">' . phoromatic_ui::title($sys['Title']) . '</a><br /><span class="bx-muted">' . $h($sys['LocalIP']) . '</span></td><td>' . phoromatic_task_html($sys['CurrentTask']) . (isset($fails[$sys['SystemID']]) ? '<br />' . phoromatic_ui::pill_reason('warn', $fails[$sys['SystemID']]['state'], $fails[$sys['SystemID']]['reason'], true) . ' ' . phoromatic_ui::age($fails[$sys['SystemID']]['ended_ts'] === null ? null : max(0, $now - $fails[$sys['SystemID']]['ended_ts']), false, $now) : '') . '</td><td>' . phoromatic_ui::age($seen === false ? null : max(0, $now - $seen), false, $now) . '</td></tr>';
 			}
 			if($sys_rows !== '')
 			{

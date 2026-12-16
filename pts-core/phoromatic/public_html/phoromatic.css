@@ -1841,6 +1841,9 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 .bx-pill--wrap { white-space: normal; overflow-wrap: break-word; max-width: 18em; }
 /* a pill in a table cell keeps its own width: max-width 100% of an auto-width cell clipped it inside the scrolling wrapper on a phone */
 .bx-table td .bx-pill:not(.bx-pill--wrap) { max-width: none; }
+/* a job that ended without a result: the pill holds the state, the reason follows as ordinary wrapped text under it */
+.bx-ended { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; vertical-align: top; }
+.bx-ended__why { max-width: 100%; font-size: 12px; line-height: 1.45; color: var(--ph-text, inherit); white-space: normal; overflow-wrap: anywhere; }
 .bx-pill--sm { padding: 1px 8px; font-size: 11px; }
 .bx-pill--sm .bx-pill__dot { width: 6px; height: 6px; }
 

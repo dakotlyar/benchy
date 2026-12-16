@@ -85,6 +85,20 @@ class Base(WebBase):
 
 
 class TestTickets(Base):
+    def test_the_ticket_page_shows_a_long_failure_reason_whole_and_outside_the_pill(self):
+        token, sid = self.agent('r')
+        ticket, _, title = self.create(**{'run_on_systems[]': [sid], 'native_tests[]': ['benchy/stream']})
+        msi, pts = new_system()
+        req(msi, 'start')
+        job, _ = get_job(token)
+        self.assertIsNotNone(job)
+        tail = 'libpcre2-dev'
+        reason = ('needs the command make (install ' + ' '.join('qcpackage%d' % i for i in range(22)) + ' ')[:292 - len(tail)] + tail
+        call('/api/v2/jobs/%d/end' % job['id'], {'status': 'failed', 'reason': reason, 'run': None}, token=token)
+        page = self.admin.get('/?benchmark/%d' % ticket['TicketID'])[2]
+        self.assertIn('Ended: failed</span><span class="bx-ended__why">' + reason + '</span>', page)
+        self.assertNotIn('(' + reason + ')', page)
+
     def test_create_run_result_end_repeat_remove(self):
         token, sid = self.agent()
         self.assertIn('name="ticket_engine" value="native"', self.admin.get(FORM)[2])

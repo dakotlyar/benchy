@@ -387,7 +387,8 @@ class phoromatic_status
 			return null;
 		}
 		$t = strtotime((string)$job['EndedOn']);
-		return array('text' => phoromatic_tickets::ended_text($job), 'ended_ts' => $t === false ? null : $t, 'status' => (string)$job['EndStatus']);
+		$parts = phoromatic_tickets::ended_parts($job);
+		return array('text' => phoromatic_tickets::ended_text($job), 'state' => $parts['state'], 'reason' => $parts['reason'], 'ended_ts' => $t === false ? null : $t, 'status' => (string)$job['EndStatus']);
 	}
 	// ScheduleID => the systems whose newest ended job for it is a failure with no result (one pass over the account's ended jobs: about 50 ms for
 	// 50,000 of them, measured). Only "failed" counts: a deferred job waits for an approval or setup, which the schedule's own state shows, and a

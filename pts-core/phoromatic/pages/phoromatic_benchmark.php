@@ -87,7 +87,7 @@ class phoromatic_benchmark implements pts_webui_interface
 		$targets = '';
 		foreach(phoromatic_tickets::statuses($account_id, $row) as $system_id => $s)
 		{
-			$targets .= '<tr><td><a href="?systems/' . $h($system_id) . '">' . phoromatic_ui::title($s['title']) . '</a></td><td>' . phoromatic_ui::pill($s['tone'], $h($s['text']), false, true) . '</td><td>' . ($s['result'] !== null ? '<a href="?result/' . $h(rawurlencode($s['result'])) . '">Result</a>' : '') . '</td></tr>';
+			$targets .= '<tr><td><a href="?systems/' . $h($system_id) . '">' . phoromatic_ui::title($s['title']) . '</a></td><td>' . ($s['reason'] !== '' ? phoromatic_ui::pill_reason($s['tone'], $s['text'], $s['reason']) : phoromatic_ui::pill($s['tone'], $h($s['text']), false, true)) . '</td><td>' . ($s['result'] !== null ? '<a href="?result/' . $h(rawurlencode($s['result'])) . '">Result</a>' : '') . '</td></tr>';
 		}
 		$out .= '<section class="bx-card bx-card--flush" aria-labelledby="bs-h"><div class="bx-card__head"><h2 class="bx-h2" id="bs-h">Systems</h2></div>' . ($targets === '' ? '<p class="bx-muted">No system is targeted now (the groups may be empty).</p>' : '<div class="bx-table-wrap" role="region" aria-labelledby="bs-h" tabindex="0"><table class="bx-table"><thead><tr><th>System</th><th>Latest request</th><th></th></tr></thead><tbody>' . $targets . '</tbody></table></div>') . '</section>';
 		return $out . (PHOROMATIC_USER_IS_VIEWER ? '' : '<p class="bx-help">End stops new work; a job that is already running finishes. To run something different, remove this ticket and make a new one.</p>') . self::results_table($tid, time());

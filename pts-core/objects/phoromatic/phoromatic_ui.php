@@ -54,6 +54,12 @@ class phoromatic_ui
 		$tone = in_array($tone, array('good', 'warn', 'bad', 'info', 'na', 'neutral'), true) ? $tone : 'neutral';
 		return '<span class="bx-pill bx-pill--' . $tone . ($small ? ' bx-pill--sm' : '') . ($wrap ? ' bx-pill--wrap' : '') . '"><span class="bx-pill__dot" aria-hidden="true"></span>' . $html . '</span>';
 	}
+	// A state pill with the reason after it as plain wrapped text under the pill (the pill holds only the state, so a long reason never sits in an oval).
+	// $state and $reason are plain text; both are escaped here.
+	public static function pill_reason($tone, $state, $reason, $small = false)
+	{
+		return '<span class="bx-ended">' . self::pill($tone, self::h($state), $small) . ($reason === '' ? '' : '<span class="bx-ended__why">' . self::h($reason) . '</span>') . '</span>';
+	}
 	public static function age($age_seconds, $late = false, $now = null)
 	{
 		// An age from "seconds since" (null = never): the one helper for every age on a page. A late system also says so in words.

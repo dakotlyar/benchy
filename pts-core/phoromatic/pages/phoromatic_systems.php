@@ -523,13 +523,14 @@ class phoromatic_systems implements pts_webui_interface
 				$state = 'Unknown';
 				break;
 		}
-		$est = phoromatic_server::estimated_time_remaining_string($row['EstimatedTimeForTask'], $row['LastCommunication']);
+		// the estimate belongs to a task that is running; an idle system keeps its last one, which would read as time left for nothing
+		$est = $st !== null && $st['state'] === 'running' ? phoromatic_server::estimated_time_remaining_string($row['EstimatedTimeForTask'], $row['LastCommunication']) : null;
 		$facts = array('State' => $state, 'Last communication' => phoromatic_server::user_friendly_timedate($row['LastCommunication']), 'Time left for task' => $est === null ? '&mdash;' : self::h($est));
 		// the newest job, when it ended without a result: a scheduled run that failed leaves nothing else to see
 		$failure = phoromatic_status::last_failure($_SESSION['AccountID'], $row['SystemID']);
 		if($failure !== null)
 		{
-			$facts['Last job'] = phoromatic_ui::pill('warn', self::h($failure['text']), true, true) . ' ' . phoromatic_ui::age($failure['ended_ts'] === null ? null : max(0, time() - $failure['ended_ts']));
+			$facts['Last job'] = phoromatic_ui::pill_reason('warn', $failure['state'], $failure['reason'], true) . ' ' . phoromatic_ui::age($failure['ended_ts'] === null ? null : max(0, time() - $failure['ended_ts']));
 		}
 		$facts += array(
 			'Benchy client' => '<span class="bx-mono">' . self::h((string)$row['ClientVersion']) . '</span>', 'Initial creation' => phoromatic_server::user_friendly_timedate($row['CreatedOn']), 'System ID' => '<span class="bx-mono">' . $h_id . '</span>',

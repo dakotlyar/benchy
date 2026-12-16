@@ -47,6 +47,11 @@ class TestFailedRuns(WebBase):
                                   "VALUES ('%s', '%s', 'schedule', %d, 'qc trigger', '%s', '{}', 'ended', '%s', %s, %s, %s, '%s', '%s')"
                                   % (account or AID, sid or self.sid, self.sched, self.mark, status, reason_sql, deferred, 'NULL' if upload is None else upload, stamp(ago + 60), stamp(ago))), 'ok')
 
+    def assertEnded(self, page, state, reason):
+        # the pill holds only the state; the reason follows as plain text in its own element, never inside the pill
+        self.assertIn(state + '</span><span class="bx-ended__why">' + reason + '</span>', page)
+        self.assertNotIn('(' + reason + ')', page)
+
     def pages(self, browser=None):
         b = browser or self.admin
         return (b.get('/?schedules/%d' % self.sched)[2], b.get('/?systems/%s' % self.sid)[2], b.get('/?schedules')[2])
@@ -117,22 +122,22 @@ class TestFailedRuns(WebBase):
     def test_only_failed_marks_the_list_but_cancelled_and_deferred_show_on_the_schedule_page(self):
         self.job('cancelled', 'local_cancel')
         sched, system, listing = self.pages()
-        self.assertIn('Ended: cancelled (local_cancel)', sched)
+        self.assertEnded(sched, 'Ended: cancelled', 'local_cancel')
         self.assertNotIn('Last run failed', self.row(listing))
         self.job('deferred', None, kind='admin_needed')
         sched, system, listing = self.pages()
-        self.assertIn('Ended: deferred (admin_needed)', sched)
-        self.assertIn('Ended: deferred (admin_needed)', system)
+        self.assertEnded(sched, 'Ended: deferred', 'admin_needed')
+        self.assertEnded(system, 'Ended: deferred', 'admin_needed')
         self.assertNotIn('Last run failed', self.row(listing))
 
     def test_failed_without_upload_shows_and_a_later_success_clears_it(self):
         self.job('failed', 'qc test exploded', ago=300)
         sched, system, listing = self.pages()
-        self.assertIn('Ended: failed (qc test exploded)', sched)
+        self.assertEnded(sched, 'Ended: failed', 'qc test exploded')
         self.assertIn('no result yet', sched)
         self.assertNotIn('never', sched.split('<dt>Last run</dt><dd>', 1)[1].split('</dd>', 1)[0], 'a run that failed is not "never"')
         self.assertIn('Latest attempt', sched)
-        self.assertIn('Ended: failed (qc test exploded)', system)
+        self.assertEnded(system, 'Ended: failed', 'qc test exploded')
         self.assertIn('Last job', system)
         self.assertIn('Last run failed', listing)
         self.job('ok', None, ago=10)
@@ -157,13 +162,29 @@ class TestFailedRuns(WebBase):
         sched = self.pages()[0]
         self.assertIn('View the result', sched)
         self.assertIn('Latest attempt', sched)
-        self.assertIn('Ended: failed (qc newer failure)', sched)
+        self.assertEnded(sched, 'Ended: failed', 'qc newer failure')
 
     def test_cancelled_and_deferred_are_worded_like_a_ticket(self):
         self.job('cancelled', 'local_cancel')
-        self.assertIn('Ended: cancelled (local_cancel)', self.pages()[0])
+        self.assertEnded(self.pages()[0], 'Ended: cancelled', 'local_cancel')
         self.job('deferred', None, kind='admin_needed', ago=-5)
-        self.assertIn('Ended: deferred (admin_needed)', self.pages()[1])
+        self.assertEnded(self.pages()[1], 'Ended: deferred', 'admin_needed')
+
+    def test_a_long_reason_is_shown_up_to_300_characters_outside_the_pill(self):
+        # a package list like aircrack-ng's (292 characters): its last package must be there
+        tail = 'libpcre2-dev'
+        reason = ('needs the command make (install ' + ' '.join('qcpackage%d' % i for i in range(22)) + ' ')[:292 - len(tail)] + tail
+        self.assertEqual(len(reason), 292)
+        self.job('failed', reason)
+        sched, system, listing = self.pages()
+        for page in (sched, system):
+            self.assertEnded(page, 'Ended: failed', reason)
+        longer = 'x' * 20 + ' ' + 'y' * 379                                  # 400 characters: cut at 300, with an ellipsis, never more
+        self.job('failed', longer)
+        sched, system, listing = self.pages()
+        for page in (sched, system):
+            self.assertIn('<span class="bx-ended__why">' + longer[:297] + '...</span>', page)
+            self.assertNotIn('y' * 300, page)
 
     def test_a_reason_with_markup_and_an_rlo_is_cleaned_and_escaped(self):
         self.job('failed', '<script>alert(1)</script> ‮evil <b>x</b>')
@@ -180,8 +201,8 @@ class TestFailedRuns(WebBase):
         self.assertNotIn('Last run failed', self.pages()[2])
         self.job('failed', 'qc ours')
         sched, system, listing = self.pages(self.as_user(10))
-        self.assertIn('Ended: failed (qc ours)', sched)
-        self.assertIn('Ended: failed (qc ours)', system)
+        self.assertEnded(sched, 'Ended: failed', 'qc ours')
+        self.assertEnded(system, 'Ended: failed', 'qc ours')
         self.assertIn('Last run failed', listing)
         self.assertNotIn('qc theirs', sched + system + listing)
 

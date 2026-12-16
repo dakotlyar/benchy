@@ -371,8 +371,15 @@ class phoromatic_tickets
 	// the reason cleaned as the desk sent it
 	public static function ended_text($job)
 	{
+		$p = self::ended_parts($job);
+		return $p['state'] . ($p['reason'] !== '' ? ' (' . $p['reason'] . ')' : '');
+	}
+	// The same, in two pieces for the pages: the state ("Ended: failed", for a pill) and the reason as the desk sent it, cleaned and cut at 300
+	// characters (the most the server keeps), for plain wrapped text beside or under the pill. Plain text, escape it on output.
+	public static function ended_parts($job)
+	{
 		$why = trim((string)($job['EndStatus'] === 'deferred' ? $job['DeferredKind'] : $job['EndReason']));
-		return 'Ended: ' . $job['EndStatus'] . ($why !== '' ? ' (' . phoromatic_catalog_sched::clean($why, 200) . ')' : '');
+		return array('state' => 'Ended: ' . $job['EndStatus'], 'reason' => $why !== '' ? phoromatic_catalog_sched::clean($why, 300) : '');
 	}
 
 	// SystemID => array(text, tone, upload PPRID or null) for the newest trigger that applies to the system
@@ -423,7 +430,8 @@ class phoromatic_tickets
 			}
 			else if($job !== null)
 			{
-				$state = array(self::ended_text($job), 'warn');
+				$parts = self::ended_parts($job);
+				$state = array($parts['state'], 'warn', $parts['reason']);
 			}
 			else if((int)$ticket['State'] != 1)
 			{
@@ -445,7 +453,7 @@ class phoromatic_tickets
 			{
 				$state = array('Waiting for the system to check in', 'info');
 			}
-			$out[$sid] = array('title' => $sys['Title'], 'text' => $state[0], 'tone' => $state[1], 'result' => $result);
+			$out[$sid] = array('title' => $sys['Title'], 'text' => $state[0], 'tone' => $state[1], 'reason' => isset($state[2]) ? $state[2] : '', 'result' => $result);
 		}
 		return $out;
 	}
