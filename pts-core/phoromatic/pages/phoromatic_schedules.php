@@ -30,6 +30,14 @@ class phoromatic_schedules implements pts_webui_interface
 	{
 		return null;
 	}
+	protected static function native_test_count($account_id, $schedule_id)
+	{
+		$stmt = phoromatic_server::$db->prepare('SELECT COUNT(*) AS n FROM phoromatic_schedules_native_tests WHERE AccountID = :a AND ScheduleID = :s');
+		$stmt->bindValue(':a', $account_id);
+		$stmt->bindValue(':s', $schedule_id);
+		$row = $stmt->execute()->fetchArray();
+		return $row ? (int)$row['n'] : 0;
+	}
 	protected static function takes_pts_tests($account_id, $schedule_id)
 	{
 		if(phoromatic_server::pts_engine_offered())
@@ -435,7 +443,7 @@ class phoromatic_schedules implements pts_webui_interface
 			$test_count++;
 			$test_rows .= '<li>' . $h($t['TestProfile']) . ($t['TestDescription'] != null ? ' - <em>' . $h($t['TestDescription']) . '</em>' : '') . (!$viewer ? '<span class="bx-list__end"><form action="?schedules/' . $sid . '/remove/' . $h(base64_encode(implode(PHP_EOL, array($t['TestProfile'], $t['TestArguments'])))) . '" method="post" class="bx-form-inline">' . write_token_in_form() . '<input type="submit" value="Remove Test" /></form></span>' : '') . '</li>';
 		}
-		$out .= '<section class="bx-card" aria-labelledby="st-h"><div class="bx-card__head"><h2 class="bx-h2" id="st-h">Tests to run <span class="bx-count">' . $test_count . '</span></h2></div>' . ($test_count == 0 ? '<p class="bx-muted">No tests have been added yet for this test schedule.</p>' : '<ul class="bx-list">' . $test_rows . '</ul>') . '</section>';
+		$out .= '<section class="bx-card" aria-labelledby="st-h"><div class="bx-card__head"><h2 class="bx-h2" id="st-h">Tests to run <span class="bx-count">' . $test_count . '</span></h2></div>' . ($test_count == 0 ? '<p class="bx-muted">' . (self::native_test_count($a, $sid) > 0 ? 'No Phoronix (PHP) tests on this schedule. Its native tests and suites are listed below.' : 'No tests have been added yet for this test schedule.') . '</p>' : '<ul class="bx-list">' . $test_rows . '</ul>') . '</section>';
 
 		$out .= '<section class="bx-card">' . phoromatic_native_admin::schedule_box($a, $sid, !$viewer) . '</section>';
 

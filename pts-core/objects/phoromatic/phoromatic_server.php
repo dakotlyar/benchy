@@ -2842,7 +2842,7 @@ class phoromatic_server
 	}
 	public static function time_to_next_scheduled_job($account_id, $system_id)
 	{
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 AND (SELECT COUNT(*) FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID) > 0');
+		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 AND ((SELECT COUNT(*) FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID) + (SELECT COUNT(*) FROM phoromatic_schedules_native_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID)) > 0');
 		$stmt->bindValue(':account_id', $account_id);
 		$result = $stmt->execute();
 		$scheduled_times = array();
@@ -2966,7 +2966,7 @@ class phoromatic_server
 	{
 		$schedules = array();
 		$show_day_of_week = date('N') - 1;
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 AND (SELECT COUNT(*) FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID) > 0 AND ActiveOn LIKE :active_day ORDER BY RunAt ASC');
+		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 AND ((SELECT COUNT(*) FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID) + (SELECT COUNT(*) FROM phoromatic_schedules_native_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID)) > 0 AND ActiveOn LIKE :active_day ORDER BY RunAt ASC');
 		$stmt->bindValue(':account_id', $account_id);
 		$stmt->bindValue(':active_day', '%' . $show_day_of_week . '%');
 		$result = $stmt->execute();
@@ -2982,7 +2982,7 @@ class phoromatic_server
 	{
 		$schedules = array();
 		$show_day_of_week = date('N') - 1;
-		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 AND (SELECT COUNT(*) FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID) > 0 ORDER BY RunAt ASC');
+		$stmt = phoromatic_server::$db->prepare('SELECT * FROM phoromatic_schedules WHERE AccountID = :account_id AND State = 1 AND ((SELECT COUNT(*) FROM phoromatic_schedules_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID) + (SELECT COUNT(*) FROM phoromatic_schedules_native_tests WHERE AccountID = :account_id AND ScheduleID = phoromatic_schedules.ScheduleID)) > 0 ORDER BY RunAt ASC');
 		$stmt->bindValue(':account_id', $account_id);
 		$result = $stmt->execute();
 
