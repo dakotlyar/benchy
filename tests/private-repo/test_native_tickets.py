@@ -88,13 +88,12 @@ class TestTickets(Base):
     def test_the_ticket_page_shows_a_long_failure_reason_whole_and_outside_the_pill(self):
         token, sid = self.agent('b')
         ticket, _, title = self.create(**{'run_on_systems[]': [sid], 'native_tests[]': ['benchy/stream']})
-        msi, pts = new_system()
-        req(msi, 'start')
-        job, _ = get_job(token)
-        self.assertIsNotNone(job)
+        trigger = rows('phoromatic_schedules_triggers', 'ScheduleID=%d' % ticket['ScheduleID'])[0]['Trigger']
         tail = 'libpcre2-dev'
         reason = ('needs the command make (install ' + ' '.join('qcpackage%d' % i for i in range(22)) + ' ')[:292 - len(tail)] + tail
-        call('/api/v2/jobs/%d/end' % job['id'], {'status': 'failed', 'reason': reason, 'run': None}, token=token)
+        now = time.strftime('%Y-%m-%d %H:%M:%S')
+        self.assertEqual(sql_exec("INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, Trigger, Title, PayloadJSON, State, EndStatus, EndReason, UploadID, IssuedOn, EndedOn) "
+                                  "VALUES ('%s', '%s', 'schedule', %d, '%s', 'qc', '{}', 'ended', 'failed', '%s', NULL, '%s', '%s')" % (AID, sid, ticket['ScheduleID'], trigger.replace("'", "''"), reason, now, now)), 'ok')
         page = self.admin.get('/?benchmark/%d' % ticket['TicketID'])[2]
         self.assertIn('Ended: failed</span><span class="bx-ended__why">' + reason + '</span>', page)
         self.assertNotIn('(' + reason + ')', page)
