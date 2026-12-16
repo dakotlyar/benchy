@@ -1,8 +1,8 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 17,
-  "version": "0.21.2",
-  "signed_sha256": "08fb83964a505b6d9b233c88547e9a85607e282ad42a9f87321fc0f61ade0cd5",
+  "sequence": 18,
+  "version": "0.22.0",
+  "signed_sha256": "3dc07368e5be6fc0e38c4e219f342424d01d7b1b9c9d73d80ec75896f486dfb5",
   "revoked": []
 }

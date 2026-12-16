@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 14,
-  "signed_sha256": "e2fb57e57831c7e69616d182076961233409dec99c9212336006e3a113c0f18a",
+  "sequence": 15,
+  "signed_sha256": "958247c42e28019b1c7e5e56c4c3977b40a99cc1f72d9cc3327db0e521835243",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.25.0",
+          "version": "0.26.0",
           "artifact": {
-            "file": "benchy-tree-0.25.0.zip",
-            "size": 18246420,
-            "sha256": "3b00e8dd0a06b29c5ebcfff0ec05be1f96605fde734bada934f146e254e4e3cc"
+            "file": "benchy-tree-0.26.0.zip",
+            "size": 19189796,
+            "sha256": "c9553938d47c2baab16ef27a57b26e613e83e2069915c252391f6c6852159c27"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.25.0, 1.0.0 release candidate 1: long schedule titles no longer fail jobs; a clearer approval hint. Ships engine 0.21.0 and client 0.22.0.",
+          "notes": "Benchy 0.26.0, 1.0.0 release candidate 2: native Tests page and tickets, failed scheduled runs shown, Viewer tickets. Ships engine 0.22.0 and client 0.23.0.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.22.0",
+          "version": "0.23.0",
           "artifact": {
-            "file": "BenchyClient-0.22.0-windows-x64.zip",
-            "size": 41615015,
-            "sha256": "b4f6603e08218b4d34ba1d74d61dbdef211b9ef6a10cf35f1a47a964bf27eae5"
+            "file": "BenchyClient-0.23.0-windows-x64.zip",
+            "size": 41627386,
+            "sha256": "a5e36adef681ad8d8a6b35addf9add4d5bf40dba2fad75332becd78f6fe0985f"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.22.0",
-            "sha256": "b4f6603e08218b4d34ba1d74d61dbdef211b9ef6a10cf35f1a47a964bf27eae5"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.23.0",
+            "sha256": "a5e36adef681ad8d8a6b35addf9add4d5bf40dba2fad75332becd78f6fe0985f"
           },
-          "notes": "Desktop client 0.22.0: a new look and layout, light and dark themes, a rebuilt Run page, a Loop page and a Schedule line in the approval dialog."
+          "notes": "Desktop client 0.23.0: server text is cleaned before it is shown, and a loop that restarts the PC says other signed-in accounts will be signed out."
         }
       },
       "default_track": "0"
