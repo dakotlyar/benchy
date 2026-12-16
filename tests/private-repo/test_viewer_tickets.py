@@ -11,7 +11,7 @@ import unittest
 import uuid
 
 from test_native_pages import post, tok
-from test_private_repo_http import AID, sql
+from test_private_repo_http import AID, SUITE_XML, sql, srv_sh
 from test_private_repo_tokens import sql_exec
 from test_private_repo_web import WebBase
 from v2_helpers import make_other_account, remove_account
@@ -136,6 +136,10 @@ class TestViewerTickets(WebBase):
         title = 'qcvtclassic' + self.suffix
         fields = {'benchmark_title': title, 'benchmark_identifier': 'qcvt-ident', 'suite_to_run': 'pts/cpu', 'PTS_CONCURRENT_TEST_RUNS': '0', 'TOTAL_LOOP_TIME': '0'}
         made = lambda: count("AND Title='%s'" % title)
+        # the classic form and its refusal are drawn only when the account has a PHP suite
+        suite_dir = '/var/lib/benchy/phoromatic/accounts/%s/suites/qcvt%s' % (AID, self.suffix)
+        srv_sh("mkdir -p %s && printf '%%s' '%s' > %s/suite-definition.xml" % (suite_dir, SUITE_XML % {'title': 'QC Suite', 'version': '1.0.0', 'tests': '<Execute><Test>pts/idle</Test></Execute>'}, suite_dir))
+        self.addCleanup(srv_sh, 'rm -rf ' + suite_dir)
         form = self.admin.get('/?benchmark/classic')[2]
         self.assertIn('name="token_submit"', form.split('name="run_benchmark"', 1)[1], 'the classic form carries the token')
         body = post(self.admin, '/?benchmark', fields, token=None)
