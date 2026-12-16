@@ -86,7 +86,7 @@ class Base(WebBase):
 
 class TestTickets(Base):
     def test_the_ticket_page_shows_a_long_failure_reason_whole_and_outside_the_pill(self):
-        token, sid = self.agent('r')
+        token, sid = self.agent('b')
         ticket, _, title = self.create(**{'run_on_systems[]': [sid], 'native_tests[]': ['benchy/stream']})
         msi, pts = new_system()
         req(msi, 'start')
