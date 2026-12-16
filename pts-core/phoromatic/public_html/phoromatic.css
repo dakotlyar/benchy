@@ -1843,7 +1843,8 @@ div.pr-page input.pr-danger { background: var(--ph-bad); color: var(--ph-danger-
 .bx-table td .bx-pill:not(.bx-pill--wrap) { max-width: none; }
 /* a job that ended without a result: the pill holds the state, the reason follows as ordinary wrapped text under it */
 .bx-ended { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; vertical-align: top; }
-.bx-ended__why { max-width: 100%; font-size: 12px; line-height: 1.45; color: var(--ph-text, inherit); white-space: normal; overflow-wrap: anywhere; }
+.bx-ended__why { max-width: min(100%, 24em); font-size: 12px; line-height: 1.45; color: var(--ph-text, inherit); white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .bx-ended__why { max-width: min(100%, 15em); } }
 .bx-pill--sm { padding: 1px 8px; font-size: 11px; }
 .bx-pill--sm .bx-pill__dot { width: 6px; height: 6px; }
 
