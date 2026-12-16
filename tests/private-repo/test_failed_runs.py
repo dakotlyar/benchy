@@ -1,0 +1,116 @@
+"""A scheduled native job that ends without a result (failed, cancelled, put off) is shown on the schedule page, the system page and the schedules list,
+worded as a ticket's page words it. Run through tests/private-repo/run.sh (part of http/all).
+
+  * failed with no upload: the schedule page says so (no "never"), the system page and the list too; a later successful run clears all three
+  * partial with an upload, and a failure older than a result, behave as before; a cancelled and a deferred job are worded
+  * a reason with markup and an RLO is cleaned and escaped
+  * another account's job is not shown; a viewer sees it
+"""
+import time
+import unittest
+import uuid
+
+from bench_helpers import drop_schedule, new_system, schedule
+from test_private_repo_http import AID, sql
+from test_private_repo_tokens import sql_exec
+from test_private_repo_web import WebBase
+from v2_helpers import make_other_account, remove_account
+
+
+def stamp(seconds_ago=0):
+    return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - seconds_ago))
+
+
+class TestFailedRuns(WebBase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.other = make_other_account()
+
+    @classmethod
+    def tearDownClass(cls):
+        sql_exec("DELETE FROM phoromatic_v2_jobs WHERE AccountID='%s'" % cls.other)
+        remove_account(cls.other)
+
+    def setUp(self):
+        self.msi, self.sid = new_system()
+        self.sched = schedule(self.sid)
+        self.mark = 'qcfr' + uuid.uuid4().hex[:6]
+        self.addCleanup(drop_schedule, self.sched)
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_v2_jobs WHERE Title='%s'" % self.mark)
+        self.addCleanup(sql_exec, "DELETE FROM phoromatic_results WHERE Title='%s'" % self.mark)
+
+    def job(self, status, reason=None, upload=None, account=None, kind=None, ago=0):
+        reason_sql = 'NULL' if reason is None else "'%s'" % reason.replace("'", "''")
+        deferred = "'%s'" % kind if kind else 'NULL'
+        self.assertEqual(sql_exec("INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, Trigger, Title, PayloadJSON, State, EndStatus, EndReason, DeferredKind, UploadID, IssuedOn, EndedOn) "
+                                  "VALUES ('%s', '%s', 'schedule', %d, 'qc trigger', '%s', '{}', 'ended', '%s', %s, %s, %s, '%s', '%s')"
+                                  % (account or AID, self.sid, self.sched, self.mark, status, reason_sql, deferred, 'NULL' if upload is None else upload, stamp(ago + 60), stamp(ago))), 'ok')
+
+    def pages(self, browser=None):
+        b = browser or self.admin
+        return (b.get('/?schedules/%d' % self.sched)[2], b.get('/?systems/%s' % self.sid)[2], b.get('/?schedules')[2])
+
+    def test_failed_without_upload_shows_and_a_later_success_clears_it(self):
+        self.job('failed', 'qc test exploded', ago=300)
+        sched, system, listing = self.pages()
+        self.assertIn('Ended: failed (qc test exploded)', sched)
+        self.assertIn('no result yet', sched)
+        self.assertNotIn('never', sched.split('<dt>Last run</dt><dd>', 1)[1].split('</dd>', 1)[0], 'a run that failed is not "never"')
+        self.assertIn('Latest attempt', sched)
+        self.assertIn('Ended: failed (qc test exploded)', system)
+        self.assertIn('Last job', system)
+        self.assertIn('Last run failed', listing)
+        self.job('ok', None, ago=10)
+        sched, system, listing = self.pages()
+        self.assertNotIn('Ended: failed', sched)
+        self.assertNotIn('Ended: failed', system)
+        self.assertNotIn('Last run failed', listing)
+
+    def test_partial_with_an_upload_and_a_failure_older_than_the_result_show_nothing(self):
+        self.job('partial', 'one test skipped', upload=424242)
+        sched, system, listing = self.pages()
+        self.assertNotIn('one test skipped', sched + system)
+        self.assertNotIn('Last run failed', listing)
+
+    def test_a_failure_after_a_result_shows_next_to_the_result(self):
+        sql_exec("INSERT INTO phoromatic_results (AccountID, UploadID, ScheduleID, Trigger, UploadTime, Title, SystemID, PPRID) VALUES ('%s', %d, %d, 'qc trigger', '%s', '%s', '%s', 'qcfr%s')"
+                 % (AID, 980000000 + int(uuid.uuid4().int % 9999999), self.sched, stamp(3 * 86400), self.mark, self.sid, uuid.uuid4().hex[:8]))
+        sched = self.pages()[0]
+        self.assertIn('View the result', sched)
+        self.assertNotIn('Latest attempt', sched, 'a result and no newer job')
+        self.job('failed', 'qc newer failure')
+        sched = self.pages()[0]
+        self.assertIn('View the result', sched)
+        self.assertIn('Latest attempt', sched)
+        self.assertIn('Ended: failed (qc newer failure)', sched)
+
+    def test_cancelled_and_deferred_are_worded_like_a_ticket(self):
+        self.job('cancelled', 'local_cancel')
+        self.assertIn('Ended: cancelled (local_cancel)', self.pages()[0])
+        self.job('deferred', None, kind='admin_needed', ago=-5)
+        self.assertIn('Ended: deferred (admin_needed)', self.pages()[1])
+
+    def test_a_reason_with_markup_and_an_rlo_is_cleaned_and_escaped(self):
+        self.job('failed', '<script>alert(1)</script> ‮evil <b>x</b>')
+        for page in self.pages()[:2]:
+            self.assertNotIn('<script>alert', page)
+            self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', page)
+            self.assertNotIn('‮', page)
+            self.assertNotIn('<b>x</b>', page)
+
+    def test_another_accounts_job_is_not_shown_and_a_viewer_sees_ours(self):
+        self.job('failed', 'qc theirs', account=self.other)
+        for page in self.pages():
+            self.assertNotIn('qc theirs', page)
+        self.assertNotIn('Last run failed', self.pages()[2])
+        self.job('failed', 'qc ours')
+        sched, system, listing = self.pages(self.as_user(10))
+        self.assertIn('Ended: failed (qc ours)', sched)
+        self.assertIn('Ended: failed (qc ours)', system)
+        self.assertIn('Last run failed', listing)
+        self.assertNotIn('qc theirs', sched + system + listing)
+
+
+if __name__ == '__main__':
+    unittest.main()

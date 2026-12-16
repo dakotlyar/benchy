@@ -366,6 +366,45 @@ class phoromatic_status
 			'today_done' => $row ? (int)$row['TodayDone'] : 0, 'week_done' => $row ? (int)$row['WeekDone'] : 0,
 			'last_upload' => $newest, 'last_upload_age' => $t === false ? null : max(0, $now - $t));
 	}
+	// The jobs that do not count as a run of their own (a loop's start and one that never started)
+	const NOT_A_RUN = "('loop_started', 'not_started')";
+	// The newest ended job of a system (of one schedule when given) when it ended without a result: array(text, ended_ts, status) or null.
+	// A later successful run, or a job that uploaded something (partial included), is newer than the failure and shows nothing. The jobs table
+	// is read through its (AccountID, SystemID) index, so the cost is that one system's jobs.
+	public static function last_failure($account_id, $system_id, $schedule_id = null)
+	{
+		$stmt = phoromatic_server::$db->prepare('SELECT EndStatus, EndReason, DeferredKind, UploadID, EndedOn FROM phoromatic_v2_jobs WHERE AccountID = :a AND SystemID = :y' . ($schedule_id === null ? '' : ' AND ScheduleID = :s') . ' AND State = \'ended\' AND COALESCE(EndStatus, \'\') NOT IN ' . self::NOT_A_RUN . ' ORDER BY JobID DESC LIMIT 1');
+		$stmt->bindValue(':a', $account_id);
+		$stmt->bindValue(':y', $system_id);
+		if($schedule_id !== null)
+		{
+			$stmt->bindValue(':s', (int)$schedule_id);
+		}
+		$result = $stmt->execute();
+		$job = $result ? $result->fetchArray(SQLITE3_ASSOC) : false;
+		if(!$job || $job['EndStatus'] === 'ok' || $job['UploadID'] !== null)
+		{
+			return null;
+		}
+		$t = strtotime((string)$job['EndedOn']);
+		return array('text' => phoromatic_tickets::ended_text($job), 'ended_ts' => $t === false ? null : $t, 'status' => (string)$job['EndStatus']);
+	}
+	// ScheduleID => true for the schedules of the account where some system's newest ended job ended without a result (one pass over the account's ended jobs)
+	public static function failed_schedules($account_id)
+	{
+		$stmt = phoromatic_server::$db->prepare('SELECT ScheduleID, EndStatus, UploadID, MAX(JobID) AS J FROM phoromatic_v2_jobs WHERE AccountID = :a AND State = \'ended\' AND ScheduleID IS NOT NULL AND COALESCE(EndStatus, \'\') NOT IN ' . self::NOT_A_RUN . ' GROUP BY ScheduleID, SystemID');
+		$stmt->bindValue(':a', $account_id);
+		$result = $stmt->execute();
+		$out = array();
+		while($result && $r = $result->fetchArray(SQLITE3_ASSOC))
+		{
+			if($r['EndStatus'] !== 'ok' && $r['UploadID'] === null)
+			{
+				$out[(int)$r['ScheduleID']] = true;
+			}
+		}
+		return $out;
+	}
 	// The Testing band and one row per schedule of the account, at $now:
 	//   band: active (State = 1 and at least one test), running_now (distinct schedules a running system is working on), next_run_minutes / next_run_ts
 	//         (the soonest next run over active schedules, week wrapping; null when none), needs_acceptance (distinct schedules a system is held on), inactive (State != 1)

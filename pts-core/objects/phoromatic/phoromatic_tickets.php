@@ -367,6 +367,14 @@ class phoromatic_tickets
 
 	// ---- what each target has done ----
 
+	// How a job that ended without success is worded, on a ticket and on the schedule and system pages: plain text (escape it on output),
+	// the reason cleaned as the desk sent it
+	public static function ended_text($job)
+	{
+		$why = trim((string)($job['EndStatus'] === 'deferred' ? $job['DeferredKind'] : $job['EndReason']));
+		return 'Ended: ' . $job['EndStatus'] . ($why !== '' ? ' (' . phoromatic_catalog_sched::clean($why, 200) . ')' : '');
+	}
+
 	// SystemID => array(text, tone, upload PPRID or null) for the newest trigger that applies to the system
 	public static function statuses($account_id, $ticket)
 	{
@@ -415,8 +423,7 @@ class phoromatic_tickets
 			}
 			else if($job !== null)
 			{
-				$why = trim((string)($job['EndStatus'] === 'deferred' ? $job['DeferredKind'] : $job['EndReason']));
-				$state = array('Ended: ' . $job['EndStatus'] . ($why !== '' ? ' (' . phoromatic_catalog_sched::clean($why, 200) . ')' : ''), 'warn');
+				$state = array(self::ended_text($job), 'warn');
 			}
 			else if((int)$ticket['State'] != 1)
 			{
