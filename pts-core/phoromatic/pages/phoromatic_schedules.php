@@ -72,7 +72,19 @@ class phoromatic_schedules implements pts_webui_interface
 		}
 		return '<time datetime="' . date('Y-m-d\TH:i:s', $ts) . '" title="' . date('Y-m-d H:i', $ts) . '">' . phoromatic_ui::h($text) . '</time>';
 	}
+	// The state pill(s), then "Last run failed" beside them when the cell has room (two pills at most already there); an inactive schedule shows only that
 	protected static function status_pills($r)
+	{
+		$base = self::state_pills($r);
+		$failed = !empty($r['last_failed']) ? (int)$r['last_failed'] : 0;
+		if($failed < 1 || (int)$r['schedule']['State'] !== 1 || substr_count($base, 'class="bx-pill ') > 2)
+		{
+			return $base;
+		}
+		$of = max(count($r['systems']), $failed);
+		return $base . ' ' . phoromatic_ui::pill('warn', $of > 1 && $failed < $of ? 'Last run failed on ' . $failed . ' of ' . $of : 'Last run failed', true);
+	}
+	protected static function state_pills($r)
 	{
 		$s = $r['schedule'];
 		if((int)$s['State'] !== 1)
@@ -91,10 +103,6 @@ class phoromatic_schedules implements pts_webui_interface
 		if($r['acceptance'])
 		{
 			$pills .= ($pills === '' ? '' : ' ') . phoromatic_ui::pill('warn', 'Needs acceptance', $r['running'] || !empty($r['withdrawn']));
-		}
-		if(!empty($r['last_failed']))
-		{
-			$pills .= ($pills === '' ? '' : ' ') . phoromatic_ui::pill('warn', 'Last run failed', $pills !== '');
 		}
 		if($pills !== '')
 		{
@@ -156,7 +164,7 @@ class phoromatic_schedules implements pts_webui_interface
 		$failed = phoromatic_status::failed_schedules($_SESSION['AccountID']);
 		foreach($rows as $i => $r)
 		{
-			$rows[$i]['last_failed'] = isset($failed[(int)$r['id']]);
+			$rows[$i]['last_failed'] = isset($failed[(int)$r['id']]) ? (int)$failed[(int)$r['id']] : 0;
 		}
 		$actions = '';
 		if(!PHOROMATIC_USER_IS_VIEWER)

@@ -40,16 +40,38 @@ class TestFailedRuns(WebBase):
         self.addCleanup(sql_exec, "DELETE FROM phoromatic_v2_jobs WHERE Title='%s'" % self.mark)
         self.addCleanup(sql_exec, "DELETE FROM phoromatic_results WHERE Title='%s'" % self.mark)
 
-    def job(self, status, reason=None, upload=None, account=None, kind=None, ago=0):
+    def job(self, status, reason=None, upload=None, account=None, kind=None, ago=0, sid=None):
         reason_sql = 'NULL' if reason is None else "'%s'" % reason.replace("'", "''")
         deferred = "'%s'" % kind if kind else 'NULL'
         self.assertEqual(sql_exec("INSERT INTO phoromatic_v2_jobs (AccountID, SystemID, Kind, ScheduleID, Trigger, Title, PayloadJSON, State, EndStatus, EndReason, DeferredKind, UploadID, IssuedOn, EndedOn) "
                                   "VALUES ('%s', '%s', 'schedule', %d, 'qc trigger', '%s', '{}', 'ended', '%s', %s, %s, %s, '%s', '%s')"
-                                  % (account or AID, self.sid, self.sched, self.mark, status, reason_sql, deferred, 'NULL' if upload is None else upload, stamp(ago + 60), stamp(ago))), 'ok')
+                                  % (account or AID, sid or self.sid, self.sched, self.mark, status, reason_sql, deferred, 'NULL' if upload is None else upload, stamp(ago + 60), stamp(ago))), 'ok')
 
     def pages(self, browser=None):
         b = browser or self.admin
         return (b.get('/?schedules/%d' % self.sched)[2], b.get('/?systems/%s' % self.sid)[2], b.get('/?schedules')[2])
+
+    def row(self, listing):
+        # the schedule's row of the list, from its link to the end of its Status cell
+        return listing.split('?schedules/%d"' % self.sched, 1)[1].split('</tr>', 1)[0]
+
+    def test_the_list_keeps_the_next_run_and_counts_the_systems(self):
+        msi2, sid2 = new_system()
+        sql_exec("UPDATE phoromatic_schedules SET RunTargetSystems='%s,%s' WHERE AccountID='%s' AND ScheduleID=%d" % (self.sid, sid2, AID, self.sched))
+        self.job('failed', 'qc one of two')
+        self.job('ok', None, sid=sid2)
+        row = self.row(self.pages()[2])
+        self.assertRegex(row, r'(Next at|Scheduled)')
+        self.assertLess(row.index('Next at') if 'Next at' in row else row.index('Scheduled'), row.index('Last run failed on 1 of 2'), 'the next run comes first')
+        self.job('failed', 'qc two of two', sid=sid2)
+        row = self.row(self.pages()[2])
+        self.assertIn('Last run failed', row)
+        self.assertNotIn(' of 2', row)
+        self.assertRegex(row, r'(Next at|Scheduled)')
+        sql_exec("UPDATE phoromatic_schedules SET State=0 WHERE AccountID='%s' AND ScheduleID=%d" % (AID, self.sched))
+        row = self.row(self.pages()[2])
+        self.assertIn('Inactive', row)
+        self.assertNotIn('Last run failed', row, 'an inactive schedule keeps its own pill')
 
     def test_failed_without_upload_shows_and_a_later_success_clears_it(self):
         self.job('failed', 'qc test exploded', ago=300)
