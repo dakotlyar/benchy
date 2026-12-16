@@ -217,6 +217,16 @@ On Windows the fix for "not set up" is the one-time setup on the machine, `bench
 
 Only a Group Administrator (level 1) of the account can add one of these tests to a schedule or change its version. On a schedule that holds one, only a Group Administrator can change the systems and groups it runs on, its triggers and times, switch it on or off, run it now or delete it. Putting a machine into a group that such a schedule runs on counts as changing the schedule. Taking an administrator test out of a schedule is open to level 2, because it only narrows what runs. An Administrator or Power User sees the buttons greyed out, with the words "An account administrator has to change this, because the schedule runs tests that need administrator rights." A forged form changes nothing. Each change is written to the account's audit.
 
+## When a scheduled run fails
+
+A run can end without leaving a result: the test failed, a trial timed out, or someone cancelled it at the machine. The server shows that in three places, so you do not have to open the machine to find out.
+
+- **The schedule's page.** Under **Last run**, a line starting "Latest attempt" says when the newest attempt ended, on which system, and why, for example "Ended: failed (the reason the machine gave)". It appears when the newest attempt is newer than the last result, or when the schedule has no result yet, and the **Last run** field then reads "no result yet".
+- **The schedules list.** An active schedule whose newest job on a system ended as failed, with no result, gets a **Last run failed** tag beside its state. When it failed on some of the systems the schedule still targets and not all, the tag says how many: "Last run failed on 2 of 5". Only a failed job counts. A job that is waiting for an approval or for the machine to be set up, and one that someone cancelled, does not.
+- **The system's page.** **Last job** shows the system's newest job when it ended without a result, with the same wording and how long ago it ended. It also shows a cancelled or waiting job, since there it is the newest thing that happened.
+
+The tag and the line go away when a later run on that system ends with a result. For a benchmark started from **Run a benchmark**, the ticket's own page gives the same reasons per system; see [Run a benchmark](run-a-benchmark.md#the-ticket-page).
+
 ## Engine updates from the server
 
 The server can hand a new engine to the machines paired with it, so an engine fix no longer has to wait for a new Windows installer. It works the way the catalog does. Benchy's own engine-release key signs each engine release, and that key is separate from the one that signs the catalog. You import the signed bundle, `benchy-engine-bundle-N.zip`, onto the server, and paired machines are offered the engine the next time they check in. They get it from your server and nowhere else.
