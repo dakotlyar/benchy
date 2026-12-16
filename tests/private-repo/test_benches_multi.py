@@ -8,7 +8,7 @@ import json
 import unittest
 import uuid
 
-from bench_helpers import (BOARD, CPU_A, CPU_B, GPU_B, act, baseline, bench_audit, drift, drop_schedule, make_bench, open_session, result_row, schedule,
+from bench_helpers import (absent_id, BOARD, CPU_A, CPU_B, GPU_B, act, baseline, bench_audit, drift, drop_schedule, make_bench, open_session, result_row, schedule,
                            sessions, start, today, upload)
 from test_benches_cli import ba, web_token
 from test_private_repo_http import AID, sql, srv_sh, FINAL_SCHEMA
@@ -179,7 +179,7 @@ class TestMultiComponent(WebBase):
         self.assertIn('at most 4', multi_swap(self.admin, self.bid, spare[0], spare[1:] + [self.board_b]))
         self.assertIn('picked twice', multi_swap(self.admin, self.bid, spare[0], [spare[1], spare[1]]))
         self.assertIn('picked twice', multi_swap(self.admin, self.bid, spare[0], [spare[0]]))
-        self.assertIn('not in the inventory', multi_swap(self.admin, self.bid, spare[0], ['999999']))
+        self.assertIn('not in the inventory', multi_swap(self.admin, self.bid, spare[0], [str(absent_id('phoromatic_components', 'ComponentID'))]))
         self.assertEqual(len(sessions(self.bid)), before)
         self.assertEqual(open_session(self.bid)['SessionID'], self.s1)
         self.assertEqual(join_rows(self.s1)[0]['OpenFlag'], 1)

@@ -30,6 +30,14 @@ COMPOSITE = """<?xml version="1.0"?>
 """
 
 
+def absent_id(table, column):
+    """An id no row of the table has or will get soon: the app hands out max+1 (or the table's sequence, if higher) and other tests seed
+    ids by hand, so a fixed number such as 999999 can belong to a real row. A million past both is out of reach."""
+    top = sql("SELECT MAX(%s) AS m FROM %s" % (column, table))[0]['m'] or 0
+    seq = sql("SELECT seq FROM sqlite_sequence WHERE name='%s'" % table)
+    return max(int(top), int(seq[0]['seq']) if seq else 0) + 1000000
+
+
 def pp(cpu=CPU_A, gpu=GPU_A, board=BOARD, mem=32768, device_id=None):
     """phodevi::read_all_properties()-shaped JSON with the given CPU, GPU, board and memory (MB); None leaves a part undetected"""
     d = {'cpu': {'model': cpu, 'identifier': (cpu + ' @ 5.27GHz (8 Cores / 16 Threads)') if cpu else None},

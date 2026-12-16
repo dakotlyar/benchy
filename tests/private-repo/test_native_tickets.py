@@ -4,10 +4,11 @@ Repeat and a bench rerun are trigger rows, so the v2 poll, the result upload and
 Run through tests/private-repo/run.sh (part of http/all).
 """
 import json
+import time
 import unittest
 import uuid
 
-from bench_helpers import act, make_bench, new_system, open_session, req
+from bench_helpers import absent_id, act, make_bench, new_system, open_session, req
 from test_benches_issue import srv_php
 from test_native_pages import post, tok
 from test_private_repo_http import AID, sql
@@ -73,6 +74,11 @@ class Base(WebBase):
         return tuple(sql("SELECT COUNT(*) AS n FROM %s WHERE AccountID='%s'" % (t, AID))[0]['n'] for t in
                      ('phoromatic_benchmark_tickets', 'phoromatic_schedules', 'phoromatic_schedules_native_tests', 'phoromatic_schedules_triggers'))
 
+    def next_second(self):
+        # a trigger is named down to the second (phoromatic_tickets::trigger_name), so a Repeat in the second of the ticket's creation or of an
+        # earlier Repeat gets the same name and counts as already run. A real run takes longer than a second; the fake one here does not.
+        time.sleep(1.05 - time.time() % 1)
+
     def action(self, ticket, what, browser=None):
         browser = browser or self.admin
         return post(browser, '/?benchmark/%d' % ticket['TicketID'], {'ticket_action': what}, token=tok(browser, '/?systems'))
@@ -115,6 +121,7 @@ class TestTickets(Base):
         self.assertIn(results[0]['PPRID'], page)
         self.assertIsNone(get_job(token)[0], 'it runs once')
 
+        self.next_second()
         self.action(ticket, 'repeat')
         again, _ = get_job(token)
         self.assertIsNotNone(again, 'Repeat issues it to a system that already ran it')
@@ -123,6 +130,7 @@ class TestTickets(Base):
         upload_result(token, again['id'], fixture_result('stream-ok', run))
         self.end_job(token, again['id'], run)
 
+        self.next_second()
         self.action(ticket, 'repeat')
         self.action(ticket, 'disable')
         self.assertEqual(rows('phoromatic_benchmark_tickets', 'TicketID=%d' % ticket['TicketID'])[0]['State'], 0)
@@ -239,7 +247,7 @@ class TestTickets(Base):
         before = self.counts()
         for fields in ({'run_on_systems[]': ['NOTMINE'], 'native_tests[]': ['benchy/stream']},
                        {'run_on_systems[]': [sid], 'native_tests[]': ['benchy/not-offered']},
-                       {'run_on_systems[]': [sid], 'native_suite': '999999'},
+                       {'run_on_systems[]': [sid], 'native_suite': str(absent_id('phoromatic_native_suites', 'SuiteID'))},
                        {'run_on_groups[]': ['no-such-group'], 'native_tests[]': ['benchy/stream']},
                        {'native_tests[]': ['benchy/stream']},
                        {'run_on_systems[]': [sid]}):
