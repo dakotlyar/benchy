@@ -148,7 +148,7 @@ class TestTickets(Base):
         self.assertGreater(new['ScheduleID'], ticket['ScheduleID'])
 
     def test_k4_a_title_with_control_and_invisible_characters_is_stored_shown_and_issued_clean(self):
-        # a right-to-left override or a zero-width character in a title can't reorder or hide what is read next to it
+        # A right-to-left override or a zero-width character in a title can't reorder or hide what is read next to it
         token, sid = self.agent('ca')
         uid = uuid.uuid4().hex[:8]
         hostile = 'qc k4 %s \u202Egnp.exe\u202C\u200B ok\u2028x' % uid
