@@ -333,7 +333,7 @@ If the Server agent page said "The server still has this system on the PHP engin
 
 ### The tray icon is not there (Linux)
 
-Some desktops, GNOME among them, show no tray without an extension. Benchy then keeps its window as its only home: closing it quits (after asking about the agent), and notices that would have been tray balloons appear as a banner at the top of the window. The Server agent page in Settings says "Your desktop has no tray. On Linux the systemd user unit (benchy-agent.service, see the engine's README) is the better way to keep the agent running." Follow that advice.
+Some desktops, GNOME among them, show no tray without an extension. Benchy then keeps its window as its only home: closing it quits (after asking about the agent), and notices that would have been tray balloons appear as a banner at the top of the window. The Server agent page in Settings says "Your desktop has no tray. On Linux the systemd user unit (benchy-agent.service, see the engine's README) is the better way to keep the agent running." Follow that advice; you don't need the README it mentions, because the whole service file is in [Pair this machine](pair-this-machine.md#linux-the-terminal-route-and-keeping-the-agent-running).
 
 ## Windows
 
