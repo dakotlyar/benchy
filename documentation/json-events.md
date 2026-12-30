@@ -646,6 +646,9 @@ Codes: `usage`, `unsupported_command`, `unsupported_schema`, `not_found`, `promp
 | 3 | a prompt needed an answer |
 | 4 | cancelled |
 | 5 | partial: some succeeded, some failed or were skipped |
+| 6 | `agent run` only: it stopped to restart on a new engine after an update or rollback, and systemd started it (Linux, engine 1.0.0) |
+
+`agent run` ends 4 when cancelled and 1 on a fatal error (revoked token, not enrolled, already running). It never ends 5. After an engine update or rollback it finishes its job and ends `done` with status `ok`: exit 6 when systemd started it, so a unit with `Restart=on-failure` starts it again, and exit 0 otherwise (always 0 on Windows).
 
 A `network` error for a certificate that doesn't verify carries `detail.tls` (`verify_failed`, `hostname_mismatch` or
 `expired`). Nothing is sent in that case, and there is no fallback to HTTP.
