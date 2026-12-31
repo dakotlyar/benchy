@@ -50,15 +50,15 @@
       "tree_path": "pts-core/static/update/cacert.pem"
     },
     "client": {
-      "version": "1.0.0",
-      "built_from": "dakotlyar/benchy-client v1.0.0 (344c3d8), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
+      "version": "1.0.1",
+      "built_from": "dakotlyar/benchy-client v1.0.1 (80fa523), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
       "artifact": {
-        "file": "BenchyClient-1.0.0-windows-x64.zip",
-        "size": 41627404,
-        "sha256": "5901c1ba1e808cf09a3ef4bc7fc85356c76d69dfe2a48cb56959c4e9f5aca208"
+        "file": "BenchyClient-1.0.1-windows-x64.zip",
+        "size": 41629200,
+        "sha256": "1e3970bbe0f56f13810e7f2f3e7c8faa2d4b1fa94d85eefd222c0e1f56fcce9f"
       },
       "upstream_urls": [
-        "https://github.com/dakotlyar/benchy-client/releases/download/v1.0.0/BenchyClient-1.0.0-windows-x64.zip"
+        "https://github.com/dakotlyar/benchy-client/releases/download/v1.0.1/BenchyClient-1.0.1-windows-x64.zip"
       ]
     },
     "engine": {
@@ -90,15 +90,15 @@
       "note": "Linux server only (the Benchy-managed Caddy in front of the Phoromatic server). The sha256 is of the release tarball, cross-checked against upstream's caddy_2.11.7_checksums.txt (sha512). The tarball holds a single binary named caddy."
     },
     "client": {
-      "version": "1.0.0",
-      "built_from": "dakotlyar/benchy-client v1.0.0 (344c3d8), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
+      "version": "1.0.1",
+      "built_from": "dakotlyar/benchy-client v1.0.1 (80fa523), the published GitHub release asset; sha256 matches the release's SHA256SUMS",
       "artifact": {
-        "file": "BenchyClient-1.0.0-x86_64.AppImage",
+        "file": "BenchyClient-1.0.1-x86_64.AppImage",
         "size": 61073912,
-        "sha256": "86914083005448e2b9176a3920affede489b7ee8c95cd9a78b28a44089ecbb88"
+        "sha256": "fccddc37c5d1204e71a4022c467612b4fa2bd9ef01c7dece8802fb4386ec936e"
       },
       "upstream_urls": [
-        "https://github.com/dakotlyar/benchy-client/releases/download/v1.0.0/BenchyClient-1.0.0-x86_64.AppImage"
+        "https://github.com/dakotlyar/benchy-client/releases/download/v1.0.1/BenchyClient-1.0.1-x86_64.AppImage"
       ],
       "note": "Not used by any installer: release.sh attaches it to the public Benchy release (with a .sha256), where Linux users download it."
     },
