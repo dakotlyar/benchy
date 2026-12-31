@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 15,
-  "signed_sha256": "958247c42e28019b1c7e5e56c4c3977b40a99cc1f72d9cc3327db0e521835243",
+  "sequence": 16,
+  "signed_sha256": "e408b65d4ef8403f645fbc276d50c135559375e9e9328ab07db64278cb97fea3",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "0.26.0",
+          "version": "1.0.0",
           "artifact": {
-            "file": "benchy-tree-0.26.0.zip",
-            "size": 19189796,
-            "sha256": "c9553938d47c2baab16ef27a57b26e613e83e2069915c252391f6c6852159c27"
+            "file": "benchy-tree-1.0.0.zip",
+            "size": 19193641,
+            "sha256": "44bbbf66a5b4cb5267e405c4bdf3ed1e9affd35f1e215b6bdbb871c522b49c89"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 0.26.0, 1.0.0 release candidate 2: native Tests page and tickets, failed scheduled runs shown, Viewer tickets. Ships engine 0.22.0 and client 0.23.0.",
+          "notes": "Benchy 1.0.0: the first full release. Ships engine 1.0.0 and client 1.0.0.",
           "applier": 1
         }
       },
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "0.23.0",
+          "version": "1.0.0",
           "artifact": {
-            "file": "BenchyClient-0.23.0-windows-x64.zip",
-            "size": 41627386,
-            "sha256": "a5e36adef681ad8d8a6b35addf9add4d5bf40dba2fad75332becd78f6fe0985f"
+            "file": "BenchyClient-1.0.0-windows-x64.zip",
+            "size": 41627404,
+            "sha256": "5901c1ba1e808cf09a3ef4bc7fc85356c76d69dfe2a48cb56959c4e9f5aca208"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v0.23.0",
-            "sha256": "a5e36adef681ad8d8a6b35addf9add4d5bf40dba2fad75332becd78f6fe0985f"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v1.0.0",
+            "sha256": "5901c1ba1e808cf09a3ef4bc7fc85356c76d69dfe2a48cb56959c4e9f5aca208"
           },
-          "notes": "Desktop client 0.23.0: server text is cleaned before it is shown, and a loop that restarts the PC says other signed-in accounts will be signed out."
+          "notes": "Desktop client 1.0.0: the same client as 0.23.0, with the pre-release label removed."
         }
       },
       "default_track": "0"
