@@ -2,7 +2,7 @@
 
 Baseline mode runs a suite of tests many times on one PC, restarting the PC between runs, so that you can tell what a piece of software costs that PC. People run the loops at the PC; you, the administrator, build the suites that allow it, read the loops on the server, and look after the one thing it disturbs: a PC that also runs the Unattended agent. This page is for administrators of the Phoromatic server and of test PCs. It shows how to build a Baseline mode suite, where the loops appear, and what a loop that restarts the PC does to a PC with an Unattended agent, which you need to know before anyone starts one. If you want the person's side, hand them [Measuring what a program costs your PC: Baseline mode](../user-guide/baseline-mode.md).
 
-This page covers **Benchy 1.0.1**, with **engine 1.0.0** and **desktop client 1.0.1**, and the matching server. The 1.0.1 installer puts engine 1.0.0 on a PC; a PC that is already paired gets it when you import the 1.0.0 engine bundle on the server and people press **Update all** (see [Engine updates from the server](catalog.md#engine-updates-from-the-server)). Loops that restart the PC work on Windows only.
+This page covers **Benchy 1.0.1**, with **engine 1.0.0** and **desktop client 1.0.1**, and the matching server. The 1.0.1 installer puts engine 1.0.0 on a PC; a PC that is already paired gets it once the server has it (press **Check GitHub** on the server) and people press **Update all** (see [Engine updates from the server](catalog.md#engine-updates-from-the-server)). Loops that restart the PC work on Windows only.
 
 ## Build a suite with Baseline mode
 
