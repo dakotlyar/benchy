@@ -1,8 +1,8 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 16,
-  "signed_sha256": "e408b65d4ef8403f645fbc276d50c135559375e9e9328ab07db64278cb97fea3",
+  "sequence": 17,
+  "signed_sha256": "2138c2bca2b24fd336360ddf179c6ee298527f05e8696a99f529756381c1ab01",
   "platform": "windows-x64",
   "components": {
     "benchy": {
@@ -27,17 +27,17 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "1.0.0",
+          "version": "1.0.1",
           "artifact": {
-            "file": "BenchyClient-1.0.0-windows-x64.zip",
-            "size": 41627404,
-            "sha256": "5901c1ba1e808cf09a3ef4bc7fc85356c76d69dfe2a48cb56959c4e9f5aca208"
+            "file": "BenchyClient-1.0.1-windows-x64.zip",
+            "size": 41629200,
+            "sha256": "1e3970bbe0f56f13810e7f2f3e7c8faa2d4b1fa94d85eefd222c0e1f56fcce9f"
           },
           "upstream": {
-            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v1.0.0",
-            "sha256": "5901c1ba1e808cf09a3ef4bc7fc85356c76d69dfe2a48cb56959c4e9f5aca208"
+            "url": "https://github.com/dakotlyar/benchy-client/releases/tag/v1.0.1",
+            "sha256": "1e3970bbe0f56f13810e7f2f3e7c8faa2d4b1fa94d85eefd222c0e1f56fcce9f"
           },
-          "notes": "Desktop client 1.0.0: the same client as 0.23.0, with the pre-release label removed."
+          "notes": "Desktop client 1.0.1: in the New test wizard, Create test now works when you keep the suggested folder."
         }
       },
       "default_track": "0"

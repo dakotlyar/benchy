@@ -1,8 +1,8 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 10,
-  "signed_sha256": "c784bdaf8b8e6c990988720ae964d538fe0b1414c3a8689561429e07e1fe2fab",
+  "sequence": 11,
+  "signed_sha256": "e36b84153d9a193853c9b578227f7a2fd63b3bb472beebad842626dfac6d5f6b",
   "platform": "linux-x64",
   "components": {
     "benchy": {
@@ -38,16 +38,16 @@
     "client": {
       "tracks": {
         "0": {
-          "version": "1.0.0",
+          "version": "1.0.1",
           "artifact": {
-            "file": "BenchyClient-1.0.0-x86_64.AppImage",
+            "file": "BenchyClient-1.0.1-x86_64.AppImage",
             "size": 61073912,
-            "sha256": "86914083005448e2b9176a3920affede489b7ee8c95cd9a78b28a44089ecbb88"
+            "sha256": "fccddc37c5d1204e71a4022c467612b4fa2bd9ef01c7dece8802fb4386ec936e"
           },
           "requires": {
             "engine": "0.16.0"
           },
-          "notes": "Benchy 1.0.0 for Linux desktops: the PHP tree, the Debian package and the desktop client (engine 0.16.0 or newer).",
+          "notes": "Desktop client 1.0.1 for Linux: Create test now works when you keep the suggested folder in the New test wizard. The AppImage now comes with Benchy 1.0.0.",
           "applier": 1
         }
       },
