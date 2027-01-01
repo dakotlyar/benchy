@@ -1,24 +1,24 @@
 {
   "ledger": 1,
   "generation": 1,
-  "sequence": 17,
-  "signed_sha256": "2138c2bca2b24fd336360ddf179c6ee298527f05e8696a99f529756381c1ab01",
+  "sequence": 18,
+  "signed_sha256": "a4b3dd047a7c23f266f57ca773715746cb86962cb2d3be49752370aa4b7c2536",
   "platform": "windows-x64",
   "components": {
     "benchy": {
       "tracks": {
         "0": {
-          "version": "1.0.0",
+          "version": "1.0.1",
           "artifact": {
-            "file": "benchy-tree-1.0.0.zip",
-            "size": 19193641,
-            "sha256": "44bbbf66a5b4cb5267e405c4bdf3ed1e9affd35f1e215b6bdbb871c522b49c89"
+            "file": "benchy-tree-1.0.1.zip",
+            "size": 19194618,
+            "sha256": "7882d7c952308ee41461f8fe3a9c9b38b7df5c619da236727d635e78a42245af"
           },
           "upstream": {
             "url": "https://curl.se/ca/cacert.pem",
             "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285"
           },
-          "notes": "Benchy 1.0.0: the first full release. Ships engine 1.0.0 and client 1.0.0.",
+          "notes": "Benchy 1.0.1: goes with desktop client 1.0.1, which fixes Create test in the New test wizard. No other change from 1.0.0.",
           "applier": 1
         }
       },
