@@ -1,6 +1,6 @@
 # When something goes wrong
 
-This page lists messages people actually meet, what they mean and what to do. It ends with a list of how Benchy 1.0.0 behaves at its edges, so you can tell what is by design from a mistake.
+This page lists messages people actually meet, what they mean and what to do. It ends with a list of how Benchy 1.0.1 behaves at its edges, so you can tell what is by design from a mistake.
 
 ## Starting Benchy
 
@@ -10,7 +10,7 @@ The `benchy` launcher cannot find PHP. Install the command-line PHP package (`ph
 
 ### To run Benchy locally you must first change directories to benchy/
 
-If you see this from an installed `benchy`, the launcher is out of date: run `./install-sh` from the current Benchy folder to replace it, then check with `cd / && benchy version`, which should print `Benchy v1.0.0`. If you see the message when you start `./benchy` yourself, you are not in the Benchy folder.
+If you see this from an installed `benchy`, the launcher is out of date: run `./install-sh` from the current Benchy folder to replace it, then check with `cd / && benchy version`, which should print `Benchy v1.0.1`. If you see the message when you start `./benchy` yourself, you are not in the Benchy folder.
 
 ### ERROR: ... is not writable (from install-sh)
 
@@ -26,7 +26,7 @@ On Ubuntu and Debian with the Benchy package, expect to see `Bzip2` listed as mi
 
 ### dpkg: dependency problems - leaving unconfigured
 
-You installed the package with `sudo dpkg -i benchy_1.0.0_all.deb`. `dpkg` unpacks a file but does not fetch anything, so on a machine without PHP it stops with lines like these and leaves Benchy half installed:
+You installed the package with `sudo dpkg -i benchy_1.0.1_all.deb`. `dpkg` unpacks a file but does not fetch anything, so on a machine without PHP it stops with lines like these and leaves Benchy half installed:
 
     dpkg: error processing package benchy (--install):
      dependency problems - leaving unconfigured
@@ -38,15 +38,15 @@ Ask `apt` to finish the job, which fetches what is missing:
 
     sudo apt -f install
 
-From then on, install Benchy with `sudo apt install ./benchy_1.0.0_all.deb`, as in [Installing Benchy](install.md#on-ubuntu-or-debian-the-deb-package). On a fresh Ubuntu 26.04 container `apt -f install` finished the install and `benchy version` then printed `Benchy v0.9.14`.
+From then on, install Benchy with `sudo apt install ./benchy_1.0.1_all.deb`, as in [Installing Benchy](install.md#on-ubuntu-or-debian-the-deb-package). On a fresh Ubuntu 26.04 container `apt -f install` finished the install and `benchy version` then printed `Benchy v0.9.14`.
 
 ### The checksum does not match
 
-`sha256sum -c benchy_1.0.0_all.deb.sha256` printed `FAILED` instead of `OK` (and `WARNING: 1 computed checksum did NOT match`). The download is damaged or is not the file the checksum belongs to. Download both files again from the same release, and keep them in the same folder. Do not install a package that fails the check.
+`sha256sum -c benchy_1.0.1_all.deb.sha256` printed `FAILED` instead of `OK` (and `WARNING: 1 computed checksum did NOT match`). The download is damaged or is not the file the checksum belongs to. Download both files again from the same release, and keep them in the same folder. Do not install a package that fails the check.
 
-### Error: Unable to locate package benchy_1.0.0_all.deb
+### Error: Unable to locate package benchy_1.0.1_all.deb
 
-You left off the `./`, so `apt` looked for a package of that name in the archive. Write `sudo apt install ./benchy_1.0.0_all.deb`, or give the full path to the file.
+You left off the `./`, so `apt` looked for a package of that name in the archive. Write `sudo apt install ./benchy_1.0.1_all.deb`, or give the full path to the file.
 
 ### Benchy runs but has no SQLite3 or GD after a lean install
 
@@ -419,7 +419,7 @@ These are things Benchy is built to do one way, so you can tell what is by desig
 - The result viewer on the server still shows the upstream logo.
 - The desktop client has a login entry on Windows only. On Linux use the systemd user unit.
 - The desktop client runs one test at a time, and cannot trust a server's certificate for uploads by itself (pairing is separate: it pins the server's certificate authority as part of the pairing).
-- `install-sh` needs an install folder whose path has no space, `&` or `|`, and enough free disk space for the copy. When it finishes, check the install with `cd / && benchy version`, which should print `Benchy v1.0.0`.
+- `install-sh` needs an install folder whose path has no space, `&` or `|`, and enough free disk space for the copy. When it finishes, check the install with `cd / && benchy version`, which should print `Benchy v1.0.1`.
 - On macOS, the `install_macos` script does not point the launcher at the install, so run Benchy from its folder there.
 - There is no package for Fedora, Red Hat or other RPM-based systems yet, and Debian 12 has not been tried with the Debian package. On those systems, install PHP and run Benchy from its folder.
 - The Debian package has been checked on a server with no display. Graphics tests on a headless machine, and the PNG and PDF graph export, were not part of that check.

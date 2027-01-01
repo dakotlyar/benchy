@@ -234,7 +234,7 @@ function pts_needed_extensions()
 		);
 }
 
-pts_define('PTS_VERSION', '1.0.0');
+pts_define('PTS_VERSION', '1.0.1');
 pts_define('PTS_RELEASE_LABEL', ''); // display only, never machine-read; set '' (or delete) for a plain release
 pts_define('PTS_CORE_VERSION', 10860);
 pts_define('PTS_RELEASE_DATE', '20261118');
